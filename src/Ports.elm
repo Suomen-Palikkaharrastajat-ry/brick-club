@@ -1,13 +1,18 @@
 port module Ports exposing
     ( adjustZoom
+    , clearAuthToken
     , copyToClipboard
     , focusChatInput
     , initEngine
+    , initiateOAuth
     , joinSharedClub
     , leaveTogetherRoom
     , moderateVisitor
+    , oauthPopupResult
     , onActivateZone
     , onChatMessage
+    , onCloudProfileLoaded
+    , onCloudSaveStatus
     , onKicked
     , onModNotice
     , onNearbyZoneChanged
@@ -16,6 +21,8 @@ port module Ports exposing
     , onStationInvite
     , onToast
     , openExternalUrl
+    , saveAuthToken
+    , saveProfileToCloud
     , sendChatMessage
     , sendStationInvite
     , setTouchVector
@@ -24,7 +31,7 @@ port module Ports exposing
     , updateProfile
     )
 
-{-| Elm ports connecting `Main` to `club-engine.js` and `club-sync.js`.
+{-| Elm ports connecting `Main` to `club-engine.js`, `club-sync.js`, and PocketBase auth.
 -}
 
 import Json.Decode as Decode
@@ -44,6 +51,26 @@ port switchRoom : String -> Cmd msg
 {-| Send the updated player profile (name, avatar, companion, isMember) to JS.
 -}
 port updateProfile : Encode.Value -> Cmd msg
+
+
+{-| Persist the signed-in member's profile and avatar PNG sprite to PocketBase.
+-}
+port saveProfileToCloud : Encode.Value -> Cmd msg
+
+
+{-| Open the PocketBase OAuth2/OIDC popup synchronously inside the click handler.
+-}
+port initiateOAuth : String -> Cmd msg
+
+
+{-| Persist a verified PocketBase session token and user model JSON in localStorage.
+-}
+port saveAuthToken : { token : String, model : String } -> Cmd msg
+
+
+{-| Clear stored PocketBase authentication credentials on sign-out.
+-}
+port clearAuthToken : () -> Cmd msg
 
 
 {-| Update the virtual touch joystick direction vector.
@@ -144,3 +171,18 @@ port onModNotice : (Decode.Value -> msg) -> Sub msg
 {-| Fired for short transient status toasts from JS (e.g. clipboard copy).
 -}
 port onToast : (String -> msg) -> Sub msg
+
+
+{-| Fired when the PocketBase OAuth2/OIDC popup flow completes (empty token on cancel/failure).
+-}
+port oauthPopupResult : ({ token : String, model : String } -> msg) -> Sub msg
+
+
+{-| Fired when a signed-in member's cloud avatar profile is loaded from PocketBase.
+-}
+port onCloudProfileLoaded : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Fired when a cloud avatar save starts or finishes (`saving`, `cloud`, `local-only`).
+-}
+port onCloudSaveStatus : (String -> msg) -> Sub msg

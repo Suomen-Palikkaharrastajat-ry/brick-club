@@ -98,6 +98,19 @@ type alias Strings =
     , helpChat : String
     , copiedToast : String
     , copyFailedToast : String
+    , loginBtn : String
+    , logoutBtn : String
+    , memberLoginHint : String
+    , memberSignedInAs : String
+    , cloudSavingStatus : String
+    , cloudSavedStatus : String
+    , cloudLocalStatus : String
+    , loginSuccessToast : String
+    , loginFailedToast : String
+    , logoutToast : String
+    , cloudLoadedToast : String
+    , cloudSavedToast : String
+    , cloudLocalToast : String
     }
 
 
@@ -187,6 +200,19 @@ strings =
     , helpChat = "Avaa keskustelu: T-näppäin tai vasemman alakulman painike"
     , copiedToast = "Linkki kopioitu leikepöydälle"
     , copyFailedToast = "Kopiointi epäonnistui"
+    , loginBtn = "Kirjaudu"
+    , logoutBtn = "Kirjaudu ulos"
+    , memberLoginHint = "Kirjaudu jäsentililläsi tallentaaksesi hahmosi pilveen ja saadaksesi ★ Jäsen -merkin."
+    , memberSignedInAs = "Kirjautunut jäsenenä: "
+    , cloudSavingStatus = "Tallennetaan…"
+    , cloudSavedStatus = "Tallennettu jäsentilille"
+    , cloudLocalStatus = "Tallennettu selaimeen"
+    , loginSuccessToast = "Kirjauduttu jäsentilille"
+    , loginFailedToast = "Kirjautuminen peruuntui tai epäonnistui"
+    , logoutToast = "Kirjauduttu ulos"
+    , cloudLoadedToast = "Hahmo ladattu jäsentililtä"
+    , cloudSavedToast = "Hahmo tallennettu jäsentilille"
+    , cloudLocalToast = "Hahmo tallennettu selaimeen"
     }
 
 

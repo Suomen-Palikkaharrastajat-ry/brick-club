@@ -19,7 +19,7 @@ let
   npmDeps = pkgs.fetchNpmDeps {
     name = "template-npm-deps";
     src = patchedSrc;
-    hash = "sha256-LKW7ipJ4jMNTi4jHJuuiVd8bkjvkQgBw1z9v0UmUDIo=";
+    hash = "sha256-04AQ/k30XhU0AFcI21uGrooc5WZFBFmUGl50Sa6NRBc=";
   };
 in
 pkgs.stdenv.mkDerivation {

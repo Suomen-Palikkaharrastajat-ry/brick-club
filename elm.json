@@ -4,6 +4,7 @@
         ".elm-tailwind",
         "src",
         "tests",
+        "packages/app-toolkit/src",
         "packages/design-tokens/src",
         "packages/ui-components/src"
     ],

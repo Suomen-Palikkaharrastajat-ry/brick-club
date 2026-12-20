@@ -1,10 +1,31 @@
 import './main.css'
 import { createClubEngine } from './club-engine.js'
+import {
+  DEFAULT_POCKETBASE_URL,
+  loadMemberClubProfile,
+  saveMemberClubProfile,
+} from './club-pocketbase.js'
 import { createClubSyncManager } from './club-sync.js'
+import {
+  getInitAuth,
+  triggerBackgroundAuthRefresh,
+  wirePocketBaseAuthPorts,
+} from './packages/app-toolkit/js/pocketbase-auth.js'
 import { DEFAULT_SIGNALING_URL } from './vendor/packages/brick-frame-game/runtime/share.js'
 import { Elm } from './src/Main.elm'
 
 const PROFILE_STORAGE_KEY = 'palikkakehys.club.profile'
+const loadPocketBase = () => import('pocketbase').then((m) => m.default)
+
+function parseAuthUserId(modelJson) {
+  if (!modelJson) return ''
+  try {
+    const parsed = typeof modelJson === 'string' ? JSON.parse(modelJson) : modelJson
+    return typeof parsed?.id === 'string' ? parsed.id : ''
+  } catch {
+    return ''
+  }
+}
 
 function readProfile() {
   try {
@@ -50,9 +71,17 @@ try {
 }
 
 const savedProfile = readProfile()
+const initAuth = getInitAuth()
+let activeAuth = {
+  token: initAuth.authToken || '',
+  model: initAuth.authModel || '',
+  userId: parseAuthUserId(initAuth.authModel),
+}
 
 let engine = null
 let latestProfile = savedProfile
+  ? { ...savedProfile, isMember: Boolean(activeAuth.token) }
+  : null
 let app = null
 
 const sync = createClubSyncManager({
@@ -92,8 +121,87 @@ app = Elm.Main.init({
     baseUrl: new URL('./', window.location.href).toString(),
     savedProfile,
     catalog,
+    authToken: initAuth.authToken,
+    authModel: initAuth.authModel,
+    pbBaseUrl: DEFAULT_POCKETBASE_URL,
   },
 })
+
+async function createAuthorizedPb(token, modelJson) {
+  if (!token) return null
+  const PB = await loadPocketBase()
+  const pb = new PB(DEFAULT_POCKETBASE_URL)
+  let record = null
+  try {
+    record = modelJson ? JSON.parse(modelJson) : null
+  } catch {
+    record = null
+  }
+  pb.authStore.save(token, record)
+  return pb
+}
+
+async function syncCloudProfileOnSignIn(token, modelJson) {
+  const userId = parseAuthUserId(modelJson)
+  if (!token || !userId) return
+  try {
+    const pb = await createAuthorizedPb(token, modelJson)
+    if (!pb || activeAuth.token !== token) return
+    const cloudProfile = await loadMemberClubProfile(pb, userId)
+    if (cloudProfile && activeAuth.token === token) {
+      app?.ports.onCloudProfileLoaded?.send(cloudProfile)
+    }
+  } catch (err) {
+    console.warn('[brick-club] Could not fetch cloud profile on sign-in:', err)
+  }
+}
+
+wirePocketBaseAuthPorts(app, {
+  loadPocketBase,
+  provider: 'oidc',
+})
+
+app.ports.saveAuthToken?.subscribe(({ token, model }) => {
+  activeAuth = {
+    token: token || '',
+    model: model || '',
+    userId: parseAuthUserId(model),
+  }
+  void syncCloudProfileOnSignIn(activeAuth.token, activeAuth.model)
+})
+
+app.ports.clearAuthToken?.subscribe(() => {
+  activeAuth = { token: '', model: '', userId: '' }
+})
+
+app.ports.saveProfileToCloud?.subscribe(async (profile) => {
+  if (!activeAuth.token || !activeAuth.userId) {
+    app?.ports.onCloudSaveStatus?.send('local-only')
+    return
+  }
+  app?.ports.onCloudSaveStatus?.send('saving')
+  try {
+    const pb = await createAuthorizedPb(activeAuth.token, activeAuth.model)
+    if (!pb || !activeAuth.token) {
+      app?.ports.onCloudSaveStatus?.send('local-only')
+      return
+    }
+    const spriteBlob = engine ? await engine.exportAvatarPngBlob(profile?.avatar) : null
+    const result = await saveMemberClubProfile(pb, activeAuth.userId, profile, spriteBlob)
+    app?.ports.onCloudSaveStatus?.send(result.ok ? 'cloud' : 'local-only')
+  } catch (err) {
+    console.warn('[brick-club] Cloud avatar save failed:', err)
+    app?.ports.onCloudSaveStatus?.send('local-only')
+  }
+})
+
+if (initAuth.authToken && initAuth.authModel) {
+  triggerBackgroundAuthRefresh(DEFAULT_POCKETBASE_URL, initAuth, {
+    loadPocketBase,
+    onInvalidAuth: () => window.location.reload(),
+  })
+  void syncCloudProfileOnSignIn(initAuth.authToken, initAuth.authModel)
+}
 
 function mountEngine() {
   if (engine) return

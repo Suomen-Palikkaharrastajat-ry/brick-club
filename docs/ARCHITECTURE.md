@@ -27,21 +27,25 @@ https://play.workadventu.re/_/global/kerhotila.palikkaharrastajat.fi/maps/main-h
 
 To edit maps visually, open any `public/maps/*.tmj` in [Tiled](https://www.mapeditor.org/) or update `scripts/generate-club-maps.mjs` and re-run `node scripts/generate-club-maps.mjs`.
 
-## 2. Future PocketBase OIDC Member Login Plan (Not Implemented Yet)
+## 2. PocketBase OIDC Member Login & Cloud Avatar Sync (`data.palikkaharrastajat.fi`)
 
-`brick-club` intentionally ships anonymous-only right now (`MemberSession = AnonymousGuest` in `src/Club/Types.elm`, stored as `session : MemberSession` in `Main.Model`).
+`brick-club` integrates **`master-builder`'s shared PocketBase OIDC stack** (`packages/app-toolkit/src/PocketBaseAuth.elm` and `packages/app-toolkit/js/pocketbase-auth.js`) against `https://data.palikkaharrastajat.fi` (`provider: "oidc"`, overridable with `VITE_POCKETBASE_URL`):
 
-When member sign-in is added later, it should reuse **`master-builder`'s existing PocketBase OIDC stack** (`https://data.palikkaharrastajat.fi` backed by Keycloak OIDC):
-
-1. **Elm & JS wiring:**
-   - Add `"packages/app-toolkit/src"` to `elm.json` `source-directories`.
-   - Load `pocketbase` lazily in `main.js` via `loadPocketBase` passed to `packages/app-toolkit/js/pocketbase-auth.js` (`provider: "oidc"`), matching how other `master-builder` apps authenticate.
-   - Replace/extend `MemberSession` in `src/Club/Types.elm` with `PocketBaseAuth.AuthState` (`AnonymousGuest | SignedInMember PocketBaseAuth.AuthUser`).
-2. **Member experience inside `brick-club`:**
-   - Prefill the visitor's display name from `AuthUser.name`.
-   - Optionally sync `PlayerProfile` (selected Woka, pet companion) and member badges to PocketBase collections.
-   - Optionally gate member-only wings or bulletin stations using the verified session.
-3. **Self-hosted WorkAdventure events:**
+1. **Authentication lifecycle:**
+   - The `pocketbase` JS SDK (`^0.27.0`) is loaded lazily via `loadPocketBase = () => import('pocketbase').then((m) => m.default)` so the SDK stays in its own async chunk while still starting eager load early enough for Safari's synchronous OAuth popup requirement.
+   - `MemberSession` in `src/Club/Types.elm` is `AnonymousGuest | SignedInMember PocketBaseAuth.AuthUser`.
+   - Stored tokens are restored synchronously from `localStorage` (`pb_auth_token`, `pb_auth_model`) and refreshed in the background via `triggerBackgroundAuthRefresh`.
+   - When signed in, `isMember` becomes `true`, displaying the **`★ <Nimi>`** pill in the top HUD, `★` badges on the player's sprite/chat messages, and client-side moderation controls in the Together panel.
+2. **Cloud avatar sync (`club_profiles` collection):**
+   - On sign-in (and startup refresh when signed in), `loadMemberClubProfile` fetches the member's `club_profiles` record by `user = "<id>"`. A `404` (no profile yet or collection not migrated yet) is handled cleanly without errors.
+   - On avatar save when signed in, `saveMemberClubProfile` upserts the record in PocketBase (uploading a 96×128 PNG `custom_sprite` via `FormData` when available from `engine.exportAvatarPngBlob()`). If the server returns `404` or is unreachable, saving gracefully falls back to local-only (`Tallennettu selaimeen`).
+3. **Deploying the PocketBase data migration on `data.palikkaharrastajat.fi`:**
+   - Copy `pocketbase/pb_migrations/1793000000_create_club_profiles.js` into the PocketBase server's `pb_migrations/` directory (PocketBase v0.23+ JSVM syntax).
+   - Restart PocketBase or run `./pocketbase migrate up` to create the `club_profiles` base collection (`user` unique relation to `_pb_users_auth_`, `display_name`, `avatar_config`, `companion_id`, `custom_sprite` PNG max 64 KB, `created`/`updated` autodate fields, public read rules, owner-only write/delete rules).
+   - To roll back, run `./pocketbase migrate down` (deletes `club_profiles`).
+4. **Moderation trust boundary:**
+   - **Important:** `isMember` badges and mute/kick actions over the peer-to-peer WebRTC room are currently **UX-level client-side moderation**. They are not cryptographically verified by the signaling worker. Server-enforced member roles require adding PocketBase/OIDC token verification to the signaling worker (`notes/signaling`).
+5. **Self-hosted WorkAdventure events:**
    - For self-hosted WorkAdventure instances, configure `OPENID_CLIENT_ISSUER` against the **same Keycloak / OIDC issuer** behind `data.palikkaharrastajat.fi` so members share one identity across `brick-club`, `master-builder` apps, and live WorkAdventure events.
 
 ## 3. Optional Together Presence Mode & Custom Domain (`CNAME`)

@@ -58,8 +58,9 @@ Kartat käyttävät standardia 32×32 ortogonaalista Tiled JSON -muotoa upotetui
 ## Julkaisu ja valinnaiset ominaisuudet
 
 - **Osoite:** [`https://kerhotila.palikkaharrastajat.fi/`](https://kerhotila.palikkaharrastajat.fi/) (`public/CNAME`). `build/` käyttää vain suhteellisia `./`-polkuja, joten sovellus toimii sekä omassa verkkotunnuksessa että alipolussa (`/<repo>/`).
-- **Yhdessä-tila (valinnainen läsnäolosynkronointi):** Oletuksena yksinpelitila (ei verkkoliikennettä). **Yhdessä**-painike luo WebRTC-huoneen `VITE_SIGNALING_URL`-palvelun kautta (`https://broadcast-signaling.palikkaharrastajat.workers.dev`). Lisää `https://kerhotila.palikkaharrastajat.fi` tiedostoon `notes/signaling/src/cors.ts`, kun Yhdessä-tila otetaan käyttöön tuotannossa.
-- **Arkkitehtuuri ja tuleva PocketBase OIDC -kirjautuminen:** Katso [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+- **Jäsenkirjautuminen ja pilvihahmo (PocketBase OIDC):** Käyttää yhdistyksen PocketBase-palvelua (`VITE_POCKETBASE_URL`, oletus `https://data.palikkaharrastajat.fi`, `provider: "oidc"`). Kopioi `pocketbase/pb_migrations/1793000000_create_club_profiles.js` palvelimen `pb_migrations/`-hakemistoon ja aja `./pocketbase migrate up` (PocketBase v0.23+) ottaaksesi käyttöön pilvitallennuksen (`club_profiles`). Ilman migraatiota tai kirjautumista hahmo tallennetaan paikallisesti selaimeen. Huomaa, että WebRTC-huoneen moderointi on käyttöliittymätasoa kunnes signalointipalvelimelle lisätään palvelinpuolen jäsenvarennus.
+- **Yhdessä-tila (valinnainen läsnäolosynkronointi):** Oletuksena yksinpelitila (ei verkkoliikennettä). **Yhdessä**-painike liittyy yhteiseen kerhotilaan (`KERHOTILA`) `VITE_SIGNALING_URL`-palvelun kautta (`https://broadcast-signaling.palikkaharrastajat.workers.dev`). Lisää `https://kerhotila.palikkaharrastajat.fi` tiedostoon `notes/signaling/src/cors.ts`, kun Yhdessä-tila otetaan käyttöön tuotannossa.
+- **Arkkitehtuuri ja migraatio-ohjeet:** Katso [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 ## Lisenssi
 

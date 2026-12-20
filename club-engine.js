@@ -306,6 +306,68 @@ export function createClubEngine({
     return url ? getCachedImage(url) : null
   }
 
+  function canvasToPngBlob(offscreen) {
+    return new Promise((resolve) => {
+      try {
+        if (!offscreen || typeof offscreen.toBlob !== 'function') {
+          resolve(null)
+          return
+        }
+        offscreen.toBlob((blob) => resolve(blob || null), 'image/png')
+      } catch {
+        resolve(null)
+      }
+    })
+  }
+
+  async function exportAvatarPngBlob(targetAvatar = profile?.avatar) {
+    if (typeof document === 'undefined') return null
+    try {
+      const off = document.createElement('canvas')
+      off.width = 96
+      off.height = 128
+      const octx = off.getContext('2d')
+      if (!octx) return null
+      octx.imageSmoothingEnabled = false
+
+      if (!targetAvatar || targetAvatar.mode !== 'custom') {
+        const id = targetAvatar?.presetId || catalog?.presets?.[0]?.id || 'male1'
+        const url = presetUrlById.get(id) || catalog?.presets?.[0]?.url
+        if (!url) return null
+        const img = await loadImage(url)
+        if (!img) return null
+        octx.drawImage(img, 0, 0, 96, 128)
+        return canvasToPngBlob(off)
+      }
+
+      const parts = targetAvatar.parts || {}
+      const order = [
+        ['body', parts.body],
+        ['eyes', parts.eyes],
+        ['clothes', parts.clothes],
+        ['hair', parts.hair],
+        ['hat', parts.hat],
+        ['accessory', parts.accessory],
+      ]
+      const urls = order
+        .map(([k, id]) => (id ? layerUrlByKeyAndId.get(`${k}:${id}`) : null))
+        .filter(Boolean)
+      if (urls.length === 0) return null
+      const imgs = await Promise.all(urls.map(loadImage))
+      let drewAny = false
+      for (const img of imgs) {
+        if (img) {
+          octx.drawImage(img, 0, 0, 96, 128)
+          drewAny = true
+        }
+      }
+      if (!drewAny) return null
+      return canvasToPngBlob(off)
+    } catch {
+      return null
+    }
+  }
+
   async function loadMap(targetRoomId) {
     const cleanId = String(targetRoomId || 'main-hall').toLowerCase()
     const mapUrl = `./maps/${cleanId}.tmj`
@@ -1231,6 +1293,7 @@ export function createClubEngine({
     setProfile: (nextProfile) => {
       if (nextProfile) profile = nextProfile
     },
+    exportAvatarPngBlob: (targetAvatar) => exportAvatarPngBlob(targetAvatar),
     setTouchVector: (x, y) => {
       touchVec = { x: Number(x) || 0, y: Number(y) || 0 }
     },

@@ -19,6 +19,7 @@ import Club.Types
         , AvatarTab(..)
         , CatalogEntry
         , ChatMessage
+        , CloudSyncStatus(..)
         , CompanionEntry
         , PlayerProfile
         , PresenceStatus(..)
@@ -56,6 +57,8 @@ type alias ViewState =
     , profile : PlayerProfile
     , draftProfile : PlayerProfile
     , isMember : Bool
+    , memberName : Maybe String
+    , cloudSyncStatus : CloudSyncStatus
     , isMuted : Bool
     , kickedUntil : Float
     , nowMs : Float
@@ -90,6 +93,8 @@ type alias ViewActions msg =
     , onSelectLayer : String -> String -> msg
     , onSelectCompanion : Maybe String -> msg
     , onSaveProfile : msg
+    , onLogin : msg
+    , onLogout : msg
     , onJoinSharedClub : msg
     , onLeaveRoom : msg
     , onModerateVisitor : String -> String -> msg
@@ -277,16 +282,39 @@ viewTopHud actions state strings =
             )
             [ hudButton (actions.onOpenModal DirectoryModal) False [ icon FeatherIcons.grid 15, text strings.directoryBtn ]
             , hudButton (actions.onOpenModal TogetherModal) False [ icon FeatherIcons.users 15, text strings.togetherBtn, presenceBadge ]
-            , hudButton (actions.onOpenModal AvatarModal)
-                False
-                [ icon FeatherIcons.smile 15
-                , if state.isMember then
-                    span [ Attr.style "color" Brand.legoYellow ] [ text "★" ]
+            , case state.memberName of
+                Just mName ->
+                    button
+                        [ Events.onClick (actions.onOpenModal AvatarModal)
+                        , Attr.attribute "data-member-pill" "true"
+                        , Attr.style "display" "inline-flex"
+                        , Attr.style "align-items" "center"
+                        , Attr.style "gap" "6px"
+                        , Attr.style "padding" "6px 11px"
+                        , Attr.style "border-radius" "9999px"
+                        , Attr.style "border" ("1px solid " ++ Brand.legoYellow)
+                        , Attr.style "background" "rgba(250, 200, 10, 0.16)"
+                        , Attr.style "color" Brand.textOnDark
+                        , Attr.style "font-weight" "700"
+                        , Attr.style "font-size" "13px"
+                        , Attr.style "cursor" "pointer"
+                        , Attr.style "white-space" "nowrap"
+                        ]
+                        [ span [ Attr.style "color" Brand.legoYellow ] [ text "★" ]
+                        , text mName
+                        ]
 
-                  else
-                    text ""
-                , text state.profile.name
-                ]
+                Nothing ->
+                    hudButton (actions.onOpenModal AvatarModal)
+                        False
+                        [ icon FeatherIcons.smile 15
+                        , text state.profile.name
+                        ]
+            , if state.isMember then
+                hudButton actions.onLogout False [ icon FeatherIcons.logOut 14, text strings.logoutBtn ]
+
+              else
+                hudButton actions.onLogin False [ icon FeatherIcons.logIn 14, text strings.loginBtn ]
             , hudIconButton (actions.onOpenModal HelpModal) strings.helpBtn (icon FeatherIcons.helpCircle 16)
             ]
         ]
@@ -951,8 +979,52 @@ viewAvatarModal actions state strings =
                     }
     in
     div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "16px" ]
-        [ -- Name + Preview row
-          div
+        [ -- Member login / status strip
+          case state.memberName of
+            Just mName ->
+                div
+                    [ Attr.style "display" "flex"
+                    , Attr.style "align-items" "center"
+                    , Attr.style "justify-content" "space-between"
+                    , Attr.style "gap" "10px"
+                    , Attr.style "flex-wrap" "wrap"
+                    , Attr.style "padding" "10px 12px"
+                    , Attr.style "border-radius" "12px"
+                    , Attr.style "background" "rgba(250, 200, 10, 0.10)"
+                    , Attr.style "border" "1px solid rgba(250, 200, 10, 0.45)"
+                    ]
+                    [ span
+                        [ Attr.style "display" "inline-flex"
+                        , Attr.style "align-items" "center"
+                        , Attr.style "gap" "6px"
+                        , Attr.style "font-size" "13px"
+                        , Attr.style "font-weight" "700"
+                        ]
+                        [ span [ Attr.style "color" Brand.legoYellow ] [ text "★" ]
+                        , text (strings.memberSignedInAs ++ mName)
+                        ]
+                    , hudButton actions.onLogout False [ icon FeatherIcons.logOut 14, text strings.logoutBtn ]
+                    ]
+
+            Nothing ->
+                div
+                    [ Attr.style "display" "flex"
+                    , Attr.style "align-items" "center"
+                    , Attr.style "justify-content" "space-between"
+                    , Attr.style "gap" "10px"
+                    , Attr.style "flex-wrap" "wrap"
+                    , Attr.style "padding" "10px 12px"
+                    , Attr.style "border-radius" "12px"
+                    , Attr.style "background" "rgba(255, 255, 255, 0.04)"
+                    , Attr.style "border" "1px solid rgba(255, 255, 255, 0.12)"
+                    ]
+                    [ span [ Attr.style "font-size" "12px", Attr.style "color" "#CBD5E1", Attr.style "flex" "1 1 220px" ]
+                        [ text strings.memberLoginHint ]
+                    , hudButton actions.onLogin False [ icon FeatherIcons.logIn 14, text strings.loginBtn ]
+                    ]
+
+        -- Name + Preview row
+        , div
             [ Attr.style "display" "flex"
             , Attr.style "align-items" "center"
             , Attr.style "gap" "16px"
@@ -1046,8 +1118,16 @@ viewAvatarModal actions state strings =
                     )
 
         -- Save footer
-        , div [ Attr.style "display" "flex", Attr.style "justify-content" "flex-end", Attr.style "gap" "8px", Attr.style "padding-top" "4px" ]
-            [ button
+        , div
+            [ Attr.style "display" "flex"
+            , Attr.style "align-items" "center"
+            , Attr.style "justify-content" "space-between"
+            , Attr.style "gap" "10px"
+            , Attr.style "flex-wrap" "wrap"
+            , Attr.style "padding-top" "4px"
+            ]
+            [ viewCloudSyncBadge state.cloudSyncStatus strings
+            , button
                 [ Events.onClick actions.onSaveProfile
                 , Attr.style "padding" "10px 20px"
                 , Attr.style "border-radius" "10px"
@@ -1061,6 +1141,61 @@ viewAvatarModal actions state strings =
                 [ text strings.saveBtn ]
             ]
         ]
+
+
+viewCloudSyncBadge : CloudSyncStatus -> I18n.Strings -> Html msg
+viewCloudSyncBadge status strings =
+    case status of
+        CloudIdle ->
+            span [] []
+
+        CloudSaving ->
+            span
+                [ Attr.attribute "data-cloud-status" "saving"
+                , Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "5px"
+                , Attr.style "padding" "4px 10px"
+                , Attr.style "border-radius" "9999px"
+                , Attr.style "background" "rgba(250, 200, 10, 0.14)"
+                , Attr.style "border" "1px solid rgba(250, 200, 10, 0.45)"
+                , Attr.style "color" Brand.legoYellow
+                , Attr.style "font-size" "12px"
+                , Attr.style "font-weight" "600"
+                ]
+                [ text strings.cloudSavingStatus ]
+
+        CloudSaved ->
+            span
+                [ Attr.attribute "data-cloud-status" "saved"
+                , Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "5px"
+                , Attr.style "padding" "4px 10px"
+                , Attr.style "border-radius" "9999px"
+                , Attr.style "background" "rgba(34, 197, 94, 0.14)"
+                , Attr.style "border" "1px solid rgba(34, 197, 94, 0.45)"
+                , Attr.style "color" "#86EFAC"
+                , Attr.style "font-size" "12px"
+                , Attr.style "font-weight" "600"
+                ]
+                [ icon FeatherIcons.cloud 13, text strings.cloudSavedStatus ]
+
+        CloudLocalOnly ->
+            span
+                [ Attr.attribute "data-cloud-status" "local"
+                , Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "5px"
+                , Attr.style "padding" "4px 10px"
+                , Attr.style "border-radius" "9999px"
+                , Attr.style "background" "rgba(148, 163, 184, 0.14)"
+                , Attr.style "border" "1px solid rgba(148, 163, 184, 0.35)"
+                , Attr.style "color" "#CBD5E1"
+                , Attr.style "font-size" "12px"
+                , Attr.style "font-weight" "600"
+                ]
+                [ text strings.cloudLocalStatus ]
 
 
 firstId : List CatalogEntry -> String
@@ -1648,6 +1783,24 @@ viewToast maybeToast strings =
 
                         "kicked" ->
                             strings.kickedToast
+
+                        "login-success" ->
+                            strings.loginSuccessToast
+
+                        "login-failed" ->
+                            strings.loginFailedToast
+
+                        "logged-out" ->
+                            strings.logoutToast
+
+                        "cloud-loaded" ->
+                            strings.cloudLoadedToast
+
+                        "cloud-saved" ->
+                            strings.cloudSavedToast
+
+                        "cloud-local" ->
+                            strings.cloudLocalToast
 
                         other ->
                             other

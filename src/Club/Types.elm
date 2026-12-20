@@ -5,6 +5,7 @@ module Club.Types exposing
     , AvatarTab(..)
     , CatalogEntry
     , ChatMessage
+    , CloudSyncStatus(..)
     , CompanionEntry
     , MemberSession(..)
     , PlayerProfile
@@ -42,6 +43,7 @@ module Club.Types exposing
 
 import Json.Decode as Decode exposing (Decoder)
 import Json.Encode as Encode
+import PocketBaseAuth
 
 
 {-| Available clubhouse rooms backed by WorkAdventure-compatible `.tmj` maps.
@@ -182,15 +184,21 @@ type AvatarConfig
     | CustomWoka WokaParts
 
 
-{-| Visitor authentication state seam.
-
-Currently always `AnonymousGuest`. Future member login will connect to
-`master-builder`'s `packages/app-toolkit/src/PocketBaseAuth.elm` and
-`js/pocketbase-auth.js` (`https://data.palikkaharrastajat.fi`, `provider: "oidc"`).
-
+{-| Visitor authentication state backed by `master-builder`'s PocketBase OIDC stack
+(`https://data.palikkaharrastajat.fi`, `provider: "oidc"`).
 -}
 type MemberSession
     = AnonymousGuest
+    | SignedInMember PocketBaseAuth.AuthUser
+
+
+{-| Cloud avatar sync status for signed-in members.
+-}
+type CloudSyncStatus
+    = CloudIdle
+    | CloudSaving
+    | CloudSaved
+    | CloudLocalOnly
 
 
 {-| Whether the current session represents a verified association member.
@@ -200,6 +208,9 @@ isMemberSession session =
     case session of
         AnonymousGuest ->
             False
+
+        SignedInMember _ ->
+            True
 
 
 {-| Single shared clubhouse room ID.

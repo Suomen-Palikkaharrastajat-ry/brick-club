@@ -14,6 +14,7 @@ import Club.Types
         , AvatarConfig(..)
         , AvatarTab(..)
         , ChatMessage
+        , CloudSyncStatus(..)
         , MemberSession(..)
         , PlayerProfile
         , PresenceStatus(..)
@@ -31,6 +32,7 @@ import Club.Types
         , decodeWokaCatalog
         , defaultProfile
         , emptyCatalog
+        , encodeProfile
         , encodeProfileWithMember
         , isMemberSession
         , roomFromString
@@ -39,6 +41,7 @@ import Club.Types
 import Club.View as View
 import Html exposing (Html)
 import Json.Decode as Decode
+import PocketBaseAuth
 import Ports
 import Process
 import Task
@@ -62,6 +65,9 @@ type alias Flags =
     , baseUrl : String
     , savedProfile : Decode.Value
     , catalog : Decode.Value
+    , authToken : Maybe String
+    , authModel : Maybe String
+    , pbBaseUrl : String
     }
 
 
@@ -70,6 +76,7 @@ type alias Flags =
 type alias Model =
     { coarsePointer : Bool
     , baseUrl : String
+    , pbBaseUrl : String
     , currentRoom : RoomId
     , nearbyStationId : String
     , drawer : ActiveDrawer
@@ -78,6 +85,7 @@ type alias Model =
     , profile : PlayerProfile
     , draftProfile : PlayerProfile
     , session : MemberSession
+    , cloudSyncStatus : CloudSyncStatus
     , catalog : WokaCatalog
     , presence : PresenceStatus
     , visitors : List RemoteVisitor
@@ -115,6 +123,11 @@ type Msg
     | SelectLayer String String
     | SelectCompanion (Maybe String)
     | SaveProfile
+    | StartMemberLogin
+    | OAuthPopupResult { token : String, model : String }
+    | SignOutMember
+    | CloudProfileLoaded Decode.Value
+    | CloudSaveStatusReceived String
     | JoinSharedClub
     | LeaveRoom
     | ModerateVisitor String String
@@ -170,7 +183,12 @@ init flags =
 
         session : MemberSession
         session =
-            AnonymousGuest
+            case PocketBaseAuth.restoreAuthFromFlags flags.authToken flags.authModel of
+                PocketBaseAuth.Authenticated user ->
+                    SignedInMember user
+
+                PocketBaseAuth.NotAuthenticated ->
+                    AnonymousGuest
 
         activeKick : Float
         activeKick =
@@ -190,6 +208,7 @@ init flags =
     in
     ( { coarsePointer = flags.coarsePointer
       , baseUrl = flags.baseUrl
+      , pbBaseUrl = flags.pbBaseUrl
       , currentRoom = initialRoom
       , nearbyStationId = ""
       , drawer = NoDrawer
@@ -198,6 +217,7 @@ init flags =
       , profile = profile
       , draftProfile = profile
       , session = session
+      , cloudSyncStatus = CloudIdle
       , catalog = catalog
       , presence = initialPresence
       , visitors = []
@@ -400,14 +420,158 @@ update msg model =
                 nextProfile : PlayerProfile
                 nextProfile =
                     { draft | name = trimmedName }
+
+                signedIn : Bool
+                signedIn =
+                    isMemberSession model.session
+
+                nextCloudStatus : CloudSyncStatus
+                nextCloudStatus =
+                    if signedIn then
+                        CloudSaving
+
+                    else
+                        CloudLocalOnly
+
+                cmds : List (Cmd Msg)
+                cmds =
+                    if signedIn then
+                        [ Ports.updateProfile (encodeProfileWithMember True nextProfile)
+                        , Ports.saveProfileToCloud (encodeProfile nextProfile)
+                        ]
+
+                    else
+                        [ Ports.updateProfile (encodeProfileWithMember False nextProfile) ]
             in
             ( { model
                 | profile = nextProfile
                 , draftProfile = nextProfile
+                , cloudSyncStatus = nextCloudStatus
                 , modal = NoModal
               }
-            , Ports.updateProfile (encodeProfileWithMember (isMemberSession model.session) nextProfile)
+            , Cmd.batch cmds
             )
+
+        StartMemberLogin ->
+            ( model, Ports.initiateOAuth model.pbBaseUrl )
+
+        OAuthPopupResult payload ->
+            case PocketBaseAuth.userFromPopupResult payload of
+                Just user ->
+                    let
+                        nextSession : MemberSession
+                        nextSession =
+                            SignedInMember user
+
+                        trimmedMemberName : String
+                        trimmedMemberName =
+                            String.trim user.name |> String.left 24
+
+                        currentProfile : PlayerProfile
+                        currentProfile =
+                            model.profile
+
+                        nextProfile : PlayerProfile
+                        nextProfile =
+                            if currentProfile.name == defaultProfile.name && not (String.isEmpty trimmedMemberName) then
+                                { currentProfile | name = trimmedMemberName }
+
+                            else
+                                currentProfile
+                    in
+                    ( { model
+                        | session = nextSession
+                        , profile = nextProfile
+                        , draftProfile = nextProfile
+                        , toast = Just "login-success"
+                      }
+                    , Cmd.batch
+                        [ Ports.saveAuthToken
+                            { token = user.token
+                            , model = PocketBaseAuth.authUserModelJson user
+                            }
+                        , Ports.updateProfile (encodeProfileWithMember True nextProfile)
+                        , clearToastAfterDelay
+                        ]
+                    )
+
+                Nothing ->
+                    ( { model | toast = Just "login-failed" }
+                    , clearToastAfterDelay
+                    )
+
+        SignOutMember ->
+            ( { model
+                | session = AnonymousGuest
+                , cloudSyncStatus = CloudIdle
+                , toast = Just "logged-out"
+              }
+            , Cmd.batch
+                [ Ports.clearAuthToken ()
+                , Ports.updateProfile (encodeProfileWithMember False model.profile)
+                , clearToastAfterDelay
+                ]
+            )
+
+        CloudProfileLoaded rawValue ->
+            case Decode.decodeValue decodeProfile rawValue of
+                Ok cloudProfile ->
+                    let
+                        trimmedName : String
+                        trimmedName =
+                            let
+                                raw : String
+                                raw =
+                                    String.trim cloudProfile.name
+                            in
+                            if String.isEmpty raw then
+                                model.profile.name
+
+                            else
+                                raw
+
+                        merged : PlayerProfile
+                        merged =
+                            { cloudProfile | name = trimmedName }
+                    in
+                    ( { model
+                        | profile = merged
+                        , draftProfile = merged
+                        , cloudSyncStatus = CloudSaved
+                        , toast = Just "cloud-loaded"
+                      }
+                    , Cmd.batch
+                        [ Ports.updateProfile (encodeProfileWithMember (isMemberSession model.session) merged)
+                        , clearToastAfterDelay
+                        ]
+                    )
+
+                Err _ ->
+                    ( model, Cmd.none )
+
+        CloudSaveStatusReceived rawStatus ->
+            case rawStatus of
+                "saving" ->
+                    ( { model | cloudSyncStatus = CloudSaving }, Cmd.none )
+
+                "cloud" ->
+                    ( { model
+                        | cloudSyncStatus = CloudSaved
+                        , toast = Just "cloud-saved"
+                      }
+                    , clearToastAfterDelay
+                    )
+
+                "local-only" ->
+                    ( { model
+                        | cloudSyncStatus = CloudLocalOnly
+                        , toast = Just "cloud-local"
+                      }
+                    , clearToastAfterDelay
+                    )
+
+                _ ->
+                    ( model, Cmd.none )
 
         JoinSharedClub ->
             if model.kickedUntil > model.nowMs then
@@ -698,6 +862,8 @@ view model =
         , onSelectLayer = SelectLayer
         , onSelectCompanion = SelectCompanion
         , onSaveProfile = SaveProfile
+        , onLogin = StartMemberLogin
+        , onLogout = SignOutMember
         , onJoinSharedClub = JoinSharedClub
         , onLeaveRoom = LeaveRoom
         , onModerateVisitor = ModerateVisitor
@@ -720,6 +886,18 @@ view model =
         , profile = model.profile
         , draftProfile = model.draftProfile
         , isMember = isMemberSession model.session
+        , memberName =
+            case model.session of
+                SignedInMember user ->
+                    if String.isEmpty (String.trim user.name) then
+                        Just model.profile.name
+
+                    else
+                        Just (String.trim user.name)
+
+                AnonymousGuest ->
+                    Nothing
+        , cloudSyncStatus = model.cloudSyncStatus
         , isMuted = model.isMuted
         , kickedUntil = model.kickedUntil
         , nowMs = model.nowMs
@@ -775,6 +953,9 @@ subscriptions model =
         , Ports.onKicked KickedReceived
         , Ports.onModNotice ModNoticeReceived
         , Ports.onToast ToastReceived
+        , Ports.oauthPopupResult OAuthPopupResult
+        , Ports.onCloudProfileLoaded CloudProfileLoaded
+        , Ports.onCloudSaveStatus CloudSaveStatusReceived
         , Browser.Events.onKeyDown keyDownDecoder
         , if model.kickedUntil > 0 then
             Time.every 15000 TickNow

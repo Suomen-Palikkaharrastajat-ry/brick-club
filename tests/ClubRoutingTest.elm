@@ -7,8 +7,11 @@ import Club.Types
     exposing
         ( ActiveDrawer(..)
         , ActiveModal(..)
+        , CloudSyncStatus(..)
+        , MemberSession(..)
         , PresenceStatus(..)
         , RoomId(..)
+        , isMemberSession
         , roomFromString
         , roomToString
         )
@@ -28,6 +31,9 @@ sampleModel =
         , baseUrl = "https://example.com/brick-club/"
         , savedProfile = Encode.null
         , catalog = Encode.null
+        , authToken = Nothing
+        , authModel = Nothing
+        , pbBaseUrl = "https://data.palikkaharrastajat.fi"
         }
         |> Tuple.first
 
@@ -113,6 +119,9 @@ suite =
                             , baseUrl = "https://example.com/brick-club/"
                             , savedProfile = Encode.null
                             , catalog = Encode.null
+                            , authToken = Nothing
+                            , authModel = Nothing
+                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
                             }
                             |> Tuple.first
 
@@ -120,4 +129,80 @@ suite =
                         update JoinSharedClub kickedModel
                 in
                 Expect.equal (Kicked 60000) afterJoinAttempt.presence
+        , test "restores SignedInMember from auth flags and clears on SignOutMember" <|
+            \_ ->
+                let
+                    signedInModel : Model
+                    signedInModel =
+                        init
+                            { coarsePointer = False
+                            , initialRoomId = "main-hall"
+                            , kickedUntil = 0
+                            , nowMs = 10000
+                            , baseUrl = "https://example.com/brick-club/"
+                            , savedProfile = Encode.null
+                            , catalog = Encode.null
+                            , authToken = Just "tok_abc"
+                            , authModel = Just "{\"id\":\"u1\",\"name\":\"Maija\",\"email\":\"m@example.fi\"}"
+                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
+                            }
+                            |> Tuple.first
+
+                    ( afterLogout, _ ) =
+                        update SignOutMember signedInModel
+                in
+                Expect.equal
+                    ( True, AnonymousGuest, CloudIdle )
+                    ( isMemberSession signedInModel.session, afterLogout.session, afterLogout.cloudSyncStatus )
+        , test "OAuthPopupResult promotes session and updates default profile name" <|
+            \_ ->
+                let
+                    ( signedIn, _ ) =
+                        update
+                            (OAuthPopupResult
+                                { token = "tok_live"
+                                , model = "{\"id\":\"u2\",\"name\":\"Mikko\",\"email\":\"mikko@example.fi\"}"
+                                }
+                            )
+                            sampleModel
+
+                    ( afterSave, _ ) =
+                        update SaveProfile signedIn
+
+                    ( afterCloudAck, _ ) =
+                        update (CloudSaveStatusReceived "cloud") afterSave
+                in
+                Expect.equal
+                    { isMember = True
+                    , name = "Mikko"
+                    , saving = CloudSaving
+                    , saved = CloudSaved
+                    }
+                    { isMember = isMemberSession signedIn.session
+                    , name = signedIn.profile.name
+                    , saving = afterSave.cloudSyncStatus
+                    , saved = afterCloudAck.cloudSyncStatus
+                    }
+        , test "CloudProfileLoaded updates profile and marks status saved" <|
+            \_ ->
+                let
+                    cloudJson : Encode.Value
+                    cloudJson =
+                        Encode.object
+                            [ ( "name", Encode.string "Pilvihahmo" )
+                            , ( "avatar"
+                              , Encode.object
+                                    [ ( "mode", Encode.string "preset" )
+                                    , ( "presetId", Encode.string "female3" )
+                                    ]
+                              )
+                            , ( "companion", Encode.string "dog1" )
+                            ]
+
+                    ( updated, _ ) =
+                        update (CloudProfileLoaded cloudJson) sampleModel
+                in
+                Expect.equal
+                    ( "Pilvihahmo", Just "dog1", CloudSaved )
+                    ( updated.profile.name, updated.profile.companion, updated.cloudSyncStatus )
         ]
