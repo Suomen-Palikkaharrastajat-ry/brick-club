@@ -25,6 +25,7 @@ import Club.Types
         , StationInvite
         , WokaCatalog
         , WokaParts
+        , canAccessRoom
         , decodeChatMessage
         , decodePresencePayload
         , decodeProfile
@@ -36,6 +37,7 @@ import Club.Types
         , encodeProfileWithMember
         , isMemberSession
         , roomFromString
+        , roomRequiresLogin
         , roomToString
         )
 import Club.View as View
@@ -71,6 +73,14 @@ type alias Flags =
     }
 
 
+{-| Destination queued when a guest tries to enter a login-gated room or station.
+-}
+type alias PendingMemberTarget =
+    { room : RoomId
+    , openStation : Maybe Station
+    }
+
+
 {-| Top-level application state.
 -}
 type alias Model =
@@ -81,6 +91,7 @@ type alias Model =
     , nearbyStationId : String
     , drawer : ActiveDrawer
     , modal : ActiveModal
+    , pendingMemberTarget : Maybe PendingMemberTarget
     , avatarTab : AvatarTab
     , profile : PlayerProfile
     , draftProfile : PlayerProfile
@@ -105,6 +116,7 @@ type alias Model =
 type Msg
     = SwitchRoom RoomId
     | RoomChangedFromEngine String
+    | RoomAccessDenied String
     | NearbyZoneChanged String
     | ActivateStationById String
     | OpenStation Station
@@ -167,8 +179,8 @@ main =
 init : Flags -> ( Model, Cmd Msg )
 init flags =
     let
-        initialRoom : RoomId
-        initialRoom =
+        requestedRoom : RoomId
+        requestedRoom =
             roomFromString flags.initialRoomId |> Maybe.withDefault MainHall
 
         catalog : WokaCatalog
@@ -189,6 +201,34 @@ init flags =
 
                 PocketBaseAuth.NotAuthenticated ->
                     AnonymousGuest
+
+        allowedInitial : Bool
+        allowedInitial =
+            canAccessRoom session requestedRoom
+
+        initialRoom : RoomId
+        initialRoom =
+            if allowedInitial then
+                requestedRoom
+
+            else
+                MainHall
+
+        initialModal : ActiveModal
+        initialModal =
+            if allowedInitial then
+                NoModal
+
+            else
+                MembersLoginModal
+
+        initialPendingTarget : Maybe PendingMemberTarget
+        initialPendingTarget =
+            if allowedInitial then
+                Nothing
+
+            else
+                Just { room = requestedRoom, openStation = Nothing }
 
         activeKick : Float
         activeKick =
@@ -212,7 +252,8 @@ init flags =
       , currentRoom = initialRoom
       , nearbyStationId = ""
       , drawer = NoDrawer
-      , modal = NoModal
+      , modal = initialModal
+      , pendingMemberTarget = initialPendingTarget
       , avatarTab = PresetsTab
       , profile = profile
       , draftProfile = profile
@@ -243,17 +284,44 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         SwitchRoom room ->
-            ( { model | currentRoom = room, nearbyStationId = "" }
-            , Ports.switchRoom (roomToString room)
-            )
+            if canAccessRoom model.session room then
+                ( { model | currentRoom = room, nearbyStationId = "" }
+                , Ports.switchRoom (roomToString room)
+                )
+
+            else
+                promptMembersLogin { room = room, openStation = Nothing } model
 
         RoomChangedFromEngine rawRoom ->
             case roomFromString rawRoom of
                 Just room ->
-                    ( { model | currentRoom = room, nearbyStationId = "" }, Cmd.none )
+                    if canAccessRoom model.session room then
+                        ( { model | currentRoom = room, nearbyStationId = "" }, Cmd.none )
+
+                    else
+                        ( { model
+                            | currentRoom = MainHall
+                            , nearbyStationId = ""
+                            , modal = MembersLoginModal
+                            , pendingMemberTarget = Just { room = room, openStation = Nothing }
+                          }
+                        , Ports.switchRoom (roomToString MainHall)
+                        )
 
                 Nothing ->
                     ( model, Cmd.none )
+
+        RoomAccessDenied rawRoom ->
+            if isMemberSession model.session then
+                ( model, Cmd.none )
+
+            else
+                let
+                    targetRoom : RoomId
+                    targetRoom =
+                        roomFromString rawRoom |> Maybe.withDefault Members
+                in
+                promptMembersLogin { room = targetRoom, openStation = Nothing } model
 
         NearbyZoneChanged stationId ->
             ( { model | nearbyStationId = stationId }, Cmd.none )
@@ -269,20 +337,25 @@ update msg model =
         OpenStation station ->
             case station.action of
                 OpenWebsite _ ->
-                    ( { model
-                        | modal = NoModal
-                        , drawer =
-                            StationDrawer
-                                { station = station
-                                , expanded = False
-                                , reloadNonce = 0
-                                }
-                      }
-                    , Cmd.none
-                    )
+                    if canAccessRoom model.session station.room then
+                        ( { model
+                            | modal = NoModal
+                            , pendingMemberTarget = Nothing
+                            , drawer =
+                                StationDrawer
+                                    { station = station
+                                    , expanded = False
+                                    , reloadNonce = 0
+                                    }
+                          }
+                        , Cmd.none
+                        )
+
+                    else
+                        promptMembersLogin { room = station.room, openStation = Just station } model
 
                 OpenDirectory ->
-                    ( { model | modal = DirectoryModal }, Cmd.none )
+                    ( { model | modal = DirectoryModal, pendingMemberTarget = Nothing }, Cmd.none )
 
         CloseDrawer ->
             ( { model | drawer = NoDrawer }, Cmd.none )
@@ -316,7 +389,7 @@ update msg model =
             ( { model | modal = nextModal, draftProfile = nextDraft }, Cmd.none )
 
         CloseModal ->
-            ( { model | modal = NoModal }, Cmd.none )
+            ( { model | modal = NoModal, pendingMemberTarget = Nothing }, Cmd.none )
 
         ZoomIn ->
             ( model, Ports.adjustZoom 0.25 )
@@ -478,21 +551,77 @@ update msg model =
 
                             else
                                 currentProfile
+
+                        oauthRedirect :
+                            { room : RoomId
+                            , nearby : String
+                            , drawer : ActiveDrawer
+                            , modal : ActiveModal
+                            , cmds : List (Cmd Msg)
+                            }
+                        oauthRedirect =
+                            case model.pendingMemberTarget of
+                                Just target ->
+                                    let
+                                        targetDrawer : ActiveDrawer
+                                        targetDrawer =
+                                            case target.openStation of
+                                                Just st ->
+                                                    case st.action of
+                                                        OpenWebsite _ ->
+                                                            StationDrawer
+                                                                { station = st
+                                                                , expanded = False
+                                                                , reloadNonce = 0
+                                                                }
+
+                                                        OpenDirectory ->
+                                                            model.drawer
+
+                                                Nothing ->
+                                                    model.drawer
+                                    in
+                                    { room = target.room
+                                    , nearby = ""
+                                    , drawer = targetDrawer
+                                    , modal = NoModal
+                                    , cmds = [ Ports.switchRoom (roomToString target.room) ]
+                                    }
+
+                                Nothing ->
+                                    { room = model.currentRoom
+                                    , nearby = model.nearbyStationId
+                                    , drawer = model.drawer
+                                    , modal =
+                                        if model.modal == MembersLoginModal then
+                                            NoModal
+
+                                        else
+                                            model.modal
+                                    , cmds = []
+                                    }
                     in
                     ( { model
                         | session = nextSession
                         , profile = nextProfile
                         , draftProfile = nextProfile
+                        , currentRoom = oauthRedirect.room
+                        , nearbyStationId = oauthRedirect.nearby
+                        , drawer = oauthRedirect.drawer
+                        , modal = oauthRedirect.modal
+                        , pendingMemberTarget = Nothing
                         , toast = Just "login-success"
                       }
                     , Cmd.batch
-                        [ Ports.saveAuthToken
+                        ([ Ports.saveAuthToken
                             { token = user.token
                             , model = PocketBaseAuth.authUserModelJson user
                             }
-                        , Ports.updateProfile (encodeProfileWithMember True nextProfile)
-                        , clearToastAfterDelay
-                        ]
+                         , Ports.updateProfile (encodeProfileWithMember True nextProfile)
+                         ]
+                            ++ oauthRedirect.cmds
+                            ++ [ clearToastAfterDelay ]
+                        )
                     )
 
                 Nothing ->
@@ -501,16 +630,81 @@ update msg model =
                     )
 
         SignOutMember ->
+            let
+                wasInMemberRoom : Bool
+                wasInMemberRoom =
+                    roomRequiresLogin model.currentRoom
+
+                nextDrawer : ActiveDrawer
+                nextDrawer =
+                    case model.drawer of
+                        StationDrawer d ->
+                            if roomRequiresLogin d.station.room then
+                                NoDrawer
+
+                            else
+                                model.drawer
+
+                        NoDrawer ->
+                            NoDrawer
+
+                nextRoom : RoomId
+                nextRoom =
+                    if wasInMemberRoom then
+                        MainHall
+
+                    else
+                        model.currentRoom
+
+                nextNearby : String
+                nextNearby =
+                    if wasInMemberRoom then
+                        ""
+
+                    else
+                        model.nearbyStationId
+
+                nextModal : ActiveModal
+                nextModal =
+                    if model.modal == MembersLoginModal then
+                        NoModal
+
+                    else
+                        model.modal
+
+                toastCode : String
+                toastCode =
+                    if wasInMemberRoom then
+                        "logged-out-members"
+
+                    else
+                        "logged-out"
+
+                switchCmds : List (Cmd Msg)
+                switchCmds =
+                    if wasInMemberRoom then
+                        [ Ports.switchRoom (roomToString MainHall) ]
+
+                    else
+                        []
+            in
             ( { model
                 | session = AnonymousGuest
                 , cloudSyncStatus = CloudIdle
-                , toast = Just "logged-out"
+                , currentRoom = nextRoom
+                , nearbyStationId = nextNearby
+                , drawer = nextDrawer
+                , modal = nextModal
+                , pendingMemberTarget = Nothing
+                , toast = Just toastCode
               }
             , Cmd.batch
-                [ Ports.clearAuthToken ()
-                , Ports.updateProfile (encodeProfileWithMember False model.profile)
-                , clearToastAfterDelay
-                ]
+                ([ Ports.clearAuthToken ()
+                 , Ports.updateProfile (encodeProfileWithMember False model.profile)
+                 ]
+                    ++ switchCmds
+                    ++ [ clearToastAfterDelay ]
+                )
             )
 
         CloudProfileLoaded rawValue ->
@@ -660,16 +854,20 @@ update msg model =
         AcceptInvite invite ->
             case Catalog.findStation invite.stationId of
                 Just station ->
-                    let
-                        ( afterOpen, openCmd ) =
-                            update (OpenStation station) { model | activeInvite = Nothing }
-                    in
-                    ( { afterOpen | currentRoom = station.room }
-                    , Cmd.batch
-                        [ Ports.switchRoom (roomToString station.room)
-                        , openCmd
-                        ]
-                    )
+                    if canAccessRoom model.session station.room then
+                        let
+                            ( afterOpen, openCmd ) =
+                                update (OpenStation station) { model | activeInvite = Nothing }
+                        in
+                        ( { afterOpen | currentRoom = station.room }
+                        , Cmd.batch
+                            [ Ports.switchRoom (roomToString station.room)
+                            , openCmd
+                            ]
+                        )
+
+                    else
+                        promptMembersLogin { room = station.room, openStation = Just station } { model | activeInvite = Nothing }
 
                 Nothing ->
                     ( { model | activeInvite = Nothing }, Cmd.none )
@@ -714,9 +912,13 @@ update msg model =
                     ( model, Cmd.none )
 
         TeleportToStation station ->
-            ( { model | modal = NoModal, currentRoom = station.room }
-            , Ports.switchRoom (roomToString station.room)
-            )
+            if canAccessRoom model.session station.room then
+                ( { model | modal = NoModal, pendingMemberTarget = Nothing, currentRoom = station.room }
+                , Ports.switchRoom (roomToString station.room)
+                )
+
+            else
+                promptMembersLogin { room = station.room, openStation = Nothing } model
 
         PresenceUpdated rawValue ->
             case Decode.decodeValue decodePresencePayload rawValue of
@@ -786,7 +988,7 @@ update msg model =
         KeyDown key inInput ->
             if key == "Escape" then
                 if model.modal /= NoModal then
-                    ( { model | modal = NoModal }, Cmd.none )
+                    ( { model | modal = NoModal, pendingMemberTarget = Nothing }, Cmd.none )
 
                 else if model.drawer /= NoDrawer then
                     ( { model | drawer = NoDrawer }, Cmd.none )
@@ -805,6 +1007,16 @@ update msg model =
 
         NoOp ->
             ( model, Cmd.none )
+
+
+promptMembersLogin : PendingMemberTarget -> Model -> ( Model, Cmd Msg )
+promptMembersLogin target model =
+    ( { model
+        | modal = MembersLoginModal
+        , pendingMemberTarget = Just target
+      }
+    , Cmd.none
+    )
 
 
 clearToastAfterDelay : Cmd Msg
@@ -945,6 +1157,7 @@ subscriptions : Model -> Sub Msg
 subscriptions model =
     Sub.batch
         [ Ports.onRoomChanged RoomChangedFromEngine
+        , Ports.onRoomAccessDenied RoomAccessDenied
         , Ports.onNearbyZoneChanged NearbyZoneChanged
         , Ports.onActivateZone ActivateStationById
         , Ports.onPresenceChanged PresenceUpdated

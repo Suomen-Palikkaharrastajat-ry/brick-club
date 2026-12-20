@@ -111,6 +111,12 @@ type alias Strings =
     , cloudLoadedToast : String
     , cloudSavedToast : String
     , cloudLocalToast : String
+    , membersLoginTitle : String
+    , membersLoginBody : String
+    , membersLoginHint : String
+    , membersOnlyBadge : String
+    , cancelBtn : String
+    , logoutFromMembersToast : String
     }
 
 
@@ -213,6 +219,12 @@ strings =
     , cloudLoadedToast = "Hahmo ladattu jäsentililtä"
     , cloudSavedToast = "Hahmo tallennettu jäsentilille"
     , cloudLocalToast = "Hahmo tallennettu selaimeen"
+    , membersLoginTitle = "Jäsentila vaatii kirjautumisen"
+    , membersLoginBody = "Jäsentila on Suomen Palikkaharrastajat ry:n jäsenille. Kirjaudu jäsentililläsi päästäksesi Jäsentilaan ja jäsenpalveluihin (jäsenfoorumi, kirjoituskone, jäsenkortti ja pöytäesitteet)."
+    , membersLoginHint = "Kirjautuminen avaa yhdistyksen jäsenkirjautumisen uuteen ikkunaan. Kirjautumisen jälkeen siirryt automaattisesti Jäsentilaan."
+    , membersOnlyBadge = "Vaatii kirjautumisen"
+    , cancelBtn = "Peruuta"
+    , logoutFromMembersToast = "Kirjauduit ulos — siirryttiin Pääsaliin."
     }
 
 

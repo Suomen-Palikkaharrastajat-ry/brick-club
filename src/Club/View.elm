@@ -34,6 +34,7 @@ import Club.Types
         , allCategories
         , allRooms
         , roomFromString
+        , roomRequiresLogin
         , sharedClubRoom
         )
 import DesignTokens.Colors as Brand
@@ -187,6 +188,9 @@ view actions state =
 
             HelpModal ->
                 viewModalShell actions strings strings.helpTitle (viewHelpModal strings)
+
+            MembersLoginModal ->
+                viewModalShell actions strings strings.membersLoginTitle (viewMembersLoginModal actions strings)
         ]
 
 
@@ -326,8 +330,20 @@ viewRoomTab actions state room =
         isActive : Bool
         isActive =
             state.currentRoom == room
+
+        isLocked : Bool
+        isLocked =
+            roomRequiresLogin room && not state.isMember
+
+        tabContent : List (Html msg)
+        tabContent =
+            if isLocked then
+                [ icon FeatherIcons.lock 13, text (I18n.roomName room) ]
+
+            else
+                [ text (I18n.roomName room) ]
     in
-    hudButton (actions.onSwitchRoom room) isActive [ text (I18n.roomName room) ]
+    hudButton (actions.onSwitchRoom room) isActive tabContent
 
 
 viewBottomPrompt : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
@@ -1376,7 +1392,7 @@ viewCompanionChoice actions selected comp =
 
 
 viewDirectoryModal : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
-viewDirectoryModal actions _ strings =
+viewDirectoryModal actions state strings =
     let
         viewCategorySection : StationCategory -> Html msg
         viewCategorySection category =
@@ -1385,23 +1401,46 @@ viewDirectoryModal actions _ strings =
                 categoryStations =
                     Catalog.stationsInCategory category
                         |> List.filter (\s -> s.action /= OpenDirectory)
+
+                isLockedCategory : Bool
+                isLockedCategory =
+                    category == Club.Types.Jasenille && not state.isMember
             in
             div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "8px" ]
-                [ h3
-                    [ Attr.style "margin" "0"
-                    , Attr.style "font-size" "13px"
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "text-transform" "uppercase"
-                    , Attr.style "letter-spacing" "0.08em"
-                    , Attr.style "color" Brand.legoYellow
+                [ div [ Attr.style "display" "flex", Attr.style "align-items" "center", Attr.style "gap" "8px", Attr.style "flex-wrap" "wrap" ]
+                    [ h3
+                        [ Attr.style "margin" "0"
+                        , Attr.style "font-size" "13px"
+                        , Attr.style "font-weight" "700"
+                        , Attr.style "text-transform" "uppercase"
+                        , Attr.style "letter-spacing" "0.08em"
+                        , Attr.style "color" Brand.legoYellow
+                        ]
+                        [ text (I18n.categoryName category) ]
+                    , if isLockedCategory then
+                        span
+                            [ Attr.style "display" "inline-flex"
+                            , Attr.style "align-items" "center"
+                            , Attr.style "gap" "4px"
+                            , Attr.style "padding" "2px 8px"
+                            , Attr.style "border-radius" "9999px"
+                            , Attr.style "background" "rgba(250, 200, 10, 0.14)"
+                            , Attr.style "border" "1px solid rgba(250, 200, 10, 0.45)"
+                            , Attr.style "color" Brand.legoYellow
+                            , Attr.style "font-size" "11px"
+                            , Attr.style "font-weight" "600"
+                            ]
+                            [ icon FeatherIcons.lock 11, text strings.membersOnlyBadge ]
+
+                      else
+                        text ""
                     ]
-                    [ text (I18n.categoryName category) ]
                 , div
                     [ Attr.style "display" "grid"
                     , Attr.style "grid-template-columns" "repeat(auto-fill, minmax(260px, 1fr))"
                     , Attr.style "gap" "10px"
                     ]
-                    (List.map (viewStationCard actions strings) categoryStations)
+                    (List.map (viewStationCard actions state.isMember strings) categoryStations)
                 ]
     in
     div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "18px" ]
@@ -1411,8 +1450,13 @@ viewDirectoryModal actions _ strings =
         )
 
 
-viewStationCard : ViewActions msg -> I18n.Strings -> Station -> Html msg
-viewStationCard actions strings station =
+viewStationCard : ViewActions msg -> Bool -> I18n.Strings -> Station -> Html msg
+viewStationCard actions isMember strings station =
+    let
+        isLocked : Bool
+        isLocked =
+            roomRequiresLogin station.room && not isMember
+    in
     div
         [ Attr.style "display" "flex"
         , Attr.style "flex-direction" "column"
@@ -1430,10 +1474,23 @@ viewStationCard actions strings station =
                     , Attr.style "height" "10px"
                     , Attr.style "border-radius" "9999px"
                     , Attr.style "background" station.accentColor
+                    , Attr.style "flex-shrink" "0"
                     ]
                     []
                 , span [ Attr.style "font-weight" "700", Attr.style "font-size" "14px" ]
                     [ text (I18n.stationTitle station.id) ]
+                , if isLocked then
+                    span
+                        [ Attr.title strings.membersOnlyBadge
+                        , Attr.style "margin-left" "auto"
+                        , Attr.style "color" Brand.legoYellow
+                        , Attr.style "display" "inline-flex"
+                        , Attr.style "align-items" "center"
+                        ]
+                        [ icon FeatherIcons.lock 13 ]
+
+                  else
+                    text ""
                 ]
             , p [ Attr.style "margin" "0", Attr.style "font-size" "12px", Attr.style "color" "#94A3B8" ]
                 [ text (I18n.stationDescription station.id) ]
@@ -1755,6 +1812,73 @@ viewHelpModal strings =
         ]
 
 
+viewMembersLoginModal : ViewActions msg -> I18n.Strings -> Html msg
+viewMembersLoginModal actions strings =
+    div
+        [ Attr.attribute "data-members-login-modal" "true"
+        , Attr.style "display" "flex"
+        , Attr.style "flex-direction" "column"
+        , Attr.style "gap" "16px"
+        ]
+        [ div
+            [ Attr.style "display" "flex"
+            , Attr.style "align-items" "flex-start"
+            , Attr.style "gap" "12px"
+            , Attr.style "padding" "14px"
+            , Attr.style "border-radius" "12px"
+            , Attr.style "background" "rgba(250, 200, 10, 0.10)"
+            , Attr.style "border" "1px solid rgba(250, 200, 10, 0.45)"
+            ]
+            [ span
+                [ Attr.style "color" Brand.legoYellow
+                , Attr.style "display" "inline-flex"
+                , Attr.style "flex-shrink" "0"
+                , Attr.style "margin-top" "2px"
+                ]
+                [ icon FeatherIcons.lock 20 ]
+            , p
+                [ Attr.style "margin" "0"
+                , Attr.style "font-size" "14px"
+                , Attr.style "line-height" "1.5"
+                , Attr.style "color" "#F8FAFC"
+                ]
+                [ text strings.membersLoginBody ]
+            ]
+        , p
+            [ Attr.style "margin" "0"
+            , Attr.style "font-size" "13px"
+            , Attr.style "line-height" "1.45"
+            , Attr.style "color" "#94A3B8"
+            ]
+            [ text strings.membersLoginHint ]
+        , div
+            [ Attr.style "display" "flex"
+            , Attr.style "align-items" "center"
+            , Attr.style "justify-content" "flex-end"
+            , Attr.style "gap" "8px"
+            , Attr.style "flex-wrap" "wrap"
+            ]
+            [ hudButton actions.onCloseModal False [ text strings.cancelBtn ]
+            , button
+                [ Events.onClick actions.onLogin
+                , Attr.attribute "data-members-login-btn" "true"
+                , Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "7px"
+                , Attr.style "padding" "10px 18px"
+                , Attr.style "border-radius" "10px"
+                , Attr.style "border" "0"
+                , Attr.style "background" Brand.legoYellow
+                , Attr.style "color" Brand.legoBlack
+                , Attr.style "font-weight" "700"
+                , Attr.style "font-size" "14px"
+                , Attr.style "cursor" "pointer"
+                ]
+                [ icon FeatherIcons.logIn 15, text strings.loginBtn ]
+            ]
+        ]
+
+
 viewToast : Maybe String -> I18n.Strings -> Html msg
 viewToast maybeToast strings =
     case maybeToast of
@@ -1792,6 +1916,9 @@ viewToast maybeToast strings =
 
                         "logged-out" ->
                             strings.logoutToast
+
+                        "logged-out-members" ->
+                            strings.logoutFromMembersToast
 
                         "cloud-loaded" ->
                             strings.cloudLoadedToast

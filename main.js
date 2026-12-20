@@ -203,6 +203,10 @@ if (initAuth.authToken && initAuth.authModel) {
   void syncCloudProfileOnSignIn(initAuth.authToken, initAuth.authModel)
 }
 
+function canEnterClubRoom(targetRoom) {
+  return targetRoom !== 'members' || Boolean(activeAuth.token || latestProfile?.isMember)
+}
+
 function mountEngine() {
   if (engine) return
   const host = document.getElementById('club-canvas-host')
@@ -213,9 +217,11 @@ function mountEngine() {
   engine = createClubEngine({
     hostElement: host,
     catalog,
-    initialRoomId,
+    initialRoomId: canEnterClubRoom(initialRoomId) ? initialRoomId : 'main-hall',
     initialProfile: latestProfile,
+    canEnterRoom: canEnterClubRoom,
     onRoomChanged: (roomId) => app.ports.onRoomChanged?.send(roomId),
+    onRoomAccessDenied: (targetRoom) => app.ports.onRoomAccessDenied?.send(targetRoom),
     onNearbyZoneChanged: (stationId) => app.ports.onNearbyZoneChanged?.send(stationId),
     onActivateZone: (stationId) => app.ports.onActivateZone?.send(stationId),
     onLocalState: (state) => sync.pushLocalState(state),

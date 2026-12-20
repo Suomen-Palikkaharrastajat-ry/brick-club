@@ -147,6 +147,8 @@ export function createClubEngine({
   initialRoomId = 'main-hall',
   initialProfile,
   onRoomChanged = () => {},
+  onRoomAccessDenied = () => {},
+  canEnterRoom = () => true,
   onNearbyZoneChanged = () => {},
   onActivateZone = () => {},
   onLocalState = () => {},
@@ -593,6 +595,10 @@ export function createClubEngine({
 
   function startRoomTransition(targetRoom, targetSpawn = 'default') {
     if (transition || isLoadingMap) return
+    if (!canEnterRoom(targetRoom)) {
+      onRoomAccessDenied(targetRoom)
+      return
+    }
     if (targetRoom === roomId && currentMap) {
       placeAtSpawn(currentMap, targetSpawn)
       return
@@ -657,6 +663,30 @@ export function createClubEngine({
       }
     }
     return null
+  }
+
+  function nudgeAwayFromExit(exit) {
+    if (!currentMap || !exit) return
+    const exitCx = exit.x + exit.w / 2
+    const exitCy = exit.y + exit.h / 2
+    const rawDx = currentMap.pixelW / 2 - exitCx
+    const rawDy = currentMap.pixelH / 2 - exitCy
+    const len = Math.hypot(rawDx, rawDy)
+    const dx = len > 0.001 ? rawDx / len : 1
+    const dy = len > 0.001 ? rawDy / len : 0
+    const dist = 28
+    const candidates = [
+      [player.x + dx * dist, player.y + dy * dist],
+      [player.x + dx * dist, player.y],
+      [player.x, player.y + dy * dist],
+    ]
+    for (const [nx, ny] of candidates) {
+      if (!isBlockedAtPixel(nx, ny)) {
+        player.x = nx
+        player.y = ny
+        return
+      }
+    }
   }
 
   function resolveTilesetForGid(map, gid) {
@@ -1050,7 +1080,16 @@ export function createClubEngine({
 
     const exit = findOverlappingExit()
     if (exit && !transition) {
-      startRoomTransition(exit.targetRoom, exit.targetSpawn)
+      if (!canEnterRoom(exit.targetRoom)) {
+        activePath = []
+        targetMarker = null
+        pendingActivateStationId = null
+        nudgeAwayFromExit(exit)
+        exitCooldownUntil = performance.now() + 1800
+        onRoomAccessDenied(exit.targetRoom)
+      } else {
+        startRoomTransition(exit.targetRoom, exit.targetSpawn)
+      }
     }
 
     const lerp = 1 - Math.exp(-dt * 8)

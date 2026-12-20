@@ -17,6 +17,7 @@ port module Ports exposing
     , onModNotice
     , onNearbyZoneChanged
     , onPresenceChanged
+    , onRoomAccessDenied
     , onRoomChanged
     , onStationInvite
     , onToast
@@ -131,6 +132,11 @@ port openExternalUrl : String -> Cmd msg
 {-| Fired when the engine finishes loading or transitioning to a room.
 -}
 port onRoomChanged : (String -> msg) -> Sub msg
+
+
+{-| Fired when the engine blocks entry to a login-gated room (e.g. walking into the Jäsentila doorway while signed out).
+-}
+port onRoomAccessDenied : (String -> msg) -> Sub msg
 
 
 {-| Fired when the player enters or leaves a station interaction zone.

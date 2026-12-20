@@ -22,6 +22,7 @@ module Club.Types exposing
     , WokaParts
     , allCategories
     , allRooms
+    , canAccessRoom
     , decodeChatMessage
     , decodePresencePayload
     , decodeProfile
@@ -34,6 +35,7 @@ module Club.Types exposing
     , isMemberSession
     , roomFromString
     , roomMapUrl
+    , roomRequiresLogin
     , roomToString
     , sharedClubRoom
     )
@@ -101,6 +103,28 @@ roomMapUrl room =
     "./maps/" ++ roomToString room ++ ".tmj"
 
 
+{-| Whether entering a room requires an authenticated association member session.
+-}
+roomRequiresLogin : RoomId -> Bool
+roomRequiresLogin room =
+    case room of
+        Members ->
+            True
+
+        MainHall ->
+            False
+
+        Arcade ->
+            False
+
+
+{-| Whether the given visitor session is allowed to enter a room or open its member-only stations.
+-}
+canAccessRoom : MemberSession -> RoomId -> Bool
+canAccessRoom session room =
+    not (roomRequiresLogin room) || isMemberSession session
+
+
 {-| Category grouping for portal stations inside the club directory.
 -}
 type StationCategory
@@ -155,6 +179,7 @@ type ActiveModal
     | DirectoryModal
     | TogetherModal
     | HelpModal
+    | MembersLoginModal
 
 
 {-| Active tab inside the Avatar customizer modal.
