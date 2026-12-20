@@ -1,0 +1,397 @@
+{
+  "version": 1,
+  "presets": [
+    {
+      "id": "male1",
+      "label": "male1",
+      "url": "./assets/characters/pipoya/Male 01-1.png"
+    },
+    {
+      "id": "male2",
+      "label": "male2",
+      "url": "./assets/characters/pipoya/Male 02-2.png"
+    },
+    {
+      "id": "male3",
+      "label": "male3",
+      "url": "./assets/characters/pipoya/Male 03-4.png"
+    },
+    {
+      "id": "male4",
+      "label": "male4",
+      "url": "./assets/characters/pipoya/Male 09-1.png"
+    },
+    {
+      "id": "male5",
+      "label": "male5",
+      "url": "./assets/characters/pipoya/Male 10-3.png"
+    },
+    {
+      "id": "male6",
+      "label": "male6",
+      "url": "./assets/characters/pipoya/Male 17-2.png"
+    },
+    {
+      "id": "male11",
+      "label": "male11",
+      "url": "./assets/characters/pipoya/Teacher male 02.png"
+    },
+    {
+      "id": "male12",
+      "label": "male12",
+      "url": "./assets/characters/pipoya/su4 Student male 12.png"
+    },
+    {
+      "id": "female1",
+      "label": "female1",
+      "url": "./assets/characters/pipoya/Female 01-1.png"
+    },
+    {
+      "id": "female2",
+      "label": "female2",
+      "url": "./assets/characters/pipoya/Female 02-2.png"
+    },
+    {
+      "id": "female3",
+      "label": "female3",
+      "url": "./assets/characters/pipoya/Female 03-4.png"
+    },
+    {
+      "id": "female4",
+      "label": "female4",
+      "url": "./assets/characters/pipoya/Female 09-1.png"
+    },
+    {
+      "id": "female5",
+      "label": "female5",
+      "url": "./assets/characters/pipoya/Female 10-3.png"
+    },
+    {
+      "id": "female6",
+      "label": "female6",
+      "url": "./assets/characters/pipoya/Female 17-2.png"
+    },
+    {
+      "id": "female7",
+      "label": "female7",
+      "url": "./assets/characters/pipoya/Female 18-1.png"
+    },
+    {
+      "id": "female11",
+      "label": "female11",
+      "url": "./assets/characters/pipoya/Teacher fmale 02.png"
+    }
+  ],
+  "companions": [
+    {
+      "id": "dog1",
+      "label": "dog1",
+      "behavior": "dog",
+      "url": "./assets/characters/pipoya/Dog 01-1.png"
+    },
+    {
+      "id": "dog2",
+      "label": "dog2",
+      "behavior": "dog",
+      "url": "./assets/characters/pipoya/Dog 01-2.png"
+    },
+    {
+      "id": "dog3",
+      "label": "dog3",
+      "behavior": "dog",
+      "url": "./assets/characters/pipoya/Dog 01-3.png"
+    },
+    {
+      "id": "cat1",
+      "label": "cat1",
+      "behavior": "cat",
+      "url": "./assets/characters/pipoya/Cat 01-1.png"
+    },
+    {
+      "id": "cat2",
+      "label": "cat2",
+      "behavior": "cat",
+      "url": "./assets/characters/pipoya/Cat 01-2.png"
+    },
+    {
+      "id": "cat3",
+      "label": "cat3",
+      "behavior": "cat",
+      "url": "./assets/characters/pipoya/Cat 01-3.png"
+    }
+  ],
+  "layers": {
+    "body": [
+      {
+        "id": "body1",
+        "label": "body1",
+        "url": "./assets/customisation/character_color/character_color0.png"
+      },
+      {
+        "id": "body6",
+        "label": "body6",
+        "url": "./assets/customisation/character_color/character_color5.png"
+      },
+      {
+        "id": "body10",
+        "label": "body10",
+        "url": "./assets/customisation/character_color/character_color9.png"
+      },
+      {
+        "id": "body15",
+        "label": "body15",
+        "url": "./assets/customisation/character_color/character_color14.png"
+      },
+      {
+        "id": "body19",
+        "label": "body19",
+        "url": "./assets/customisation/character_color/character_color18.png"
+      },
+      {
+        "id": "body24",
+        "label": "body24",
+        "url": "./assets/customisation/character_color/character_color23.png"
+      },
+      {
+        "id": "body28",
+        "label": "body28",
+        "url": "./assets/customisation/character_color/character_color27.png"
+      },
+      {
+        "id": "body33",
+        "label": "body33",
+        "url": "./assets/customisation/character_color/character_color32.png"
+      }
+    ],
+    "eyes": [
+      {
+        "id": "eyes1",
+        "label": "eyes1",
+        "url": "./assets/customisation/character_eyes/character_eyes1.png"
+      },
+      {
+        "id": "eyes5",
+        "label": "eyes5",
+        "url": "./assets/customisation/character_eyes/character_eyes5.png"
+      },
+      {
+        "id": "eyes9",
+        "label": "eyes9",
+        "url": "./assets/customisation/character_eyes/character_eyes9.png"
+      },
+      {
+        "id": "eyes13",
+        "label": "eyes13",
+        "url": "./assets/customisation/character_eyes/character_eyes13.png"
+      },
+      {
+        "id": "eyes18",
+        "label": "eyes18",
+        "url": "./assets/customisation/character_eyes/character_eyes18.png"
+      },
+      {
+        "id": "eyes22",
+        "label": "eyes22",
+        "url": "./assets/customisation/character_eyes/character_eyes22.png"
+      },
+      {
+        "id": "eyes26",
+        "label": "eyes26",
+        "url": "./assets/customisation/character_eyes/character_eyes26.png"
+      },
+      {
+        "id": "eyes30",
+        "label": "eyes30",
+        "url": "./assets/customisation/character_eyes/character_eyes30.png"
+      }
+    ],
+    "hair": [
+      {
+        "id": "hair1",
+        "label": "hair1",
+        "url": "./assets/customisation/character_hairs/character_hairs0.png"
+      },
+      {
+        "id": "hair9",
+        "label": "hair9",
+        "url": "./assets/customisation/character_hairs/character_hairs8.png"
+      },
+      {
+        "id": "hair17",
+        "label": "hair17",
+        "url": "./assets/customisation/character_hairs/character_hairs16.png"
+      },
+      {
+        "id": "hair25",
+        "label": "hair25",
+        "url": "./assets/customisation/character_hairs/character_hairs24.png"
+      },
+      {
+        "id": "hair33",
+        "label": "hair33",
+        "url": "./assets/customisation/character_hairs/character_hairs32.png"
+      },
+      {
+        "id": "hair42",
+        "label": "hair42",
+        "url": "./assets/customisation/character_hairs/character_hairs41.png"
+      },
+      {
+        "id": "hair50",
+        "label": "hair50",
+        "url": "./assets/customisation/character_hairs/character_hairs49.png"
+      },
+      {
+        "id": "hair58",
+        "label": "hair58",
+        "url": "./assets/customisation/character_hairs/character_hairs57.png"
+      },
+      {
+        "id": "hair66",
+        "label": "hair66",
+        "url": "./assets/customisation/character_hairs/character_hairs65.png"
+      },
+      {
+        "id": "hair74",
+        "label": "hair74",
+        "url": "./assets/customisation/character_hairs/character_hairs73.png"
+      }
+    ],
+    "clothes": [
+      {
+        "id": "clothes1",
+        "label": "clothes1",
+        "url": "./assets/customisation/character_clothes/character_clothes0.png"
+      },
+      {
+        "id": "clothes9",
+        "label": "clothes9",
+        "url": "./assets/customisation/character_clothes/character_clothes8.png"
+      },
+      {
+        "id": "clothes17",
+        "label": "clothes17",
+        "url": "./assets/customisation/character_clothes/character_clothes16.png"
+      },
+      {
+        "id": "clothes25",
+        "label": "clothes25",
+        "url": "./assets/customisation/character_clothes/character_clothes24.png"
+      },
+      {
+        "id": "clothes33",
+        "label": "clothes33",
+        "url": "./assets/customisation/character_clothes/character_clothes32.png"
+      },
+      {
+        "id": "clothes42",
+        "label": "clothes42",
+        "url": "./assets/customisation/character_clothes/character_clothes41.png"
+      },
+      {
+        "id": "clothes50",
+        "label": "clothes50",
+        "url": "./assets/customisation/character_clothes/character_clothes49.png"
+      },
+      {
+        "id": "clothes58",
+        "label": "clothes58",
+        "url": "./assets/customisation/character_clothes/character_clothes57.png"
+      },
+      {
+        "id": "clothes66",
+        "label": "clothes66",
+        "url": "./assets/customisation/character_clothes/character_clothes65.png"
+      },
+      {
+        "id": "clothes_engelbert",
+        "label": "clothes_engelbert",
+        "url": "./assets/customisation/character_clothes/engelbert.png"
+      }
+    ],
+    "hat": [
+      {
+        "id": "hat1",
+        "label": "hat1",
+        "url": "./assets/customisation/character_hats/character_hats1.png"
+      },
+      {
+        "id": "hat5",
+        "label": "hat5",
+        "url": "./assets/customisation/character_hats/character_hats5.png"
+      },
+      {
+        "id": "hat8",
+        "label": "hat8",
+        "url": "./assets/customisation/character_hats/character_hats8.png"
+      },
+      {
+        "id": "hat12",
+        "label": "hat12",
+        "url": "./assets/customisation/character_hats/character_hats12.png"
+      },
+      {
+        "id": "hat16",
+        "label": "hat16",
+        "url": "./assets/customisation/character_hats/character_hats16.png"
+      },
+      {
+        "id": "hat20",
+        "label": "hat20",
+        "url": "./assets/customisation/character_hats/character_hats20.png"
+      },
+      {
+        "id": "hat23",
+        "label": "hat23",
+        "url": "./assets/customisation/character_hats/character_hats23.png"
+      },
+      {
+        "id": "tinfoil_hat1",
+        "label": "tinfoil_hat1",
+        "url": "./assets/customisation/character_hats/tinfoil_hat1.png"
+      }
+    ],
+    "accessory": [
+      {
+        "id": "accessory1",
+        "label": "accessory1",
+        "url": "./assets/customisation/character_accessories/character_accessories1.png"
+      },
+      {
+        "id": "accessory6",
+        "label": "accessory6",
+        "url": "./assets/customisation/character_accessories/character_accessories6.png"
+      },
+      {
+        "id": "accessory10",
+        "label": "accessory10",
+        "url": "./assets/customisation/character_accessories/character_accessories10.png"
+      },
+      {
+        "id": "accessory15",
+        "label": "accessory15",
+        "url": "./assets/customisation/character_accessories/character_accessories15.png"
+      },
+      {
+        "id": "accessory20",
+        "label": "accessory20",
+        "url": "./assets/customisation/character_accessories/character_accessories20.png"
+      },
+      {
+        "id": "accessory25",
+        "label": "accessory25",
+        "url": "./assets/customisation/character_accessories/character_accessories25.png"
+      },
+      {
+        "id": "accessory29",
+        "label": "accessory29",
+        "url": "./assets/customisation/character_accessories/character_accessories29.png"
+      },
+      {
+        "id": "accessory_mask",
+        "label": "accessory_mask",
+        "url": "./assets/customisation/character_accessories/mask.png"
+      }
+    ]
+  }
+}

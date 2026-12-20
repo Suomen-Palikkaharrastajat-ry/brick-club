@@ -1,0 +1,25 @@
+{
+  "name": "brick-club",
+  "version": "1.0.0",
+  "description": "Palikkakerho (Brick Club) — 2D Tiled clubhouse portal for the Brick Family ecosystem",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --configLoader native --host 0.0.0.0 --port 5179",
+    "build": "vite build --configLoader native",
+    "preview": "vite preview --configLoader native --host 0.0.0.0 --port 4179",
+    "test": "elm-test",
+    "format": "elm-format --yes src/ tests/",
+    "check": "elm-format --validate src/ tests/",
+    "review": "elm-review"
+  },
+  "keywords": [
+    "brick-family",
+    "brick-club",
+    "elm",
+    "tiled",
+    "clubhouse",
+    "portal"
+  ],
+  "author": "Suomen Palikkaharrastajat ry",
+  "license": "AGPL-3.0-or-later"
+}
