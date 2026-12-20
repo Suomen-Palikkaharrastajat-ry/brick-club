@@ -11,7 +11,6 @@ port module Ports exposing
     , onRoomChanged
     , onToast
     , openExternalUrl
-    , saveLanguage
     , setTouchVector
     , switchRoom
     , triggerEmote
@@ -53,11 +52,6 @@ port adjustZoom : Float -> Cmd msg
 {-| Trigger a temporary wave/emote bubble above the local player.
 -}
 port triggerEmote : String -> Cmd msg
-
-
-{-| Persist the active UI language (`"fi"` or `"en"`).
--}
-port saveLanguage : String -> Cmd msg
 
 
 {-| Start hosting an optional Together presence room.

@@ -25,9 +25,12 @@ import Club.Types
         , RoomId(..)
         , Station
         , StationAction(..)
+        , StationCategory
         , WokaCatalog
         , WokaParts
+        , allCategories
         , allRooms
+        , roomFromString
         )
 import DesignTokens.Colors as Brand
 import FeatherIcons
@@ -35,7 +38,6 @@ import Html exposing (Html, a, button, div, h2, h3, iframe, input, label, li, p,
 import Html.Attributes as Attr
 import Html.Events as Events
 import Json.Decode as Decode
-import Lang exposing (Lang(..))
 import QRCode
 import Svg.Attributes as SvgAttr
 
@@ -43,8 +45,7 @@ import Svg.Attributes as SvgAttr
 {-| Read-only view snapshot passed from `Main.Model`.
 -}
 type alias ViewState =
-    { lang : Lang
-    , coarsePointer : Bool
+    { coarsePointer : Bool
     , baseUrl : String
     , currentRoom : RoomId
     , nearbyStationId : String
@@ -71,7 +72,6 @@ type alias ViewActions msg =
     , onReloadDrawer : msg
     , onOpenModal : ActiveModal -> msg
     , onCloseModal : msg
-    , onToggleLang : msg
     , onZoomIn : msg
     , onZoomOut : msg
     , onWave : msg
@@ -99,7 +99,7 @@ view actions state =
     let
         strings : I18n.Strings
         strings =
-            I18n.forLang state.lang
+            I18n.strings
 
         drawerOpen : Bool
         drawerOpen =
@@ -137,7 +137,7 @@ view actions state =
             , viewBottomPrompt actions state strings
             , viewCornerControls actions state strings drawerOpen
             , if state.coarsePointer then
-                viewTouchPad actions
+                viewTouchPad actions strings
 
               else
                 text ""
@@ -158,16 +158,16 @@ view actions state =
                 text ""
 
             AvatarModal ->
-                viewModalShell actions strings.avatarTitle (viewAvatarModal actions state strings)
+                viewModalShell actions strings strings.avatarTitle (viewAvatarModal actions state strings)
 
             DirectoryModal ->
-                viewModalShell actions strings.directoryTitle (viewDirectoryModal actions state strings)
+                viewModalShell actions strings strings.directoryTitle (viewDirectoryModal actions state strings)
 
             TogetherModal ->
-                viewModalShell actions strings.togetherTitle (viewTogetherModal actions state strings)
+                viewModalShell actions strings strings.togetherTitle (viewTogetherModal actions state strings)
 
             HelpModal ->
-                viewModalShell actions strings.helpTitle (viewHelpModal strings)
+                viewModalShell actions strings strings.helpTitle (viewHelpModal strings)
         ]
 
 
@@ -264,17 +264,6 @@ viewTopHud actions state strings =
             [ hudButton (actions.onOpenModal DirectoryModal) False [ icon FeatherIcons.grid 15, text strings.directoryBtn ]
             , hudButton (actions.onOpenModal TogetherModal) False [ icon FeatherIcons.users 15, text strings.togetherBtn, presenceBadge ]
             , hudButton (actions.onOpenModal AvatarModal) False [ icon FeatherIcons.smile 15, text state.profile.name ]
-            , hudButton actions.onToggleLang
-                False
-                [ text
-                    (case state.lang of
-                        Fi ->
-                            "FI"
-
-                        En ->
-                            "EN"
-                    )
-                ]
             , hudIconButton (actions.onOpenModal HelpModal) strings.helpBtn (icon FeatherIcons.helpCircle 16)
             ]
         ]
@@ -287,7 +276,7 @@ viewRoomTab actions state room =
         isActive =
             state.currentRoom == room
     in
-    hudButton (actions.onSwitchRoom room) isActive [ text (I18n.roomName state.lang room) ]
+    hudButton (actions.onSwitchRoom room) isActive [ text (I18n.roomName room) ]
 
 
 viewBottomPrompt : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
@@ -331,7 +320,7 @@ viewBottomPrompt actions state strings =
                         , Attr.style "font-weight" "800"
                         ]
                         [ text "E" ]
-                    , text (strings.openPrompt ++ ": " ++ I18n.stationTitle state.lang station.id)
+                    , text (strings.openPrompt ++ ": " ++ I18n.stationTitle station.id)
                     , icon FeatherIcons.externalLink 15
                     ]
                 ]
@@ -357,8 +346,8 @@ viewCornerControls actions _ strings _ =
         ]
 
 
-viewTouchPad : ViewActions msg -> Html msg
-viewTouchPad actions =
+viewTouchPad : ViewActions msg -> I18n.Strings -> Html msg
+viewTouchPad actions strings =
     let
         padBtn : String -> Float -> Float -> String -> Html msg
         padBtn labelTxt dx dy aria =
@@ -392,13 +381,13 @@ viewTouchPad actions =
         , Attr.style "z-index" "18"
         ]
         [ span [] []
-        , padBtn "▲" 0 -1 "Up"
+        , padBtn "▲" 0 -1 strings.padUp
         , span [] []
-        , padBtn "◀" -1 0 "Left"
+        , padBtn "◀" -1 0 strings.padLeft
         , span [] []
-        , padBtn "▶" 1 0 "Right"
+        , padBtn "▶" 1 0 strings.padRight
         , span [] []
-        , padBtn "▼" 0 1 "Down"
+        , padBtn "▼" 0 1 strings.padDown
         , span [] []
         ]
 
@@ -427,7 +416,7 @@ viewStationDrawer actions state strings station expanded reloadNonce =
     in
     div
         [ Attr.attribute "role" "dialog"
-        , Attr.attribute "aria-label" (I18n.stationTitle state.lang station.id)
+        , Attr.attribute "aria-label" (I18n.stationTitle station.id)
         , Attr.style "position"
             (if state.coarsePointer then
                 "absolute"
@@ -484,7 +473,7 @@ viewStationDrawer actions state strings station expanded reloadNonce =
                         , Attr.style "overflow" "hidden"
                         , Attr.style "text-overflow" "ellipsis"
                         ]
-                        [ text (I18n.stationTitle state.lang station.id) ]
+                        [ text (I18n.stationTitle station.id) ]
                     , div
                         [ Attr.style "font-size" "12px"
                         , Attr.style "color" "#94A3B8"
@@ -492,7 +481,7 @@ viewStationDrawer actions state strings station expanded reloadNonce =
                         , Attr.style "overflow" "hidden"
                         , Attr.style "text-overflow" "ellipsis"
                         ]
-                        [ text (I18n.stationDescription state.lang station.id) ]
+                        [ text (I18n.stationDescription station.id) ]
                     ]
                 ]
             , div
@@ -546,7 +535,7 @@ viewStationDrawer actions state strings station expanded reloadNonce =
         -- Embedded iframe
         , iframe
             [ Attr.src iframeSrc
-            , Attr.title (I18n.stationTitle state.lang station.id)
+            , Attr.title (I18n.stationTitle station.id)
             , Attr.attribute "allow" "fullscreen; clipboard-read; clipboard-write"
             , Attr.style "flex" "1 1 auto"
             , Attr.style "width" "100%"
@@ -573,8 +562,8 @@ viewStationDrawer actions state strings station expanded reloadNonce =
         ]
 
 
-viewModalShell : ViewActions msg -> String -> Html msg -> Html msg
-viewModalShell actions title content =
+viewModalShell : ViewActions msg -> I18n.Strings -> String -> Html msg -> Html msg
+viewModalShell actions strings title content =
     div
         [ Events.onClick actions.onCloseModal
         , Attr.style "position" "fixed"
@@ -613,7 +602,7 @@ viewModalShell actions title content =
                     , Attr.style "font-weight" "700"
                     ]
                     [ text title ]
-                , hudIconButton actions.onCloseModal "Close" (icon FeatherIcons.x 18)
+                , hudIconButton actions.onCloseModal strings.closeLabel (icon FeatherIcons.x 18)
                 ]
             , div
                 [ Attr.class "club-scrollbar"
@@ -942,14 +931,14 @@ viewCompanionChoice actions selected comp =
 
 
 viewDirectoryModal : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
-viewDirectoryModal actions state strings =
+viewDirectoryModal actions _ strings =
     let
-        viewRoomSection : RoomId -> Html msg
-        viewRoomSection room =
+        viewCategorySection : StationCategory -> Html msg
+        viewCategorySection category =
             let
-                roomStations : List Station
-                roomStations =
-                    Catalog.stationsInRoom room
+                categoryStations : List Station
+                categoryStations =
+                    Catalog.stationsInCategory category
                         |> List.filter (\s -> s.action /= OpenDirectory)
             in
             div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "8px" ]
@@ -961,24 +950,24 @@ viewDirectoryModal actions state strings =
                     , Attr.style "letter-spacing" "0.08em"
                     , Attr.style "color" Brand.legoYellow
                     ]
-                    [ text (I18n.roomName state.lang room) ]
+                    [ text (I18n.categoryName category) ]
                 , div
                     [ Attr.style "display" "grid"
                     , Attr.style "grid-template-columns" "repeat(auto-fill, minmax(260px, 1fr))"
                     , Attr.style "gap" "10px"
                     ]
-                    (List.map (viewStationCard actions state strings) roomStations)
+                    (List.map (viewStationCard actions strings) categoryStations)
                 ]
     in
     div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "18px" ]
         (p [ Attr.style "margin" "0", Attr.style "font-size" "14px", Attr.style "color" "#CBD5E1" ]
             [ text strings.directorySubtitle ]
-            :: List.map viewRoomSection allRooms
+            :: List.map viewCategorySection allCategories
         )
 
 
-viewStationCard : ViewActions msg -> ViewState -> I18n.Strings -> Station -> Html msg
-viewStationCard actions state strings station =
+viewStationCard : ViewActions msg -> I18n.Strings -> Station -> Html msg
+viewStationCard actions strings station =
     div
         [ Attr.style "display" "flex"
         , Attr.style "flex-direction" "column"
@@ -999,10 +988,10 @@ viewStationCard actions state strings station =
                     ]
                     []
                 , span [ Attr.style "font-weight" "700", Attr.style "font-size" "14px" ]
-                    [ text (I18n.stationTitle state.lang station.id) ]
+                    [ text (I18n.stationTitle station.id) ]
                 ]
             , p [ Attr.style "margin" "0", Attr.style "font-size" "12px", Attr.style "color" "#94A3B8" ]
-                [ text (I18n.stationDescription state.lang station.id) ]
+                [ text (I18n.stationDescription station.id) ]
             ]
         , div [ Attr.style "display" "flex", Attr.style "gap" "6px", Attr.style "flex-wrap" "wrap" ]
             [ hudButton (actions.onTeleportToStation station) False [ text strings.goToStationBtn ]
@@ -1136,8 +1125,19 @@ viewTogetherModal actions state strings =
                         [ div [ Attr.style "font-size" "12px", Attr.style "font-weight" "700", Attr.style "margin-bottom" "6px", Attr.style "color" "#CBD5E1" ]
                             [ text (strings.visitorsLabel ++ " (" ++ String.fromInt (List.length state.visitors + 1) ++ ")") ]
                         , ul [ Attr.style "margin" "0", Attr.style "padding-left" "18px", Attr.style "font-size" "13px", Attr.style "color" "#E2E8F0" ]
-                            (li [] [ text (state.profile.name ++ " (" ++ I18n.roomName state.lang state.currentRoom ++ ")") ]
-                                :: List.map (\v -> li [] [ text (v.name ++ " (" ++ v.room ++ ")") ]) state.visitors
+                            (li [] [ text (state.profile.name ++ " (" ++ I18n.roomName state.currentRoom ++ ")") ]
+                                :: List.map
+                                    (\v ->
+                                        let
+                                            visitorRoom : String
+                                            visitorRoom =
+                                                roomFromString v.room
+                                                    |> Maybe.map I18n.roomName
+                                                    |> Maybe.withDefault v.room
+                                        in
+                                        li [] [ text (v.name ++ " (" ++ visitorRoom ++ ")") ]
+                                    )
+                                    state.visitors
                             )
                         ]
                     ]

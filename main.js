@@ -9,24 +9,6 @@ import { DEFAULT_SIGNALING_URL } from './vendor/packages/brick-frame-game/runtim
 import { Elm } from './src/Main.elm'
 
 const PROFILE_STORAGE_KEY = 'palikkakehys.club.profile'
-const LANG_STORAGE_KEY = 'palikkakehys.club.lang'
-
-function readLanguage() {
-  try {
-    const params = new URLSearchParams(window.location.search)
-    const fromUrl = params.get('lang')
-    if (fromUrl === 'fi' || fromUrl === 'en') {
-      localStorage.setItem(LANG_STORAGE_KEY, fromUrl)
-      return fromUrl
-    }
-    const stored = localStorage.getItem(LANG_STORAGE_KEY)
-    if (stored === 'fi' || stored === 'en') return stored
-    const nav = (navigator.language || 'fi').toLowerCase()
-    return nav.startsWith('en') ? 'en' : 'fi'
-  } catch {
-    return 'fi'
-  }
-}
 
 function readProfile() {
   try {
@@ -48,13 +30,13 @@ function saveProfile(profile) {
 function readInitialRoom() {
   const params = new URLSearchParams(window.location.search)
   const q = params.get('map') || params.get('room')
-  if (q && ['main-hall', 'arcade', 'gallery'].includes(q.toLowerCase())) {
+  if (q && ['main-hall', 'arcade', 'members'].includes(q.toLowerCase())) {
     return q.toLowerCase()
   }
   return 'main-hall'
 }
 
-const lang = readLanguage()
+const lang = 'fi'
 document.documentElement.lang = lang
 
 const signalingUrl = (import.meta.env.VITE_SIGNALING_URL || DEFAULT_SIGNALING_URL).replace(/\/+$/, '')
@@ -76,7 +58,6 @@ const savedProfile = readProfile()
 const app = Elm.Main.init({
   node: document.getElementById('app'),
   flags: {
-    language: lang,
     coarsePointer,
     initialRoomId,
     initialTogetherCode,
@@ -155,15 +136,6 @@ app.ports.adjustZoom?.subscribe((delta) => {
 
 app.ports.triggerEmote?.subscribe((emoji) => {
   engine?.triggerEmote(emoji)
-})
-
-app.ports.saveLanguage?.subscribe((nextLang) => {
-  document.documentElement.lang = nextLang
-  try {
-    localStorage.setItem(LANG_STORAGE_KEY, nextLang)
-  } catch {
-    // ignore
-  }
 })
 
 app.ports.hostTogetherRoom?.subscribe(() => {

@@ -16,6 +16,7 @@ module Club.Types exposing
     , WokaCatalog
     , WokaLayers
     , WokaParts
+    , allCategories
     , allRooms
     , decodePresencePayload
     , decodeProfile
@@ -40,14 +41,14 @@ import Json.Encode as Encode
 type RoomId
     = MainHall
     | Arcade
-    | Gallery
+    | Members
 
 
 {-| Every room in the clubhouse in navigation order.
 -}
 allRooms : List RoomId
 allRooms =
-    [ MainHall, Arcade, Gallery ]
+    [ MainHall, Arcade, Members ]
 
 
 {-| Serialize a room identifier to its map filename slug.
@@ -61,8 +62,8 @@ roomToString room =
         Arcade ->
             "arcade"
 
-        Gallery ->
-            "gallery"
+        Members ->
+            "members"
 
 
 {-| Parse a room slug string into a `RoomId`.
@@ -76,8 +77,8 @@ roomFromString raw =
         "arcade" ->
             Just Arcade
 
-        "gallery" ->
-            Just Gallery
+        "members" ->
+            Just Members
 
         _ ->
             Nothing
@@ -93,10 +94,16 @@ roomMapUrl room =
 {-| Category grouping for portal stations inside the club directory.
 -}
 type StationCategory
-    = BuildTool
-    | GameApp
-    | Showcase
-    | Community
+    = Ajankohtaiset
+    | Pelit
+    | Jasenille
+
+
+{-| Every directory category in display order.
+-}
+allCategories : List StationCategory
+allCategories =
+    [ Ajankohtaiset, Pelit, Jasenille ]
 
 
 {-| What happens when a visitor activates a station portal.
@@ -106,7 +113,7 @@ type StationAction
     | OpenDirectory
 
 
-{-| Metadata for an interactive Brick Family portal station.
+{-| Metadata for an interactive Palikkakerho portal station.
 -}
 type alias Station =
     { id : String

@@ -1,19 +1,19 @@
 module Club.I18n exposing
     ( Strings
-    , forLang
+    , categoryName
     , roomName
     , stationDescription
     , stationTitle
+    , strings
     )
 
-{-| Bilingual Finnish (`Fi`, default) and English (`En`) copy for Brick Club.
+{-| Finnish-only UI copy for Palikkakerho (`brick-club`).
 -}
 
-import Club.Types exposing (RoomId(..))
-import Lang exposing (Lang(..))
+import Club.Types exposing (RoomId(..), StationCategory(..))
 
 
-{-| UI string table for a single language.
+{-| UI string table for Palikkakerho.
 -}
 type alias Strings =
     { brandName : String
@@ -31,6 +31,10 @@ type alias Strings =
     , waveBtn : String
     , zoomIn : String
     , zoomOut : String
+    , padUp : String
+    , padLeft : String
+    , padRight : String
+    , padDown : String
     , avatarTitle : String
     , nameLabel : String
     , namePlaceholder : String
@@ -75,287 +79,200 @@ type alias Strings =
     }
 
 
-{-| Return the UI string table for the requested language.
+{-| Finnish UI string table.
 -}
-forLang : Lang -> Strings
-forLang lang =
-    case lang of
-        Fi ->
-            { brandName = "Palikkakerho"
-            , directoryBtn = "Hakemisto"
-            , togetherBtn = "Yhdessä"
-            , avatarBtn = "Hahmo"
-            , helpBtn = "Ohje"
-            , openPrompt = "Avaa asema"
-            , openInNewTab = "Avaa uudessa välilehdessä"
-            , expandDrawer = "Laajenna"
-            , restoreDrawer = "Palauta"
-            , reloadDrawer = "Päivitä"
-            , closeLabel = "Sulje"
-            , iframeHint = "Jos upotus ei näy, avaa sovellus uudessa välilehdessä."
-            , waveBtn = "Vilkuta"
-            , zoomIn = "Lähennä"
-            , zoomOut = "Loitonna"
-            , avatarTitle = "Mukauta hahmoa"
-            , nameLabel = "Nimi"
-            , namePlaceholder = "Kerhon kävijä"
-            , tabPresets = "Hahmot"
-            , tabCustom = "Woka"
-            , tabCompanion = "Lemmikki"
-            , noCompanion = "Ei lemmikkiä"
-            , layerBody = "Ihonväri"
-            , layerEyes = "Silmät"
-            , layerHair = "Hiukset"
-            , layerClothes = "Vaatteet"
-            , layerHat = "Hattu"
-            , layerAccessory = "Asuste"
-            , noneOption = "Ei mitään"
-            , saveBtn = "Tallenna"
-            , directoryTitle = "Palikkaperheen portaali"
-            , directorySubtitle = "Siirry suoraan asemalle tai avaa sovellus heti tässä."
-            , goToStationBtn = "Mene asemalle"
-            , openHereBtn = "Avaa tässä"
-            , togetherTitle = "Yhdessä kerhossa"
-            , togetherSubtitle = "Jaa kevyt huonekoodi ja näe ystävien hahmot samassa kerhotalossa."
-            , hostRoomBtn = "Luo kerhohuone"
-            , joinCodePlaceholder = "KOODI"
-            , joinRoomBtn = "Liity"
-            , leaveRoomBtn = "Poistu huoneesta"
-            , copyLinkBtn = "Kopioi linkki"
-            , roomCodeLabel = "Huonekoodi"
-            , visitorsLabel = "Kävijät"
-            , soloHint = "Yksinpelitila — ei verkkoyhteyttä ennen huoneen luomista."
-            , connectingLabel = "Yhdistetään…"
-            , hostingLabel = "Isännöit huonetta"
-            , joinedLabel = "Huoneessa"
-            , helpTitle = "Näin liikut kerhossa"
-            , helpMove = "Liiku: WASD tai nuolinäppäimet"
-            , helpClick = "Klikkaa tai napauta lattiaa tai asemaa kävelläksesi sinne"
-            , helpInteract = "Avaa lähellä oleva asema: E, Enter tai välilyönti"
-            , helpSprint = "Juokse nopeammin: pidä Shift pohjassa"
-            , helpRoom = "Kävele oviaukoista tai käytä yläpalkin huonevälilehtiä"
-            , helpZoom = "Zoomaa: Ctrl + vieritys tai alakulman − / + painikkeet"
-            , copiedToast = "Linkki kopioitu leikepöydälle"
-            , copyFailedToast = "Kopiointi epäonnistui"
-            }
-
-        En ->
-            { brandName = "Brick Club"
-            , directoryBtn = "Directory"
-            , togetherBtn = "Together"
-            , avatarBtn = "Avatar"
-            , helpBtn = "Help"
-            , openPrompt = "Open station"
-            , openInNewTab = "Open in new tab"
-            , expandDrawer = "Expand"
-            , restoreDrawer = "Restore"
-            , reloadDrawer = "Reload"
-            , closeLabel = "Close"
-            , iframeHint = "If the embed is blocked, open the app in a new tab."
-            , waveBtn = "Wave"
-            , zoomIn = "Zoom in"
-            , zoomOut = "Zoom out"
-            , avatarTitle = "Customize avatar"
-            , nameLabel = "Display name"
-            , namePlaceholder = "Club visitor"
-            , tabPresets = "Presets"
-            , tabCustom = "Woka"
-            , tabCompanion = "Companion"
-            , noCompanion = "No pet"
-            , layerBody = "Skin tone"
-            , layerEyes = "Eyes"
-            , layerHair = "Hair"
-            , layerClothes = "Clothes"
-            , layerHat = "Hat"
-            , layerAccessory = "Accessory"
-            , noneOption = "None"
-            , saveBtn = "Save"
-            , directoryTitle = "Brick Family Portal"
-            , directorySubtitle = "Teleport to a station in the clubhouse or open any app right here."
-            , goToStationBtn = "Go to station"
-            , openHereBtn = "Open here"
-            , togetherTitle = "Visit together"
-            , togetherSubtitle = "Share a room code to see friends walking around the same clubhouse."
-            , hostRoomBtn = "Host club room"
-            , joinCodePlaceholder = "CODE"
-            , joinRoomBtn = "Join"
-            , leaveRoomBtn = "Leave room"
-            , copyLinkBtn = "Copy link"
-            , roomCodeLabel = "Room code"
-            , visitorsLabel = "Visitors"
-            , soloHint = "Solo mode — zero network traffic until you host or join a room."
-            , connectingLabel = "Connecting…"
-            , hostingLabel = "Hosting room"
-            , joinedLabel = "In room"
-            , helpTitle = "How to explore"
-            , helpMove = "Move: WASD or Arrow keys"
-            , helpClick = "Click or tap the floor or a station desk to walk there"
-            , helpInteract = "Open the nearby station: E, Enter, or Space"
-            , helpSprint = "Sprint: hold Shift"
-            , helpRoom = "Walk through doorways or use the room tabs in the top bar"
-            , helpZoom = "Zoom: Ctrl + scroll or the bottom-right − / + buttons"
-            , copiedToast = "Invite link copied"
-            , copyFailedToast = "Could not copy link"
-            }
+strings : Strings
+strings =
+    { brandName = "Palikkakerho"
+    , directoryBtn = "Hakemisto"
+    , togetherBtn = "Yhdessä"
+    , avatarBtn = "Hahmo"
+    , helpBtn = "Ohje"
+    , openPrompt = "Avaa asema"
+    , openInNewTab = "Avaa uudessa välilehdessä"
+    , expandDrawer = "Laajenna"
+    , restoreDrawer = "Palauta"
+    , reloadDrawer = "Päivitä"
+    , closeLabel = "Sulje"
+    , iframeHint = "Jos upotus ei näy, avaa palvelu uudessa välilehdessä."
+    , waveBtn = "Vilkuta"
+    , zoomIn = "Lähennä"
+    , zoomOut = "Loitonna"
+    , padUp = "Ylös"
+    , padLeft = "Vasen"
+    , padRight = "Oikea"
+    , padDown = "Alas"
+    , avatarTitle = "Mukauta hahmoa"
+    , nameLabel = "Nimi"
+    , namePlaceholder = "Kerhon kävijä"
+    , tabPresets = "Hahmot"
+    , tabCustom = "Woka"
+    , tabCompanion = "Lemmikki"
+    , noCompanion = "Ei lemmikkiä"
+    , layerBody = "Ihonväri"
+    , layerEyes = "Silmät"
+    , layerHair = "Hiukset"
+    , layerClothes = "Vaatteet"
+    , layerHat = "Hattu"
+    , layerAccessory = "Asuste"
+    , noneOption = "Ei mitään"
+    , saveBtn = "Tallenna"
+    , directoryTitle = "Palikkahakemisto"
+    , directorySubtitle = "Siirry suoraan asemalle tai avaa palvelu heti tässä."
+    , goToStationBtn = "Mene asemalle"
+    , openHereBtn = "Avaa tässä"
+    , togetherTitle = "Yhdessä kerhossa"
+    , togetherSubtitle = "Jaa kevyt huonekoodi ja näe ystävien hahmot samassa kerhotalossa."
+    , hostRoomBtn = "Luo kerhohuone"
+    , joinCodePlaceholder = "KOODI"
+    , joinRoomBtn = "Liity"
+    , leaveRoomBtn = "Poistu huoneesta"
+    , copyLinkBtn = "Kopioi linkki"
+    , roomCodeLabel = "Huonekoodi"
+    , visitorsLabel = "Kävijät"
+    , soloHint = "Yksinpelitila — ei verkkoyhteyttä ennen huoneen luomista."
+    , connectingLabel = "Yhdistetään…"
+    , hostingLabel = "Isännöit huonetta"
+    , joinedLabel = "Huoneessa"
+    , helpTitle = "Näin liikut kerhossa"
+    , helpMove = "Liiku: WASD tai nuolinäppäimet"
+    , helpClick = "Klikkaa tai napauta lattiaa tai asemaa kävelläksesi sinne"
+    , helpInteract = "Avaa lähellä oleva asema: E, Enter tai välilyönti"
+    , helpSprint = "Juokse nopeammin: pidä Shift pohjassa"
+    , helpRoom = "Kävele oviaukoista tai käytä yläpalkin huonevälilehtiä"
+    , helpZoom = "Zoomaa: Ctrl + vieritys tai alakulman − / + painikkeet"
+    , copiedToast = "Linkki kopioitu leikepöydälle"
+    , copyFailedToast = "Kopiointi epäonnistui"
+    }
 
 
-{-| Localized display name for a room.
+{-| Finnish display name for a room.
 -}
-roomName : Lang -> RoomId -> String
-roomName lang room =
-    case ( lang, room ) of
-        ( Fi, MainHall ) ->
+roomName : RoomId -> String
+roomName room =
+    case room of
+        MainHall ->
             "Pääsali"
 
-        ( Fi, Arcade ) ->
+        Arcade ->
             "Pelisali"
 
-        ( Fi, Gallery ) ->
-            "Galleria"
-
-        ( En, MainHall ) ->
-            "Main Hall"
-
-        ( En, Arcade ) ->
-            "Arcade"
-
-        ( En, Gallery ) ->
-            "Gallery"
+        Members ->
+            "Jäsentila"
 
 
-{-| Localized display title for a station ID.
+{-| Finnish heading for a directory category.
 -}
-stationTitle : Lang -> String -> String
-stationTitle lang stationId =
-    case ( lang, stationId ) of
-        ( Fi, "brick-play" ) ->
-            "Palikkaleikki (Brick Play)"
+categoryName : StationCategory -> String
+categoryName category =
+    case category of
+        Ajankohtaiset ->
+            "Ajankohtaiset"
 
-        ( En, "brick-play" ) ->
-            "Brick Play"
+        Pelit ->
+            "Pelit"
 
-        ( Fi, "brick-studio" ) ->
-            "Brick Studio"
+        Jasenille ->
+            "Jäsenille"
 
-        ( En, "brick-studio" ) ->
-            "Brick Studio"
 
-        ( Fi, "brick-notes" ) ->
-            "Muistio (Brick Notes)"
+{-| Finnish display title for a station ID.
+-}
+stationTitle : String -> String
+stationTitle stationId =
+    case stationId of
+        "kotisivut" ->
+            "Yhdistyksen kotisivut"
 
-        ( En, "brick-notes" ) ->
-            "Brick Notes"
+        "palikkakalenteri" ->
+            "Palikkakalenteri"
 
-        ( Fi, "master-builder" ) ->
-            "Palikkaharrastajat Hub"
+        "palikkakartta" ->
+            "Palikkakartta"
 
-        ( En, "master-builder" ) ->
-            "Master Builder Hub"
+        "palikkalinkit" ->
+            "Palikkalinkit"
 
-        ( Fi, "brick-racer" ) ->
-            "Pienajot (Brick Racers)"
+        "ohjesivusto" ->
+            "Yhdistyksen ohjesivusto"
 
-        ( En, "brick-racer" ) ->
-            "Brick Racers"
+        "brick-sails" ->
+            "Maata näkyvissä!"
 
-        ( Fi, "brick-sails" ) ->
-            "Ohoi (Brick Sails)"
+        "brick-racer" ->
+            "Mäkiautojen pienajot"
 
-        ( En, "brick-sails" ) ->
-            "Brick Sails"
+        "brick-city" ->
+            "Palikkakaupunki"
 
-        ( Fi, "brick-city" ) ->
-            "Palikkakaupunki (Brick City)"
+        "brick-play" ->
+            "Rakentelupöytä"
 
-        ( En, "brick-city" ) ->
-            "Brick City"
+        "jasenfoorumi" ->
+            "Yhdistyksen jäsenfoorumi"
 
-        ( Fi, "brick-frame" ) ->
-            "Palikkakehys (Brick Frame)"
+        "kirjoituskone" ->
+            "Yhdistyksen kirjoituskone"
 
-        ( En, "brick-frame" ) ->
-            "Brick Frame"
+        "jasenkortti" ->
+            "Yhdistyksen jäsenkortti"
 
-        ( Fi, "brick-catalog" ) ->
-            "Osaluettelo (Brick Catalog)"
+        "poytaesitteet" ->
+            "Pöytäesitteet"
 
-        ( En, "brick-catalog" ) ->
-            "Brick Catalog"
+        "club-directory" ->
+            "Palikkahakemisto"
 
-        ( Fi, "club-directory" ) ->
-            "Sovellushakemisto"
-
-        ( En, "club-directory" ) ->
-            "App Directory"
-
-        ( _, other ) ->
+        other ->
             other
 
 
-{-| Localized one-line description for a station ID.
+{-| Finnish one-line description for a station ID.
 -}
-stationDescription : Lang -> String -> String
-stationDescription lang stationId =
-    case ( lang, stationId ) of
-        ( Fi, "brick-play" ) ->
-            "Kosketusystävällinen 3D-rakennushiekkalaatikko ja Technic-simulaattori."
+stationDescription : String -> String
+stationDescription stationId =
+    case stationId of
+        "kotisivut" ->
+            "Suomen Palikkaharrastajat ry:n kotisivut, uutiset ja ajankohtaiset asiat."
 
-        ( En, "brick-play" ) ->
-            "Touch-friendly 3D LEGO building sandbox and Technic mechanism simulator."
+        "palikkakalenteri" ->
+            "Tapahtumat, näyttelyt ja kerhoillat yhdessä kalenterissa."
 
-        ( Fi, "brick-studio" ) ->
-            "Monipuolinen 3D LDraw CAD -editori omien mallien suunnitteluun."
+        "palikkakartta" ->
+            "Suomen palikkakaupat, tapahtumapaikat ja kerhotoiminta kartalla."
 
-        ( En, "brick-studio" ) ->
-            "Full desktop 3D LDraw CAD editor for designing custom models."
+        "palikkalinkit" ->
+            "Hyödylliset linkit palikkaharrastajille ja rakentajille."
 
-        ( Fi, "brick-notes" ) ->
-            "SFS 2487:2024 Markdown-muistio ja yhdistyksen kokousdokumentit."
+        "ohjesivusto" ->
+            "Yhdistyksen oppaat, rakennusohjeet ja vinkit tapahtumiin."
 
-        ( En, "brick-notes" ) ->
-            "Client-side SFS 2487:2024 Markdown-to-PDF editor and club notes."
+        "brick-sails" ->
+            "Rakenna oma purjevene, kierrä poijut ja tähtää kohteisiin."
 
-        ( Fi, "master-builder" ) ->
-            "Suomen Palikkaharrastajat ry:n verkkosivut, oppaat ja design-järjestelmä."
+        "brick-racer" ->
+            "Rakenna mäkiauto ja kisaa 3D-radalla ystävien kanssa."
 
-        ( En, "master-builder" ) ->
-            "Suomen Palikkaharrastajat ry portal, guides, and design hub."
-
-        ( Fi, "brick-racer" ) ->
-            "Rakenna oma mäkiauto ja kisaa 3D-radalla kavereiden kanssa."
-
-        ( En, "brick-racer" ) ->
-            "Build your soapbox racer and race downhill in 3D multiplayer."
-
-        ( Fi, "brick-sails" ) ->
-            "Rakenna purjevene, kierrä poijut ja tähtää kohteisiin."
-
-        ( En, "brick-sails" ) ->
-            "Build a toy boat, race around buoys, and hit targets."
-
-        ( Fi, "brick-city" ) ->
+        "brick-city" ->
             "Yhteisöllinen 8×8-pienoiskaupungin rakennuspeli."
 
-        ( En, "brick-city" ) ->
-            "Collaborative microscale 8×8 lot city builder diorama."
+        "brick-play" ->
+            "Kosketusystävällinen 3D-rakentelupöytä ja Technic-simulaattori."
 
-        ( Fi, "brick-frame" ) ->
-            "3D LDraw -mallien katselin ja upotettava web-komponentti."
+        "jasenfoorumi" ->
+            "Jäsenten keskustelufoorumi ja yhdistyksen ajankohtaiset keskustelut."
 
-        ( En, "brick-frame" ) ->
-            "3D LDraw model viewer SPA and embeddable Web Component."
+        "kirjoituskone" ->
+            "SFS 2487:2024 -asiakirjaeditori ja yhdistyksen kokousdokumentit."
 
-        ( Fi, "brick-catalog" ) ->
-            "Nopea LDraw-osakirjasto ja valmiit MPD-paketit."
+        "jasenkortti" ->
+            "Digitaalinen jäsenkortti ja jäsentietojen hallinta."
 
-        ( En, "brick-catalog" ) ->
-            "Zero-404 LDraw parts catalog, indices, and pre-bundled MPD closures."
+        "poytaesitteet" ->
+            "Näyttelypöytien mallikortit ja tulostettavat pöytäesitteet."
 
-        ( Fi, "club-directory" ) ->
-            "Selaa kaikkia Palikkaperheen sovelluksia samasta näkymästä."
+        "club-directory" ->
+            "Selaa kaikkia kerhotalon palveluita ja pelejä samasta näkymästä."
 
-        ( En, "club-directory" ) ->
-            "Browse every Brick Family app from one overview."
-
-        ( _, _ ) ->
+        _ ->
             ""

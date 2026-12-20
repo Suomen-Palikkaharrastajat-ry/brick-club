@@ -34,7 +34,6 @@ import Club.Types
 import Club.View as View
 import Html exposing (Html)
 import Json.Decode as Decode
-import Lang exposing (Lang(..))
 import Ports
 import Process
 import Task
@@ -43,8 +42,7 @@ import Task
 {-| Startup flags passed from `main.js`.
 -}
 type alias Flags =
-    { language : String
-    , coarsePointer : Bool
+    { coarsePointer : Bool
     , initialRoomId : String
     , initialTogetherCode : String
     , baseUrl : String
@@ -56,8 +54,7 @@ type alias Flags =
 {-| Top-level application state.
 -}
 type alias Model =
-    { lang : Lang
-    , coarsePointer : Bool
+    { coarsePointer : Bool
     , baseUrl : String
     , currentRoom : RoomId
     , nearbyStationId : String
@@ -88,7 +85,6 @@ type Msg
     | ReloadDrawer
     | OpenModal ActiveModal
     | CloseModal
-    | ToggleLang
     | ZoomIn
     | ZoomOut
     | Wave
@@ -129,10 +125,6 @@ main =
 init : Flags -> ( Model, Cmd Msg )
 init flags =
     let
-        lang : Lang
-        lang =
-            Lang.fromString flags.language |> Maybe.withDefault Fi
-
         initialRoom : RoomId
         initialRoom =
             roomFromString flags.initialRoomId |> Maybe.withDefault MainHall
@@ -155,8 +147,7 @@ init flags =
             else
                 Connecting
     in
-    ( { lang = lang
-      , coarsePointer = flags.coarsePointer
+    ( { coarsePointer = flags.coarsePointer
       , baseUrl = flags.baseUrl
       , currentRoom = initialRoom
       , nearbyStationId = ""
@@ -259,21 +250,6 @@ update msg model =
 
         CloseModal ->
             ( { model | modal = NoModal }, Cmd.none )
-
-        ToggleLang ->
-            let
-                nextLang : Lang
-                nextLang =
-                    case model.lang of
-                        Fi ->
-                            En
-
-                        En ->
-                            Fi
-            in
-            ( { model | lang = nextLang }
-            , Ports.saveLanguage (Lang.toString nextLang)
-            )
 
         ZoomIn ->
             ( model, Ports.adjustZoom 0.25 )
@@ -475,7 +451,6 @@ view model =
         , onReloadDrawer = ReloadDrawer
         , onOpenModal = OpenModal
         , onCloseModal = CloseModal
-        , onToggleLang = ToggleLang
         , onZoomIn = ZoomIn
         , onZoomOut = ZoomOut
         , onWave = Wave
@@ -494,8 +469,7 @@ view model =
         , onTeleportToStation = TeleportToStation
         , onNoOp = NoOp
         }
-        { lang = model.lang
-        , coarsePointer = model.coarsePointer
+        { coarsePointer = model.coarsePointer
         , baseUrl = model.baseUrl
         , currentRoom = model.currentRoom
         , nearbyStationId = model.nearbyStationId

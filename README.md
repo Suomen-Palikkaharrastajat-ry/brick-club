@@ -1,66 +1,66 @@
-# Palikkakerho (Brick Club)
+# Palikkakerho
 
-**Palikkakerho (`brick-club`)** is a lightweight, browser-only 2D Tiled clubhouse portal for the **Brick Family** ecosystem by **Suomen Palikkaharrastajat ry**.
+**Palikkakerho (`brick-club`)** on **Suomen Palikkaharrastajat ry:n** kevyt, suomenkielinen 2D-kerhotalo ja portaali yhdistyksen palveluihin ja peleihin.
 
-Walk around three connected rooms — **Pääsali (Main Hall)**, **Pelisali (Arcade)**, and **Galleria (MOC Gallery)** — customize your Pipoya or modular Woka avatar with a pet companion, and open any Brick Family app right inside the clubhouse co-website drawer (or in a new tab).
+Liiku kolmessa toisiinsa yhdistetyssä huoneessa — **Pääsali**, **Pelisali** ja **Jäsentila** — mukauta oma hahmosi (Pipoya-valmishahmo tai modulaarinen Woka) sekä lemmikkisi, ja avaa palvelut suoraan kerhotalon sivupaneelissa tai uudessa välilehdessä.
 
-All `.tmj` maps follow **every official WorkAdventure Tiled map rule**, so the exact same maps can also be loaded on real [`play.workadventu.re`](https://play.workadventu.re) instances for open non-commercial events.
+Kaikki `.tmj`-kartat noudattavat **virallisia WorkAdventure-karttasääntöjä**, joten samat kartat toimivat myös oikeassa [`play.workadventu.re`](https://play.workadventu.re) -ympäristössä avoimissa ei-kaupallisissa tapahtumissa.
 
-## Quick Start
+## Pika-aloitus
 
-Using [devenv](https://devenv.sh):
+Käyttämällä [devenv](https://devenv.sh)-ympäristöä:
 
 ```bash
-# Enter devenv shell (or prefix commands with `devenv shell --`)
+# Siirry devenv-ympäristöön (tai käytä etuliitettä `devenv shell --`)
 devenv shell
 
-# Initialize git submodules and symlinks
+# Alusta submodule-riippuvuudet ja symlinkit
 make vendor
 
-# Run elm-format check, elm-review, Elm tests, and JS unit tests
+# Aja elm-format-tarkistus, elm-review, Elm-testit ja JS-testit
 make test
 
-# Start local dev server (http://localhost:5179)
+# Käynnistä kehityspalvelin (http://localhost:5179)
 make dev
 
-# Production build (outputs to build/ with relative ./ asset paths)
+# Tuotantokäännös (hakemistoon build/ suhteellisilla ./-poluilla)
 make build
 
-# Preview production build (http://localhost:4179)
+# Esikatsele tuotantokäännöstä (http://localhost:4179)
 make preview
 ```
 
-## Rooms & Brick Family Stations
+## Huoneet ja asemat
 
-| Room (`public/maps/`) | Stations |
-|---|---|
-| `main-hall.tmj` — **Pääsali / Main Hall** | **Brick Play**, **Brick Studio**, **Brick Notes**, **Palikkaharrastajat Hub** |
-| `arcade.tmj` — **Pelisali / Arcade** | **Brick Racers**, **Brick Sails**, **Brick City** |
-| `gallery.tmj` — **Galleria / MOC Gallery** | **Brick Frame**, **Brick Catalog**, **App Directory** |
+| Huone (`public/maps/`) | Kategoria | Asemat |
+|---|---|---|
+| `main-hall.tmj` — **Pääsali** | **Ajankohtaiset** | **Yhdistyksen kotisivut**, **Palikkakalenteri**, **Palikkakartta**, **Palikkalinkit**, **Yhdistyksen ohjesivusto** |
+| `arcade.tmj` — **Pelisali** | **Pelit** | **Maata näkyvissä!**, **Mäkiautojen pienajot**, **Palikkakaupunki**, **Rakentelupöytä** |
+| `members.tmj` — **Jäsentila** | **Jäsenille** | **Yhdistyksen jäsenfoorumi**, **Yhdistyksen kirjoituskone**, **Yhdistyksen jäsenkortti**, **Pöytäesitteet**, **Palikkahakemisto** |
 
-## Editing Maps & Hosting on Real WorkAdventure
+## Karttojen muokkaus ja WorkAdventure
 
-The club maps use standard 32×32 orthogonal Tiled JSON with embedded tilesets (`club-tiles` and `club-furniture`), `start` / `startLayer: true` entry layers, `exitUrl` exit layers, and the compulsory `floorLayer` objectgroup containing `class: "area"` station objects (`openWebsite`, `openWebsiteTrigger: "onaction"`).
+Kartat käyttävät standardia 32×32 ortogonaalista Tiled JSON -muotoa upotetuilla tiilijoukoilla (`club-tiles` ja `club-furniture`), `start` / `startLayer: true` -aloitustasoilla, `exitUrl`-ovitasoilla sekä pakollisella `floorLayer`-objektitasolla (`class: "area"`, `openWebsite`, `openWebsiteTrigger: "onaction"`).
 
-- Regenerate assets/maps after modifying scripts:
+- Luo kartat ja resurssit uudelleen skriptimuutosten jälkeen:
   ```bash
   node scripts/sync-assets.mjs
   node scripts/generate-club-tileset.mjs
   node scripts/generate-furniture-tileset.mjs
   node scripts/generate-club-maps.mjs
   ```
-- Open any `public/maps/*.tmj` directly in [Tiled](https://www.mapeditor.org/).
-- Launch on real WorkAdventure for open non-commercial events:
+- Avaa mikä tahansa `public/maps/*.tmj` suoraan [Tiled](https://www.mapeditor.org/)-editorissa.
+- Avaa kerhotalo oikeassa WorkAdventuressa avoimia tapahtumia varten:
   ```text
   https://play.workadventu.re/_/global/kerhotila.palikkaharrastajat.fi/maps/main-hall.tmj
   ```
 
-## Deployment & Optional Features
+## Julkaisu ja valinnaiset ominaisuudet
 
-- **Live URL:** [`https://kerhotila.palikkaharrastajat.fi/`](https://kerhotila.palikkaharrastajat.fi/) (`public/CNAME`). `build/` also uses strictly relative `./` paths, so it works on both the custom domain and a project subpath (`/<repo>/`).
-- **Together mode (optional multiplayer presence):** Solo by default (zero network traffic). Clicking **Yhdessä / Together** opens a WebRTC room via `VITE_SIGNALING_URL` (`https://broadcast-signaling.palikkaharrastajat.workers.dev`). Add `https://kerhotila.palikkaharrastajat.fi` to `notes/signaling/src/cors.ts` when enabling Together presence in production.
-- **Architecture & future PocketBase OIDC login plan:** See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+- **Osoite:** [`https://kerhotila.palikkaharrastajat.fi/`](https://kerhotila.palikkaharrastajat.fi/) (`public/CNAME`). `build/` käyttää vain suhteellisia `./`-polkuja, joten sovellus toimii sekä omassa verkkotunnuksessa että alipolussa (`/<repo>/`).
+- **Yhdessä-tila (valinnainen läsnäolosynkronointi):** Oletuksena yksinpelitila (ei verkkoliikennettä). **Yhdessä**-painike luo WebRTC-huoneen `VITE_SIGNALING_URL`-palvelun kautta (`https://broadcast-signaling.palikkaharrastajat.workers.dev`). Lisää `https://kerhotila.palikkaharrastajat.fi` tiedostoon `notes/signaling/src/cors.ts`, kun Yhdessä-tila otetaan käyttöön tuotannossa.
+- **Arkkitehtuuri ja tuleva PocketBase OIDC -kirjautuminen:** Katso [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
-## License
+## Lisenssi
 
-Licensed under the **GNU Affero General Public License v3.0 with the Commons Clause** (see [`LICENSE.txt`](./LICENSE.txt)) because it reuses WorkAdventure sprite/furniture assets. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for full asset attributions (WorkAdventure, Pipoya 32×32 sprites, Outfit font, Feather icons).
+Lisensoitu **GNU Affero General Public License v3.0 + Commons Clause** -ehdoin (katso [`LICENSE.txt`](./LICENSE.txt)), koska sovellus hyödyntää WorkAdventuren sprite- ja huonekaluvaroja. Täydet tekijätiedot löytyvät tiedostosta [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

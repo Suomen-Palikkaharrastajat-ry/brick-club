@@ -13,7 +13,6 @@ import Club.Types
         )
 import Expect
 import Json.Encode as Encode
-import Lang exposing (Lang(..))
 import Main exposing (Model, Msg(..), init, update)
 import Test exposing (Test, describe, test)
 
@@ -21,8 +20,7 @@ import Test exposing (Test, describe, test)
 sampleModel : Model
 sampleModel =
     init
-        { language = "fi"
-        , coarsePointer = False
+        { coarsePointer = False
         , initialRoomId = "main-hall"
         , initialTogetherCode = ""
         , baseUrl = "https://example.com/brick-club/"
@@ -37,30 +35,38 @@ suite =
     describe "Club routing and state transitions"
         [ test "round-trips room slugs" <|
             \_ ->
-                [ MainHall, Arcade, Gallery ]
+                [ MainHall, Arcade, Members ]
                     |> List.map (\r -> roomFromString (roomToString r))
-                    |> Expect.equal [ Just MainHall, Just Arcade, Just Gallery ]
-        , test "rejects unknown room slugs" <|
+                    |> Expect.equal [ Just MainHall, Just Arcade, Just Members ]
+        , test "rejects unknown and hidden room slugs" <|
             \_ ->
-                roomFromString "secret-basement"
-                    |> Expect.equal Nothing
+                [ "secret-basement", "gallery" ]
+                    |> List.filterMap roomFromString
+                    |> Expect.equal []
         , test "activating an external station opens the co-website drawer" <|
             \_ ->
                 let
                     ( next, _ ) =
-                        update (ActivateStationById "brick-play") sampleModel
+                        update (ActivateStationById "kotisivut") sampleModel
                 in
                 case next.drawer of
                     StationDrawer d ->
-                        Expect.equal "brick-play" d.station.id
+                        Expect.equal "kotisivut" d.station.id
 
                     NoDrawer ->
                         Expect.fail "Expected StationDrawer to open"
+        , test "activating club-directory opens the directory modal" <|
+            \_ ->
+                let
+                    ( next, _ ) =
+                        update (ActivateStationById "club-directory") sampleModel
+                in
+                Expect.equal DirectoryModal next.modal
         , test "Escape closes modal before drawer" <|
             \_ ->
                 let
                     ( withDrawer, _ ) =
-                        update (ActivateStationById "brick-frame") sampleModel
+                        update (ActivateStationById "brick-play") sampleModel
 
                     ( withModal, _ ) =
                         update (OpenModal HelpModal) withDrawer
@@ -74,14 +80,4 @@ suite =
                 Expect.equal
                     ( NoModal, NoDrawer )
                     ( afterFirstEsc.modal, afterSecondEsc.drawer )
-        , test "ToggleLang switches between Finnish and English" <|
-            \_ ->
-                let
-                    ( enModel, _ ) =
-                        update ToggleLang sampleModel
-
-                    ( fiModel, _ ) =
-                        update ToggleLang enModel
-                in
-                Expect.equal ( En, Fi ) ( enModel.lang, fiModel.lang )
         ]

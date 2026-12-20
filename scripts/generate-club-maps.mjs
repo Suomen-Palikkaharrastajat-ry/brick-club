@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Generates the 3 connected WorkAdventure-compatible Tiled JSON (.tmj) rooms:
- *   - public/maps/main-hall.tmj (28x20) — Main Club Hall
- *   - public/maps/arcade.tmj    (26x18) — Game Arcade Wing
- *   - public/maps/gallery.tmj   (26x18) — MOC Gallery & Archive
+ *   - public/maps/main-hall.tmj (28x20) — Pääsali (Ajankohtaiset)
+ *   - public/maps/arcade.tmj    (26x18) — Pelisali (Pelit)
+ *   - public/maps/members.tmj   (26x18) — Jäsentila (Jäsenille)
  *
  * Follows every official WorkAdventure map rule so the exact same `.tmj` files
  * run both in `brick-club` and on real `play.workadventu.re` events:
@@ -243,10 +243,18 @@ function buildMap({
             { name: 'openWebsite', type: 'string', value: z.url },
             { name: 'openWebsiteTitle', type: 'string', value: z.title },
             { name: 'openWebsiteTrigger', type: 'string', value: 'onaction' },
-            { name: 'openWebsiteTriggerMessage', type: 'string', value: `Avaa ${z.title} (Space / E)` },
+            {
+              name: 'openWebsiteTriggerMessage',
+              type: 'string',
+              value: `Avaa ${z.title} (E / välilyönti)`,
+            },
             { name: 'openWebsiteWidth', type: 'int', value: 50 },
             { name: 'openWebsiteClosable', type: 'bool', value: true },
-            { name: 'openWebsitePolicy', type: 'string', value: 'fullscreen; clipboard-read; clipboard-write' },
+            {
+              name: 'openWebsitePolicy',
+              type: 'string',
+              value: 'fullscreen; clipboard-read; clipboard-write',
+            },
             { name: 'accentColor', type: 'string', value: z.accentColor },
           ]
         : [
@@ -271,7 +279,7 @@ function buildMap({
     objects: areaObjects,
   })
 
-  // 11. Above-player tilelayer (doorway arches)
+  // 11. Above-player tilelayer (above `floorLayer`)
   layers.push(tileLayer(nextLayerId++, 'abovePlayer', w, h, above))
 
   return {
@@ -294,7 +302,7 @@ function buildMap({
       {
         name: 'mapCopyright',
         type: 'string',
-        value: 'Suomen Palikkaharrastajat ry — Brick Club (AGPLv3 + Commons Clause)',
+        value: 'Suomen Palikkaharrastajat ry — Palikkakerho (AGPLv3 + Commons Clause)',
       },
     ],
     tilesets: [
@@ -314,7 +322,7 @@ function buildMap({
           {
             name: 'tilesetCopyright',
             type: 'string',
-            value: 'Suomen Palikkaharrastajat ry — Brick Club tileset',
+            value: 'Suomen Palikkaharrastajat ry — Palikkakerhon laattasto',
           },
         ],
         tiles: [
@@ -349,7 +357,7 @@ function buildMap({
   }
 }
 
-// ── 1. MAIN HALL (28 x 20) ───────────────────────────────────────────────────
+// ── 1. PÄÄSALI / AJANKOHTAISET (28 x 20) ─────────────────────────────────────
 function createMainHall() {
   const w = 28
   const h = 20
@@ -361,25 +369,25 @@ function createMainHall() {
   const collisions = grid(w, h)
   const above = grid(w, h)
 
-  // Floor planks
+  // Warm wooden hall floor
   fillRect(floor, w, 0, 0, w, h, (x, y) => ((x + y) % 2 === 0 ? GID.woodA : GID.woodB))
   // Foyer entrance mat area
   fillRect(floor, w, 11, 14, 6, 4, GID.honeyWood)
   fillRect(accents, w, 13, 17, 2, 1, GID.welcomeMat)
 
-  // Center LEGO brand rug
-  fillRect(accents, w, 10, 7, 8, 6, (x, y) => {
-    if (x === 10 || x === 17 || y === 7 || y === 12) return GID.studDark
-    if (x >= 12 && x <= 15 && y >= 9 && y <= 10) return GID.studYellow
+  // Center brand rug (open walkable corridor on rows 9..10 between West & East wings)
+  fillRect(accents, w, 10, 9, 8, 5, (x, y) => {
+    if (x === 10 || x === 17 || y === 9 || y === 13) return GID.studDark
+    if (x >= 13 && x <= 14 && y >= 10 && y <= 11) return GID.studYellow
     return (x + y) % 2 === 0 ? GID.studBlue : GID.studLightGrey
   })
 
-  // North corridor to Gallery
-  fillRect(floor, w, 12, 1, 4, 3, GID.foyerStone)
-  fillRect(accents, w, 13, 2, 2, 1, GID.threshStoneH)
-  fillRect(accents, w, 13, 3, 2, 1, GID.arrowUp)
+  // West corridor to Jäsentila
+  fillRect(floor, w, 0, 8, 4, 4, GID.honeyWood)
+  fillRect(accents, w, 1, 9, 1, 2, GID.threshV)
+  fillRect(accents, w, 2, 9, 1, 2, GID.arrowLeft)
 
-  // East corridor to Arcade
+  // East corridor to Pelisali
   fillRect(floor, w, 24, 8, 4, 4, GID.slateA)
   fillRect(accents, w, 26, 9, 1, 2, GID.threshV)
   fillRect(accents, w, 25, 9, 1, 2, GID.arrowRight)
@@ -387,7 +395,7 @@ function createMainHall() {
   // Outer perimeter walls
   fillRect(walls, w, 0, 0, w, 1, GID.wallCap)
   fillRect(walls, w, 0, 1, w, 1, (x) =>
-    x === 5 || x === 9 || x === 19 || x === 23 ? GID.windowClub : GID.wallClub,
+    x === 5 || x === 9 || x === 18 || x === 23 ? GID.windowClub : GID.wallClub,
   )
   fillRect(walls, w, 0, 2, 1, h - 2, GID.wallCorner)
   fillRect(walls, w, w - 1, 2, 1, h - 2, GID.wallCorner)
@@ -395,8 +403,8 @@ function createMainHall() {
 
   walls[1 * w + 2] = GID.wallYellow
   walls[1 * w + 25] = GID.wallRed
-  walls[1 * w + 11] = GID.wallYellow
-  walls[1 * w + 16] = GID.wallYellow
+  walls[1 * w + 12] = GID.wallYellow
+  walls[1 * w + 15] = GID.wallYellow
 
   fillRect(accents, w, 1, 2, w - 2, 1, GID.wallShadow)
 
@@ -406,44 +414,45 @@ function createMainHall() {
   fillRect(collisions, w, w - 1, 0, 1, h, COLLIDE_GID)
   fillRect(collisions, w, 0, h - 1, w, 1, COLLIDE_GID)
 
-  // Carve North doorway (cols 12..15, row 1)
-  fillRect(walls, w, 12, 1, 4, 1, 0)
-  fillRect(collisions, w, 12, 1, 4, 1, 0)
-  set(above, w, 12, 0, GID.archLeft)
-  set(above, w, 13, 0, GID.archMid)
-  set(above, w, 14, 0, GID.archMid)
-  set(above, w, 15, 0, GID.archRight)
+  // Carve West doorway to Jäsentila (col 0, rows 9..10)
+  set(walls, w, 0, 9, 0)
+  set(walls, w, 0, 10, 0)
+  set(collisions, w, 0, 9, 0)
+  set(collisions, w, 0, 10, 0)
 
-  // Carve East doorway (col 27, rows 9..10)
+  // Carve East doorway to Pelisali (col 27, rows 9..10)
   set(walls, w, 27, 9, 0)
   set(walls, w, 27, 10, 0)
   set(collisions, w, 27, 9, 0)
   set(collisions, w, 27, 10, 0)
 
-  // Portal pads
-  fillRect(accents, w, 4, 6, 2, 1, GID.padYellow)
-  fillRect(accents, w, 4, 13, 2, 1, GID.padBlue)
-  fillRect(accents, w, 21, 6, 2, 1, GID.padGreen)
-  fillRect(accents, w, 21, 13, 2, 1, GID.padRed)
+  // Portal pads (strictly inside walkable station zones, below desks)
+  fillRect(accents, w, 4, 6, 2, 1, GID.padRed)
+  fillRect(accents, w, 13, 6, 2, 1, GID.padPurple)
+  fillRect(accents, w, 21, 6, 2, 1, GID.padYellow)
+  fillRect(accents, w, 4, 15, 2, 1, GID.padGreen)
+  fillRect(accents, w, 21, 15, 2, 1, GID.padBlue)
 
-  // Furniture tiles (rendered identically in brick-club & real WorkAdventure)
+  // 5 Station desks (TableBrown/TableDarkBrown are 2x3 tiles)
   stampFurniture(furniture, w, 'TableBrown', 4, 3)
   stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 4, 4)
 
-  stampFurniture(furniture, w, 'TableDarkBrown', 4, 10)
-  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 4, 11)
+  stampFurniture(furniture, w, 'TableBrown', 13, 3)
+  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 13, 4)
 
   stampFurniture(furniture, w, 'TableBrown', 21, 3)
   stampFurniture(furnitureTop, w, 'LaptopBlackDown', 21, 4)
 
-  stampFurniture(furniture, w, 'TableDarkBrown', 21, 10)
-  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 21, 11)
+  stampFurniture(furniture, w, 'TableDarkBrown', 4, 12)
+  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 4, 13)
 
-  // Lounge seating
-  stampFurniture(furniture, w, 'CouchBlueDown', 13, 7)
-  stampFurniture(furniture, w, 'TableSmallWhite', 13, 9)
-  stampFurniture(furniture, w, 'ArmchairRedRight', 11, 9)
-  stampFurniture(furniture, w, 'ArmchairRedLeft', 16, 9)
+  stampFurniture(furniture, w, 'TableDarkBrown', 21, 12)
+  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 21, 13)
+
+  // Lounge seating on south edge of center rug (leaves rows 9..10 clear!)
+  stampFurniture(furniture, w, 'CouchBlueDown', 13, 11)
+  stampFurniture(furniture, w, 'ArmchairRedRight', 9, 11)
+  stampFurniture(furniture, w, 'ArmchairRedLeft', 18, 11)
   stampFurniture(furniture, w, 'PoufOrange', 11, 12)
   stampFurniture(furniture, w, 'PoufBrown', 16, 12)
 
@@ -452,25 +461,22 @@ function createMainHall() {
   stampFurniture(furniture, w, 'ShelfBig', 24, 1)
   stampFurniture(furniture, w, 'CoffeeDispenser', 8, 2)
   stampFurniture(furnitureTop, w, 'Mugs', 9, 2)
-  stampFurniture(furniture, w, 'Plant', 1, 6)
-  stampFurniture(furniture, w, 'PlantSmall', 1, 16)
-  stampFurniture(furniture, w, 'Plant', 26, 6)
-  stampFurniture(furniture, w, 'PlantLarge', 19, 2)
   stampFurniture(furnitureTop, w, 'Clock', 17, 1)
-  stampFurniture(furniture, w, 'PlantBlue', 10, 2)
-  stampFurniture(furniture, w, 'PlantRed', 17, 2)
-  stampFurniture(furniture, w, 'Plant', 8, 16)
-  stampFurniture(furniture, w, 'Plant', 19, 16)
+  stampFurniture(furniture, w, 'PlantLarge', 18, 2)
+  stampFurniture(furniture, w, 'PlantSmall', 1, 16)
+  stampFurniture(furniture, w, 'PlantSmall', 26, 16)
+  stampFurniture(furniture, w, 'PlantSmall', 9, 16)
+  stampFurniture(furniture, w, 'PlantSmall', 18, 16)
 
   const solidRects = [
     [4, 4, 2, 2],
-    [4, 11, 2, 2],
+    [13, 4, 2, 2],
     [21, 4, 2, 2],
-    [21, 11, 2, 2],
-    [13, 8, 2, 1],
-    [13, 10, 1, 1],
-    [11, 9, 1, 2],
-    [16, 9, 1, 2],
+    [4, 13, 2, 2],
+    [21, 13, 2, 2],
+    [13, 12, 2, 1],
+    [9, 11, 1, 2],
+    [18, 11, 1, 2],
     [1, 2, 2, 2],
     [24, 2, 2, 2],
     [8, 2, 1, 1],
@@ -482,7 +488,7 @@ function createMainHall() {
   return buildMap({
     name: 'Palikkakerhon pääsali',
     description:
-      'Central clubhouse lounge linking Brick Play, Brick Studio, Brick Notes, and Palikkaharrastajat Hub.',
+      'Yhdistyksen pääsali: kotisivut, Palikkakalenteri, Palikkakartta, Palikkalinkit ja ohjesivusto.',
     w,
     h,
     startTiles: [
@@ -490,20 +496,20 @@ function createMainHall() {
       [14, 15],
     ],
     namedSpawns: [
-      { name: 'from-gallery', tiles: [[13, 3], [14, 3]], dir: 'down' },
+      { name: 'from-members', tiles: [[2, 9], [2, 10]], dir: 'right' },
       { name: 'from-arcade', tiles: [[25, 9], [25, 10]], dir: 'left' },
     ],
     exitLayers: [
       {
-        name: 'exit-to-gallery',
-        tx: 12,
-        ty: 1,
-        tw: 4,
-        th: 1,
-        exitUrl: './gallery.tmj#from-hall',
-        targetRoom: 'gallery',
+        name: 'exit-to-members',
+        tx: 0,
+        ty: 9,
+        tw: 1,
+        th: 2,
+        exitUrl: './members.tmj#from-hall',
+        targetRoom: 'members',
         targetSpawn: 'from-hall',
-        label: 'Galleria',
+        label: 'Jäsentila',
       },
       {
         name: 'exit-to-arcade',
@@ -526,50 +532,60 @@ function createMainHall() {
     above,
     zones: [
       {
-        stationId: 'brick-play',
-        url: 'https://rakenna.palikkaharrastajat.fi',
-        title: 'Brick Play',
+        stationId: 'kotisivut',
+        url: 'https://palikkaharrastajat.fi',
+        title: 'Yhdistyksen kotisivut',
         tx: 3,
-        ty: 5,
+        ty: 6,
         tw: 4,
-        th: 3,
+        th: 2,
+        accentColor: '#C91A09',
+      },
+      {
+        stationId: 'ohjesivusto',
+        url: 'https://oppaat.palikkaharrastajat.fi',
+        title: 'Yhdistyksen ohjesivusto',
+        tx: 12,
+        ty: 6,
+        tw: 4,
+        th: 2,
+        accentColor: '#7C3AED',
+      },
+      {
+        stationId: 'palikkakalenteri',
+        url: 'https://kalenteri.palikkaharrastajat.fi',
+        title: 'Palikkakalenteri',
+        tx: 20,
+        ty: 6,
+        tw: 4,
+        th: 2,
         accentColor: '#FAC80A',
       },
       {
-        stationId: 'brick-studio',
-        url: 'https://studio.palikkaharrastajat.fi',
-        title: 'Brick Studio',
+        stationId: 'palikkakartta',
+        url: 'https://kartta.palikkaharrastajat.fi',
+        title: 'Palikkakartta',
         tx: 3,
-        ty: 12,
+        ty: 15,
         tw: 4,
-        th: 3,
-        accentColor: '#0284C7',
-      },
-      {
-        stationId: 'brick-notes',
-        url: 'https://muistio.palikkaharrastajat.fi',
-        title: 'Brick Notes',
-        tx: 20,
-        ty: 5,
-        tw: 4,
-        th: 3,
+        th: 2,
         accentColor: '#237841',
       },
       {
-        stationId: 'master-builder',
-        url: 'https://palikkaharrastajat.fi',
-        title: 'Palikkaharrastajat Hub',
+        stationId: 'palikkalinkit',
+        url: 'https://linkit.palikkaharrastajat.fi',
+        title: 'Palikkalinkit',
         tx: 20,
-        ty: 12,
+        ty: 15,
         tw: 4,
-        th: 3,
-        accentColor: '#C91A09',
+        th: 2,
+        accentColor: '#0284C7',
       },
     ],
   })
 }
 
-// ── 2. ARCADE WING (26 x 18) ─────────────────────────────────────────────────
+// ── 2. PELISALI / PELIT (26 x 18) ────────────────────────────────────────────
 function createArcade() {
   const w = 26
   const h = 18
@@ -585,29 +601,33 @@ function createArcade() {
   fillRect(floor, w, 1, 2, w - 2, 1, GID.arcadeBorder)
   fillRect(floor, w, 1, h - 2, w - 2, 1, GID.arcadeBorder)
 
-  // West entrance from Main Hall
+  // West entrance from Pääsali
   fillRect(floor, w, 0, 7, 3, 4, GID.woodA)
   fillRect(accents, w, 1, 8, 1, 2, GID.threshV)
   fillRect(accents, w, 2, 8, 1, 2, GID.arrowLeft)
 
-  // Racing lane accent (Brick Racers)
-  fillRect(accents, w, 6, 4, 15, 2, GID.roadH)
-  fillRect(accents, w, 13, 4, 1, 2, GID.checkered)
-  fillRect(accents, w, 7, 6, 2, 1, GID.padRed)
+  // Racing lane accent (Mäkiautojen pienajot)
+  fillRect(accents, w, 5, 4, 10, 2, GID.roadH)
+  fillRect(accents, w, 12, 4, 1, 2, GID.checkered)
+  fillRect(accents, w, 6, 5, 2, 1, GID.padRed)
 
-  // Harbor pier corner (Brick Sails)
-  fillRect(accents, w, 17, 10, 7, 5, (x, y) => ((x + y) % 2 === 0 ? GID.waterA : GID.waterB))
-  fillRect(accents, w, 17, 10, 3, 3, GID.pier)
-  fillRect(accents, w, 18, 13, 2, 1, GID.padBlue)
+  // Building table stud mat (Rakentelupöytä)
+  fillRect(accents, w, 15, 5, 6, 2, (x, y) => ((x + y) % 2 === 0 ? GID.studGreen : GID.studYellow))
+  fillRect(accents, w, 17, 5, 2, 1, GID.padGreen)
 
-  // Microscale city mat (Brick City)
-  fillRect(accents, w, 6, 11, 7, 4, (x, y) => {
-    if (x === 9 && y === 12) return GID.roadCross
-    if (y === 12) return GID.roadH
-    if (x === 9) return GID.roadV
+  // Microscale city mat (Palikkakaupunki)
+  fillRect(accents, w, 5, 13, 6, 3, (x, y) => {
+    if (x === 7 && y === 14) return GID.roadCross
+    if (y === 14) return GID.roadH
+    if (x === 7) return GID.roadV
     return (x + y) % 2 === 0 ? GID.studGreen : GID.studLightGrey
   })
-  fillRect(accents, w, 8, 10, 2, 1, GID.padYellow)
+  fillRect(accents, w, 6, 11, 2, 1, GID.padYellow)
+
+  // Harbor pier & water corner (Maata näkyvissä!)
+  fillRect(accents, w, 16, 11, 5, 4, GID.pier)
+  fillRect(accents, w, 21, 11, 3, 5, (x, y) => ((x + y) % 2 === 0 ? GID.waterA : GID.waterB))
+  fillRect(accents, w, 17, 11, 2, 1, GID.padBlue)
 
   fillRect(walls, w, 0, 0, w, 1, GID.wallDarkHeader)
   fillRect(walls, w, 0, 1, w, 1, (x) =>
@@ -623,37 +643,42 @@ function createArcade() {
   fillRect(collisions, w, w - 1, 0, 1, h, COLLIDE_GID)
   fillRect(collisions, w, 0, h - 1, w, 1, COLLIDE_GID)
 
-  // West doorway
+  // Carve West doorway to Pääsali (col 0, rows 8..9)
   set(walls, w, 0, 8, 0)
   set(walls, w, 0, 9, 0)
   set(collisions, w, 0, 8, 0)
   set(collisions, w, 0, 9, 0)
 
-  // Decorative water collides
-  fillRect(collisions, w, 20, 10, 4, 5, COLLIDE_GID)
+  // Decorative water collides (strictly east of Maata näkyvissä! zone)
+  fillRect(collisions, w, 21, 11, 3, 5, COLLIDE_GID)
 
-  // Furniture tiles
-  stampFurniture(furniture, w, 'TableDarkBrown', 7, 2)
-  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 7, 3)
+  // 4 Station desks
+  stampFurniture(furniture, w, 'TableDarkBrown', 6, 2)
+  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 6, 3)
 
-  stampFurniture(furniture, w, 'TableSmallGrey', 8, 7)
-  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 8, 8)
+  stampFurniture(furniture, w, 'TableBrown', 17, 2)
+  stampFurniture(furnitureTop, w, 'LaptopBlackDown', 17, 3)
 
-  stampFurniture(furniture, w, 'TableBrown', 18, 7)
-  stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 18, 8)
+  stampFurniture(furniture, w, 'TableSmallGrey', 6, 9)
+  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 6, 10)
 
-  stampFurniture(furniture, w, 'CouchRedDown', 12, 7)
-  stampFurniture(furniture, w, 'PoufOrange', 11, 9)
-  stampFurniture(furniture, w, 'PoufBrown', 15, 9)
-  stampFurniture(furniture, w, 'PlantBlue', 2, 3)
-  stampFurniture(furniture, w, 'PlantRed', 23, 3)
-  stampFurniture(furniture, w, 'PlantSmall', 3, 15)
+  stampFurniture(furniture, w, 'TableBrown', 17, 8)
+  stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 17, 9)
+
+  // Lounge seating & plants
+  stampFurniture(furniture, w, 'CouchRedDown', 11, 9)
+  stampFurniture(furniture, w, 'PoufOrange', 10, 12)
+  stampFurniture(furniture, w, 'PoufBrown', 13, 12)
+  stampFurniture(furniture, w, 'PlantSmall', 2, 3)
+  stampFurniture(furniture, w, 'PlantSmall', 23, 3)
+  stampFurniture(furniture, w, 'PlantSmall', 2, 14)
 
   const solidRects = [
-    [7, 3, 2, 2],
-    [8, 8, 1, 2],
-    [18, 8, 2, 2],
-    [12, 8, 2, 1],
+    [6, 3, 2, 2],
+    [17, 3, 2, 2],
+    [6, 10, 1, 1],
+    [17, 9, 2, 2],
+    [11, 10, 2, 1],
   ]
   for (const [rx, ry, rw, rh] of solidRects) {
     fillRect(collisions, w, rx, ry, rw, rh, COLLIDE_GID)
@@ -661,7 +686,8 @@ function createArcade() {
 
   return buildMap({
     name: 'Pelisali',
-    description: 'Game arcade wing featuring Brick Racers, Brick Sails, and Brick City.',
+    description:
+      'Pelisali: Maata näkyvissä!, Mäkiautojen pienajot, Palikkakaupunki ja Rakentelupöytä.',
     w,
     h,
     startTiles: [
@@ -693,19 +719,29 @@ function createArcade() {
       {
         stationId: 'brick-racer',
         url: 'https://pienajot.palikkaharrastajat.fi',
-        title: 'Brick Racers',
-        tx: 6,
+        title: 'Mäkiautojen pienajot',
+        tx: 5,
         ty: 5,
         tw: 4,
         th: 2,
         accentColor: '#C91A09',
       },
       {
+        stationId: 'brick-play',
+        url: 'https://rakenna.palikkaharrastajat.fi',
+        title: 'Rakentelupöytä',
+        tx: 16,
+        ty: 5,
+        tw: 4,
+        th: 2,
+        accentColor: '#237841',
+      },
+      {
         stationId: 'brick-city',
         url: 'https://kaupunki.palikkaharrastajat.fi',
-        title: 'Brick City',
-        tx: 7,
-        ty: 10,
+        title: 'Palikkakaupunki',
+        tx: 5,
+        ty: 11,
         tw: 4,
         th: 2,
         accentColor: '#FAC80A',
@@ -713,19 +749,19 @@ function createArcade() {
       {
         stationId: 'brick-sails',
         url: 'https://ohoi.palikkaharrastajat.fi',
-        title: 'Brick Sails',
-        tx: 17,
-        ty: 10,
+        title: 'Maata näkyvissä!',
+        tx: 16,
+        ty: 11,
         tw: 4,
-        th: 3,
+        th: 2,
         accentColor: '#0284C7',
       },
     ],
   })
 }
 
-// ── 3. MOC GALLERY (26 x 18) ─────────────────────────────────────────────────
-function createGallery() {
+// ── 3. JÄSENTILA / JÄSENILLE (26 x 18) ───────────────────────────────────────
+function createMembers() {
   const w = 26
   const h = 18
   const floor = grid(w, h)
@@ -736,32 +772,23 @@ function createGallery() {
   const collisions = grid(w, h)
   const above = grid(w, h)
 
-  fillRect(floor, w, 0, 0, w, h, (x, y) => ((x + y) % 2 === 0 ? GID.stoneA : GID.stoneB))
+  // Cozy wood study parquet
+  fillRect(floor, w, 0, 0, w, h, (x, y) => ((x + y) % 2 === 0 ? GID.honeyWood : GID.woodDark))
 
-  // Red & gold exhibition carpet runner
-  fillRect(accents, w, 11, 4, 4, 13, GID.carpetRed)
-  fillRect(accents, w, 10, 4, 1, 13, GID.carpetGold)
-  fillRect(accents, w, 15, 4, 1, 13, GID.carpetGold)
+  // Red & gold study carpet in center (north of wide doorway boulevard)
+  fillRect(accents, w, 8, 5, 8, 4, GID.carpetRed)
+  fillRect(accents, w, 8, 5, 8, 1, GID.carpetGold)
+  fillRect(accents, w, 8, 8, 8, 1, GID.carpetGold)
 
-  for (const [px, py] of [
-    [5, 9],
-    [20, 9],
-    [5, 13],
-    [20, 13],
-  ]) {
-    set(accents, w, px, py, GID.pedestal)
-  }
+  // East corridor to Pääsali
+  fillRect(floor, w, 22, 7, 4, 4, GID.woodA)
+  fillRect(accents, w, 24, 8, 1, 2, GID.threshV)
+  fillRect(accents, w, 23, 8, 1, 2, GID.arrowRight)
 
-  fillRect(accents, w, 4, 6, 2, 1, GID.padBlue)
-  fillRect(accents, w, 20, 6, 2, 1, GID.padYellow)
-  fillRect(accents, w, 12, 6, 2, 1, GID.padPurple)
-
-  fillRect(accents, w, 12, 16, 2, 1, GID.threshStoneH)
-  fillRect(accents, w, 12, 15, 2, 1, GID.arrowDown)
-
+  // Warm wainscot walls with study windows
   fillRect(walls, w, 0, 0, w, 1, GID.wallCap)
   fillRect(walls, w, 0, 1, w, 1, (x) =>
-    x === 6 || x === 12 || x === 13 || x === 19 ? GID.windowGallery : GID.wallGallery,
+    x === 5 || x === 12 || x === 18 ? GID.windowClub : GID.wallWainscot,
   )
   fillRect(walls, w, 0, 2, 1, h - 2, GID.wallCorner)
   fillRect(walls, w, w - 1, 2, 1, h - 2, GID.wallCorner)
@@ -773,63 +800,89 @@ function createGallery() {
   fillRect(collisions, w, w - 1, 0, 1, h, COLLIDE_GID)
   fillRect(collisions, w, 0, h - 1, w, 1, COLLIDE_GID)
 
-  // South doorway
-  fillRect(walls, w, 11, 17, 4, 1, 0)
-  fillRect(collisions, w, 11, 17, 4, 1, 0)
+  // Carve East doorway to Pääsali (col 25, rows 8..9)
+  set(walls, w, 25, 8, 0)
+  set(walls, w, 25, 9, 0)
+  set(collisions, w, 25, 8, 0)
+  set(collisions, w, 25, 9, 0)
 
-  // Furniture tiles
-  stampFurniture(furniture, w, 'TableSmallWhite', 4, 3)
+  // Portal pads (strictly inside walkable station zones)
+  fillRect(accents, w, 4, 6, 2, 1, GID.padBlue)
+  fillRect(accents, w, 17, 6, 2, 1, GID.padRed)
+  fillRect(accents, w, 4, 14, 2, 1, GID.padGreen)
+  fillRect(accents, w, 11, 14, 2, 1, GID.padYellow)
+  fillRect(accents, w, 17, 14, 2, 1, GID.padPurple)
+
+  // 5 Station desks (4 external + Palikkahakemisto)
+  stampFurniture(furniture, w, 'TableBrown', 4, 3)
   stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 4, 4)
 
-  stampFurniture(furniture, w, 'TableSmallWhite', 20, 3)
-  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 20, 4)
+  stampFurniture(furniture, w, 'TableBrown', 17, 3)
+  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 17, 4)
 
-  stampFurniture(furniture, w, 'TableBrown', 12, 3)
-  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 12, 4)
+  stampFurniture(furniture, w, 'TableDarkBrown', 4, 11)
+  stampFurniture(furnitureTop, w, 'LaptopBlackDown', 4, 12)
 
+  stampFurniture(furniture, w, 'TableBrown', 11, 11)
+  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 11, 12)
+
+  stampFurniture(furniture, w, 'TableDarkBrown', 17, 11)
+  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 17, 12)
+
+  // Bookshelves, coffee corner & cozy lounge seating
   stampFurniture(furniture, w, 'ShelfBig', 1, 1)
-  stampFurniture(furniture, w, 'ShelfBig', 23, 1)
-  stampFurniture(furniture, w, 'Shelf', 8, 1)
-  stampFurniture(furniture, w, 'Shelf', 17, 1)
-  stampFurniture(furniture, w, 'Plant', 2, 14)
-  stampFurniture(furniture, w, 'Plant', 23, 14)
-  stampFurniture(furniture, w, 'CouchBlueDown', 7, 11)
-  stampFurniture(furniture, w, 'CouchBrownDown', 17, 11)
+  stampFurniture(furniture, w, 'ShelfBig', 11, 1)
+  stampFurniture(furniture, w, 'Shelf', 21, 1)
+  stampFurniture(furniture, w, 'CoffeeDispenser', 9, 2)
+  stampFurniture(furniture, w, 'TableSmallWhite', 10, 2)
+  stampFurniture(furnitureTop, w, 'Mugs', 10, 2)
+  stampFurniture(furnitureTop, w, 'Clock', 14, 1)
+
+  stampFurniture(furniture, w, 'CouchBrownDown', 11, 5)
+  stampFurniture(furniture, w, 'PoufOrange', 9, 6)
+  stampFurniture(furniture, w, 'PoufBrown', 14, 6)
+  stampFurniture(furniture, w, 'PlantSmall', 1, 14)
+  stampFurniture(furniture, w, 'PlantSmall', 23, 14)
+  stampFurniture(furniture, w, 'PlantSmall', 23, 4)
 
   const solidRects = [
-    [4, 4, 1, 2],
-    [20, 4, 1, 2],
-    [12, 4, 2, 2],
+    [4, 4, 2, 2],
+    [17, 4, 2, 2],
+    [4, 12, 2, 2],
+    [11, 12, 2, 2],
+    [17, 12, 2, 2],
     [1, 2, 2, 2],
-    [23, 2, 2, 2],
-    [7, 12, 2, 1],
-    [17, 12, 2, 1],
+    [11, 2, 2, 2],
+    [21, 2, 2, 2],
+    [9, 2, 1, 1],
+    [10, 3, 1, 1],
+    [11, 6, 2, 1],
   ]
   for (const [rx, ry, rw, rh] of solidRects) {
     fillRect(collisions, w, rx, ry, rw, rh, COLLIDE_GID)
   }
 
   return buildMap({
-    name: 'Näyttelygalleria',
+    name: 'Jäsentila',
     description:
-      'MOC gallery and parts archive housing Brick Frame, Brick Catalog, and the full Brick Family directory.',
+      'Jäsentila: jäsenfoorumi, kirjoituskone, jäsenkortti, pöytäesitteet ja Palikkahakemisto.',
     w,
     h,
     startTiles: [
-      [12, 14],
-      [13, 14],
+      [22, 8],
+      [22, 9],
     ],
-    namedSpawns: [{ name: 'from-hall', tiles: [[12, 14], [13, 14]], dir: 'up' }],
+    namedSpawns: [{ name: 'from-hall', tiles: [[23, 8], [23, 9]], dir: 'left' }],
     exitLayers: [
       {
         name: 'exit-to-main-hall',
-        tx: 11,
-        ty: 17,
-        tw: 4,
-        th: 1,
-        exitUrl: './main-hall.tmj#from-gallery',
+        tx: 25,
+        ty: 8,
+        tw: 1,
+        th: 2,
+        exitUrl: './main-hall.tmj#from-members',
         targetRoom: 'main-hall',
-        targetSpawn: 'from-gallery',
+        targetSpawn: 'from-members',
         label: 'Pääsali',
       },
     ],
@@ -842,33 +895,53 @@ function createGallery() {
     above,
     zones: [
       {
-        stationId: 'brick-frame',
-        url: 'https://kehys.palikkaharrastajat.fi',
-        title: 'Brick Frame',
+        stationId: 'jasenfoorumi',
+        url: 'https://forum.palikkaharrastajat.fi',
+        title: 'Yhdistyksen jäsenfoorumi',
         tx: 3,
-        ty: 5,
+        ty: 6,
         tw: 4,
-        th: 3,
+        th: 2,
         accentColor: '#0284C7',
       },
       {
-        stationId: 'brick-catalog',
-        url: 'https://catalog.palikkaharrastajat.fi',
-        title: 'Brick Catalog',
-        tx: 19,
-        ty: 5,
+        stationId: 'jasenkortti',
+        url: 'https://kortti.palikkaharrastajat.fi',
+        title: 'Yhdistyksen jäsenkortti',
+        tx: 16,
+        ty: 6,
         tw: 4,
-        th: 3,
-        accentColor: '#FAC80A',
+        th: 2,
+        accentColor: '#C91A09',
+      },
+      {
+        stationId: 'kirjoituskone',
+        url: 'https://muistio.palikkaharrastajat.fi',
+        title: 'Yhdistyksen kirjoituskone',
+        tx: 3,
+        ty: 14,
+        tw: 4,
+        th: 2,
+        accentColor: '#237841',
+      },
+      {
+        stationId: 'poytaesitteet',
+        url: 'https://esite.palikkaharrastajat.fi',
+        title: 'Pöytäesitteet',
+        tx: 10,
+        ty: 14,
+        tw: 4,
+        th: 2,
+        accentColor: '#EA580C',
       },
       {
         stationId: 'club-directory',
         url: '',
-        title: 'Directory',
-        tx: 11,
-        ty: 5,
+        title: 'Palikkahakemisto',
+        tx: 16,
+        ty: 14,
         tw: 4,
-        th: 3,
+        th: 2,
         accentColor: '#7C3AED',
         action: 'directory',
       },
@@ -880,7 +953,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true })
 const maps = [
   ['main-hall.tmj', createMainHall()],
   ['arcade.tmj', createArcade()],
-  ['gallery.tmj', createGallery()],
+  ['members.tmj', createMembers()],
 ]
 
 for (const [filename, data] of maps) {

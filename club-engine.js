@@ -989,7 +989,7 @@ export function createClubEngine({
             rv.dir || 'down',
             Boolean(rv.moving),
             now / 140,
-            rv.name || 'Visitor',
+            rv.name || 'Kävijä',
             rv.emote || '',
             false,
           ),

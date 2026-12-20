@@ -40,7 +40,10 @@ test('woka-catalog.json references only existing local files', () => {
 })
 
 test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules', () => {
-  const files = ['main-hall.tmj', 'arcade.tmj', 'gallery.tmj']
+  const files = ['main-hall.tmj', 'arcade.tmj', 'members.tmj']
+  const actualFiles = fs.readdirSync(MAPS_DIR).filter((f) => f.endsWith('.tmj')).sort()
+  assert.deepEqual(actualFiles, [...files].sort(), 'Only the 3 active maps should exist in public/maps/')
+
   const parsed = new Map()
 
   for (const file of files) {
@@ -63,13 +66,15 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
       assert.ok(propsToMap(ts.properties).tilesetCopyright, `${file} tileset ${ts.name} missing tilesetCopyright`)
     }
 
-    // Compulsory WorkAdventure `floorLayer` objectgroup
-    const floorLayer = map.layers.find((l) => l.name === 'floorLayer')
-    assert.ok(floorLayer, `${file} missing compulsory floorLayer`)
-    assert.equal(floorLayer.type, 'objectgroup', `${file} floorLayer must be an objectgroup`)
+    // Compulsory WorkAdventure `floorLayer` objectgroup with `abovePlayer` above it
+    const floorLayerIdx = map.layers.findIndex((l) => l.name === 'floorLayer')
+    const abovePlayerIdx = map.layers.findIndex((l) => l.name === 'abovePlayer')
+    assert.ok(floorLayerIdx >= 0, `${file} missing compulsory floorLayer`)
+    assert.equal(map.layers[floorLayerIdx].type, 'objectgroup', `${file} floorLayer must be an objectgroup`)
+    assert.ok(abovePlayerIdx > floorLayerIdx, `${file} abovePlayer must be above floorLayer`)
 
     // Required tilelayers
-    for (const req of ['start', 'floor', 'furniture', 'collisions', 'abovePlayer']) {
+    for (const req of ['start', 'floor', 'furniture', 'furnitureTop', 'collisions', 'abovePlayer']) {
       const layer = map.layers.find((l) => l.name === req)
       assert.ok(layer && layer.type === 'tilelayer', `${file} missing tilelayer ${req}`)
     }
@@ -98,6 +103,31 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
         }
         assert.ok(count > 0, `${file} spawn layer ${layer.name} has no non-zero tiles`)
       }
+    }
+
+    // Verify exit doorway tiles are carved cleanly through walls and collisions
+    const wallsLayer = map.layers.find((l) => l.name === 'walls')
+    for (const layer of map.layers) {
+      if (layer.type !== 'tilelayer') continue
+      const lp = propsToMap(layer.properties)
+      if (typeof lp.exitUrl !== 'string') continue
+      let count = 0
+      for (let i = 0; i < layer.data.length; i++) {
+        if (layer.data[i] !== 0) {
+          count++
+          assert.equal(
+            colLayer.data[i],
+            0,
+            `${file} exit layer ${layer.name} collides at tile index ${i}`,
+          )
+          assert.equal(
+            wallsLayer.data[i],
+            0,
+            `${file} exit layer ${layer.name} overlaps wall tile at index ${i}`,
+          )
+        }
+      }
+      assert.ok(count > 0, `${file} exit layer ${layer.name} has no non-zero tiles`)
     }
 
     parsed.set(file, map)
@@ -129,8 +159,9 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
       )
     }
 
-    // Verify `floorLayer` station/area objects
+    // Verify `floorLayer` station/area objects & zero overlap with solid collisions
     const floorLayer = map.layers.find((l) => l.name === 'floorLayer')
+    const colLayer = map.layers.find((l) => l.name === 'collisions')
     for (const obj of floorLayer.objects) {
       const op = propsToMap(obj.properties)
       if (op.stationId) seenStations.add(op.stationId)
@@ -145,22 +176,54 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
           'onaction',
           `${file} station ${obj.name} should use openWebsiteTrigger="onaction"`,
         )
+        assert.ok(op.openWebsiteTriggerMessage, `${file} station ${obj.name} missing openWebsiteTriggerMessage`)
+        assert.equal(op.openWebsiteWidth, 50, `${file} station ${obj.name} openWebsiteWidth must be 50`)
+        assert.equal(op.openWebsiteClosable, true, `${file} station ${obj.name} openWebsiteClosable must be true`)
+        assert.ok(op.openWebsitePolicy, `${file} station ${obj.name} missing openWebsitePolicy`)
+      } else if (op.action === 'directory') {
+        assert.equal(obj.class, 'station', `${file} directory station must have class="station"`)
+        assert.equal(obj.type, 'station', `${file} directory station must have type="station"`)
+      }
+
+      const startCol = Math.floor(obj.x / 32)
+      const endCol = Math.floor((obj.x + obj.width - 1) / 32)
+      const startRow = Math.floor(obj.y / 32)
+      const endRow = Math.floor((obj.y + obj.height - 1) / 32)
+      for (let r = startRow; r <= endRow; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+          assert.equal(
+            colLayer.data[r * map.width + c],
+            0,
+            `${file} station ${obj.name} overlaps solid collision at (${c},${r})`,
+          )
+        }
       }
     }
   }
 
-  for (const id of [
-    'brick-frame',
-    'brick-play',
-    'brick-studio',
-    'brick-racer',
+  // Exact 13 external stations + club-directory
+  const expectedStations = [
+    'kotisivut',
+    'palikkakalenteri',
+    'palikkakartta',
+    'palikkalinkit',
+    'ohjesivusto',
     'brick-sails',
+    'brick-racer',
     'brick-city',
-    'brick-catalog',
-    'brick-notes',
-    'master-builder',
+    'brick-play',
+    'jasenfoorumi',
+    'kirjoituskone',
+    'jasenkortti',
+    'poytaesitteet',
     'club-directory',
-  ]) {
+  ]
+  for (const id of expectedStations) {
     assert.ok(seenStations.has(id), `Station ${id} not placed on any club map`)
+  }
+  assert.equal(seenStations.size, expectedStations.length, 'Unexpected extra stations on club maps')
+
+  for (const hidden of ['brick-studio', 'brick-frame', 'brick-catalog']) {
+    assert.ok(!seenStations.has(hidden), `Hidden station ${hidden} must not appear on active club maps`)
   }
 })
