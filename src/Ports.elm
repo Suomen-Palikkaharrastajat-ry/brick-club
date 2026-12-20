@@ -1,16 +1,23 @@
 port module Ports exposing
     ( adjustZoom
     , copyToClipboard
-    , hostTogetherRoom
+    , focusChatInput
     , initEngine
-    , joinTogetherRoom
+    , joinSharedClub
     , leaveTogetherRoom
+    , moderateVisitor
     , onActivateZone
+    , onChatMessage
+    , onKicked
+    , onModNotice
     , onNearbyZoneChanged
     , onPresenceChanged
     , onRoomChanged
+    , onStationInvite
     , onToast
     , openExternalUrl
+    , sendChatMessage
+    , sendStationInvite
     , setTouchVector
     , switchRoom
     , triggerEmote
@@ -34,7 +41,7 @@ port initEngine : () -> Cmd msg
 port switchRoom : String -> Cmd msg
 
 
-{-| Send the updated player profile (name, avatar, companion) to JS & `localStorage`.
+{-| Send the updated player profile (name, avatar, companion, isMember) to JS.
 -}
 port updateProfile : Encode.Value -> Cmd msg
 
@@ -54,19 +61,34 @@ port adjustZoom : Float -> Cmd msg
 port triggerEmote : String -> Cmd msg
 
 
-{-| Start hosting an optional Together presence room.
+{-| Connect to the single shared clubhouse room (`KERHOTILA`).
 -}
-port hostTogetherRoom : () -> Cmd msg
+port joinSharedClub : () -> Cmd msg
 
 
-{-| Join an optional Together presence room by code.
--}
-port joinTogetherRoom : String -> Cmd msg
-
-
-{-| Leave the current Together room and return to solo mode.
+{-| Leave the shared clubhouse room and return to solo mode.
 -}
 port leaveTogetherRoom : () -> Cmd msg
+
+
+{-| Send a room chat message (shows locally even in solo mode).
+-}
+port sendChatMessage : String -> Cmd msg
+
+
+{-| Send a station portal invite to everyone in the shared clubhouse room.
+-}
+port sendStationInvite : String -> Cmd msg
+
+
+{-| Send a member moderation action (`mute`, `unmute`, or `kick`).
+-}
+port moderateVisitor : { targetId : String, action : String } -> Cmd msg
+
+
+{-| Focus the chat input after the panel opens via shortcut.
+-}
+port focusChatInput : () -> Cmd msg
 
 
 {-| Copy text to the user's clipboard.
@@ -94,9 +116,29 @@ port onNearbyZoneChanged : (String -> msg) -> Sub msg
 port onActivateZone : (String -> msg) -> Sub msg
 
 
-{-| Fired when Together room presence state or visitors change.
+{-| Fired when shared room presence state or visitors change.
 -}
 port onPresenceChanged : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Fired when a local or remote chat message should be appended to chat history.
+-}
+port onChatMessage : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Fired when another visitor sends a portal station invite.
+-}
+port onStationInvite : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Fired when the local visitor is removed from the shared room.
+-}
+port onKicked : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Fired when the local visitor is muted or unmuted by a member.
+-}
+port onModNotice : (Decode.Value -> msg) -> Sub msg
 
 
 {-| Fired for short transient status toasts from JS (e.g. clipboard copy).

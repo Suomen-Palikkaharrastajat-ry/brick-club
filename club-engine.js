@@ -18,6 +18,10 @@ const SPRITE_H = 32
 const WALK_SPEED = 148
 const SPRINT_MULT = 1.65
 const EMOTE_DURATION_MS = 2600
+const SPEECH_DURATION_MS = 4500
+const MAX_SPEECH_CHARS_PER_LINE = 26
+const MAX_SPEECH_LINES = 4
+const MAX_SPEECH_BUBBLE_WIDTH = 160
 
 // Classic RPG Maker / Pipoya 96x128 row indices
 const DIR_ROW = {
@@ -54,6 +58,61 @@ function extractRoomAndSpawn(exitUrl) {
     roomId: match ? match[1].toLowerCase() : '',
     spawn: hashPart ? hashPart.trim() : 'default',
   }
+}
+
+function cleanSpeechText(raw) {
+  const collapsed = String(raw ?? '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!collapsed) return ''
+  return Array.from(collapsed).slice(0, 140).join('').trim()
+}
+
+function wrapSpeechLines(text, maxChars = MAX_SPEECH_CHARS_PER_LINE, maxLines = MAX_SPEECH_LINES) {
+  const clean = cleanSpeechText(text)
+  if (!clean) return []
+  const words = clean.split(' ')
+  const lines = []
+  let current = ''
+
+  const pushChunkedWord = (word) => {
+    const chars = Array.from(word)
+    let i = 0
+    while (i < chars.length && lines.length < maxLines) {
+      lines.push(chars.slice(i, i + maxChars).join(''))
+      i += maxChars
+    }
+  }
+
+  for (const word of words) {
+    if (lines.length >= maxLines) break
+    if (!current) {
+      if (Array.from(word).length > maxChars) {
+        pushChunkedWord(word)
+      } else {
+        current = word
+      }
+    } else if (Array.from(current).length + 1 + Array.from(word).length <= maxChars) {
+      current = `${current} ${word}`
+    } else {
+      lines.push(current)
+      if (lines.length >= maxLines) {
+        current = ''
+        break
+      }
+      if (Array.from(word).length > maxChars) {
+        pushChunkedWord(word)
+        current = ''
+      } else {
+        current = word
+      }
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current)
+  }
+  return lines
 }
 
 function computeTileBounds(data, width, height, tileW, tileH) {
@@ -127,6 +186,8 @@ export function createClubEngine({
     animPhase: 0,
     emote: '',
     emoteUntil: 0,
+    speech: '',
+    speechUntil: 0,
   }
   let companion = {
     x: 0,
@@ -139,8 +200,10 @@ export function createClubEngine({
     name: 'Rakentaja',
     avatar: { mode: 'preset', presetId: catalog?.presets?.[0]?.id || 'male1' },
     companion: 'cat1',
+    isMember: false,
   }
   let remoteVisitors = []
+  const remoteSpeechState = new Map()
   let activePath = []
   let targetMarker = null
   let pendingActivateStationId = null
@@ -573,7 +636,7 @@ export function createClubEngine({
     ctx.closePath()
   }
 
-  function drawCharacter(sprite, x, y, dir, moving, animPhase, label, emote, isSelf) {
+  function drawCharacter(sprite, x, y, dir, moving, animPhase, label, emote, isSelf, isMember = false, speech = '') {
     ctx.fillStyle = 'rgba(5, 19, 29, 0.34)'
     ctx.beginPath()
     ctx.ellipse(x, y + 7, 10, 4.5, 0, 0, Math.PI * 2)
@@ -603,25 +666,38 @@ export function createClubEngine({
     if (label) {
       ctx.save()
       ctx.font = '600 9px Outfit, system-ui, sans-serif'
-      const textW = ctx.measureText(label).width
-      const pillW = textW + 10
+      const starText = isMember ? '★ ' : ''
+      const starW = isMember ? ctx.measureText(starText).width : 0
+      const nameW = ctx.measureText(label).width
+      const pillW = starW + nameW + 10
       const pillH = 14
       const px = Math.round(x - pillW / 2)
       const py = Math.round(y - SPRITE_H - 6)
-      ctx.fillStyle = isSelf ? 'rgba(5, 19, 29, 0.80)' : 'rgba(15, 23, 42, 0.78)'
+      ctx.fillStyle = isSelf ? 'rgba(5, 19, 29, 0.84)' : 'rgba(15, 23, 42, 0.80)'
       drawRoundedRect(px, py, pillW, pillH, 7)
       ctx.fill()
-      if (isSelf) {
+      if (isMember) {
+        ctx.strokeStyle = '#FAC80A'
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      } else if (isSelf) {
         ctx.strokeStyle = 'rgba(250, 200, 10, 0.65)'
         ctx.lineWidth = 1
         ctx.stroke()
       }
-      ctx.fillStyle = '#FFFFFF'
-      ctx.textAlign = 'center'
+      ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
-      ctx.fillText(label, x, py + pillH / 2 + 0.5)
+      const textStartX = px + 5
+      if (isMember) {
+        ctx.fillStyle = '#FAC80A'
+        ctx.fillText(starText, textStartX, py + pillH / 2 + 0.5)
+      }
+      ctx.fillStyle = '#FFFFFF'
+      ctx.fillText(label, textStartX + starW, py + pillH / 2 + 0.5)
       ctx.restore()
     }
+
+    let bubbleBaseY = y - SPRITE_H - 12
 
     if (emote) {
       ctx.save()
@@ -635,6 +711,64 @@ export function createClubEngine({
       ctx.textBaseline = 'middle'
       ctx.fillText(emote, bx, by - 1)
       ctx.restore()
+      bubbleBaseY = by - 14
+    }
+
+    if (speech) {
+      const lines = wrapSpeechLines(speech, MAX_SPEECH_CHARS_PER_LINE, MAX_SPEECH_LINES)
+      if (lines.length > 0) {
+        ctx.save()
+        ctx.font = '600 9px Outfit, system-ui, sans-serif'
+        const padX = 8
+        const padY = 5
+        const lineH = 11.5
+        const maxInnerW = MAX_SPEECH_BUBBLE_WIDTH - padX * 2
+        const clippedLines = lines.map((line) => {
+          if (ctx.measureText(line).width <= maxInnerW) return line
+          let out = line
+          while (out.length > 1 && ctx.measureText(`${out}…`).width > maxInnerW) {
+            out = out.slice(0, -1)
+          }
+          return `${out}…`
+        })
+        const widest = clippedLines.reduce((acc, l) => Math.max(acc, ctx.measureText(l).width), 16)
+        const bw = Math.min(MAX_SPEECH_BUBBLE_WIDTH, Math.ceil(widest + padX * 2))
+        const bh = Math.ceil(clippedLines.length * lineH + padY * 2)
+        const bx = Math.round(x - bw / 2)
+        const tailH = 5
+        const by = Math.round(bubbleBaseY - tailH - bh)
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'
+        ctx.strokeStyle = isMember ? 'rgba(250, 200, 10, 0.9)' : 'rgba(5, 19, 29, 0.30)'
+        ctx.lineWidth = isMember ? 1.4 : 1
+        drawRoundedRect(bx, by, bw, bh, 8)
+        ctx.fill()
+        ctx.stroke()
+
+        // Speech tail triangle
+        ctx.beginPath()
+        ctx.moveTo(x - 4, by + bh - 0.5)
+        ctx.lineTo(x + 4, by + bh - 0.5)
+        ctx.lineTo(x, by + bh + tailH)
+        ctx.closePath()
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'
+        ctx.fill()
+        ctx.strokeStyle = isMember ? 'rgba(250, 200, 10, 0.9)' : 'rgba(5, 19, 29, 0.30)'
+        ctx.beginPath()
+        ctx.moveTo(x - 4, by + bh)
+        ctx.lineTo(x, by + bh + tailH)
+        ctx.lineTo(x + 4, by + bh)
+        ctx.stroke()
+
+        ctx.fillStyle = '#05131D'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        for (let i = 0; i < clippedLines.length; i++) {
+          const ly = by + padY + lineH * i + lineH / 2
+          ctx.fillText(clippedLines[i], x, ly)
+        }
+        ctx.restore()
+      }
     }
   }
 
@@ -841,6 +975,9 @@ export function createClubEngine({
     if (player.emote && now > player.emoteUntil) {
       player.emote = ''
     }
+    if (player.speech && now > player.speechUntil) {
+      player.speech = ''
+    }
 
     const nearby = findNearbyZone()
     const nextNearbyId = nearby ? nearby.stationId : ''
@@ -880,6 +1017,9 @@ export function createClubEngine({
       avatar: profile.avatar,
       companion: profile.companion,
       emote: player.emote,
+      speech: player.speech,
+      speechUntil: player.speechUntil,
+      isMember: Boolean(profile.isMember),
     })
   }
 
@@ -973,12 +1113,17 @@ export function createClubEngine({
           profile.name,
           player.emote,
           true,
+          Boolean(profile.isMember),
+          player.speech,
         ),
     })
 
     for (const rv of remoteVisitors) {
       if (rv.room !== roomId) continue
       const rSprite = getWokaSprite(rv.avatar)
+      const rvSpeechEntry = remoteSpeechState.get(rv.id)
+      const rvSpeech =
+        rvSpeechEntry && now <= rvSpeechEntry.until ? rvSpeechEntry.text : ''
       drawables.push({
         sortY: (rv.y || 0) + 8,
         draw: () =>
@@ -992,6 +1137,8 @@ export function createClubEngine({
             rv.name || 'Kävijä',
             rv.emote || '',
             false,
+            Boolean(rv.isMember),
+            rvSpeech,
           ),
       })
     }
@@ -1094,8 +1241,49 @@ export function createClubEngine({
       player.emote = emoji
       player.emoteUntil = performance.now() + EMOTE_DURATION_MS
     },
+    triggerSpeech: (text = '') => {
+      const clean = cleanSpeechText(text)
+      if (!clean) {
+        player.speech = ''
+        player.speechUntil = 0
+        return
+      }
+      player.speech = clean
+      player.speechUntil = performance.now() + SPEECH_DURATION_MS
+    },
+    showVisitorSpeech: (visitorId, text = '') => {
+      const clean = cleanSpeechText(text)
+      if (!visitorId || !clean) return
+      remoteSpeechState.set(visitorId, {
+        text: clean,
+        lastSeenRaw: clean,
+        until: performance.now() + SPEECH_DURATION_MS,
+      })
+    },
     setRemoteVisitors: (list) => {
       remoteVisitors = Array.isArray(list) ? list : []
+      const now = performance.now()
+      const activeIds = new Set()
+      for (const rv of remoteVisitors) {
+        if (!rv || !rv.id) continue
+        activeIds.add(rv.id)
+        const raw = cleanSpeechText(rv.speech)
+        const prev = remoteSpeechState.get(rv.id)
+        if (raw && (!prev || prev.lastSeenRaw !== raw)) {
+          remoteSpeechState.set(rv.id, {
+            text: raw,
+            lastSeenRaw: raw,
+            until: now + SPEECH_DURATION_MS,
+          })
+        } else if (!raw && prev && now > prev.until) {
+          remoteSpeechState.delete(rv.id)
+        }
+      }
+      for (const id of Array.from(remoteSpeechState.keys())) {
+        if (!activeIds.has(id)) {
+          remoteSpeechState.delete(id)
+        }
+      }
     },
     snapshot: () => ({
       roomId,
@@ -1107,6 +1295,8 @@ export function createClubEngine({
         row: currentMap ? Math.floor(player.y / currentMap.tileH) : 0,
         dir: player.dir,
         moving: player.moving,
+        speech: player.speech,
+        isMember: Boolean(profile.isMember),
       },
       nearbyStationId: lastNearbyStationId || '',
       zoom,

@@ -1,10 +1,6 @@
 import './main.css'
 import { createClubEngine } from './club-engine.js'
-import {
-  clubRoomShareHash,
-  createClubSyncManager,
-  parseClubRoomFromHash,
-} from './club-sync.js'
+import { createClubSyncManager } from './club-sync.js'
 import { DEFAULT_SIGNALING_URL } from './vendor/packages/brick-frame-game/runtime/share.js'
 import { Elm } from './src/Main.elm'
 
@@ -21,7 +17,8 @@ function readProfile() {
 
 function saveProfile(profile) {
   try {
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
+    const { isMember: _m, ...persistable } = profile || {}
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(persistable))
   } catch {
     // ignore storage errors
   }
@@ -42,7 +39,6 @@ document.documentElement.lang = lang
 const signalingUrl = (import.meta.env.VITE_SIGNALING_URL || DEFAULT_SIGNALING_URL).replace(/\/+$/, '')
 const coarsePointer =
   typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
-const initialTogetherCode = parseClubRoomFromHash(window.location.href)
 const initialRoomId = readInitialRoom()
 
 let catalog = null
@@ -55,28 +51,47 @@ try {
 
 const savedProfile = readProfile()
 
-const app = Elm.Main.init({
-  node: document.getElementById('app'),
-  flags: {
-    coarsePointer,
-    initialRoomId,
-    initialTogetherCode,
-    baseUrl: new URL('./', window.location.href).toString(),
-    savedProfile,
-    catalog,
-  },
-})
-
 let engine = null
 let latestProfile = savedProfile
+let app = null
 
 const sync = createClubSyncManager({
   signalingUrl,
   onPresence: (payload) => {
-    app.ports.onPresenceChanged?.send(payload)
+    app?.ports.onPresenceChanged?.send(payload)
   },
   onVisitors: (list) => {
     engine?.setRemoteVisitors(list)
+  },
+  onChatMessage: (entry) => {
+    if (entry.senderId === sync.selfId) {
+      engine?.triggerSpeech(entry.text)
+    } else if (entry.senderId) {
+      engine?.showVisitorSpeech(entry.senderId, entry.text)
+    }
+    app?.ports.onChatMessage?.send(entry)
+  },
+  onInvite: (invite) => {
+    app?.ports.onStationInvite?.send(invite)
+  },
+  onKicked: (payload) => {
+    app?.ports.onKicked?.send(payload)
+  },
+  onModNotice: (payload) => {
+    app?.ports.onModNotice?.send(payload)
+  },
+})
+
+app = Elm.Main.init({
+  node: document.getElementById('app'),
+  flags: {
+    coarsePointer,
+    initialRoomId,
+    kickedUntil: sync.getState().kickedUntil,
+    nowMs: Date.now(),
+    baseUrl: new URL('./', window.location.href).toString(),
+    savedProfile,
+    catalog,
   },
 })
 
@@ -108,6 +123,8 @@ function mountEngine() {
         latestProfile = { ...(latestProfile || {}), avatar }
         engine.setProfile(latestProfile)
       },
+      triggerSpeech: (text) => engine.triggerSpeech(text),
+      getChatHistory: () => sync.getChatHistory(),
     }
   }
 }
@@ -138,23 +155,31 @@ app.ports.triggerEmote?.subscribe((emoji) => {
   engine?.triggerEmote(emoji)
 })
 
-app.ports.hostTogetherRoom?.subscribe(() => {
-  const code = sync.hostRoom()
-  if (code) {
-    history.replaceState(null, '', `${window.location.pathname}${window.location.search}${clubRoomShareHash(code)}`)
-  }
-})
-
-app.ports.joinTogetherRoom?.subscribe((code) => {
-  const ok = sync.joinRoom(code)
-  if (ok) {
-    history.replaceState(null, '', `${window.location.pathname}${window.location.search}${clubRoomShareHash(code)}`)
-  }
+app.ports.joinSharedClub?.subscribe(() => {
+  void sync.joinSharedClub()
 })
 
 app.ports.leaveTogetherRoom?.subscribe(() => {
   sync.leaveRoom()
-  history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+})
+
+app.ports.sendChatMessage?.subscribe((text) => {
+  sync.sendChat(text)
+})
+
+app.ports.sendStationInvite?.subscribe((stationId) => {
+  sync.sendInvite(stationId)
+})
+
+app.ports.moderateVisitor?.subscribe(({ targetId, action }) => {
+  sync.moderateVisitor(targetId, action)
+})
+
+app.ports.focusChatInput?.subscribe(() => {
+  requestAnimationFrame(() => {
+    const input = document.getElementById('club-chat-input')
+    if (input) input.focus()
+  })
 })
 
 app.ports.copyToClipboard?.subscribe(async (text) => {
@@ -169,10 +194,6 @@ app.ports.copyToClipboard?.subscribe(async (text) => {
 app.ports.openExternalUrl?.subscribe((url) => {
   window.open(url, '_blank', 'noopener,noreferrer')
 })
-
-if (initialTogetherCode) {
-  sync.joinRoom(initialTogetherCode)
-}
 
 // Mount canvas automatically right after Elm renders `#club-canvas-host`.
 requestAnimationFrame(mountEngine)

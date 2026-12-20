@@ -56,17 +56,38 @@ type alias Strings =
     , openHereBtn : String
     , togetherTitle : String
     , togetherSubtitle : String
-    , hostRoomBtn : String
-    , joinCodePlaceholder : String
-    , joinRoomBtn : String
-    , leaveRoomBtn : String
-    , copyLinkBtn : String
-    , roomCodeLabel : String
+    , sharedRoomName : String
+    , joinSharedBtn : String
+    , leaveSharedBtn : String
     , visitorsLabel : String
-    , soloHint : String
+    , soloSharedHint : String
     , connectingLabel : String
     , hostingLabel : String
     , joinedLabel : String
+    , kickedNotice : String
+    , kickedCooldownPrefix : String
+    , kickedCooldownSuffix : String
+    , memberBadge : String
+    , guestBadge : String
+    , mutedBadge : String
+    , muteBtn : String
+    , unmuteBtn : String
+    , kickBtn : String
+    , youLabel : String
+    , chatToggleLabel : String
+    , chatPlaceholder : String
+    , chatSendBtn : String
+    , chatEmptyHint : String
+    , chatMutedHint : String
+    , chatCloseLabel : String
+    , inviteOthersBtn : String
+    , inviteSentToast : String
+    , inviteBannerSuffix : String
+    , inviteOpenBtn : String
+    , inviteDismissBtn : String
+    , modMutedToast : String
+    , modUnmutedToast : String
+    , kickedToast : String
     , helpTitle : String
     , helpMove : String
     , helpClick : String
@@ -74,6 +95,7 @@ type alias Strings =
     , helpSprint : String
     , helpRoom : String
     , helpZoom : String
+    , helpChat : String
     , copiedToast : String
     , copyFailedToast : String
     }
@@ -122,18 +144,39 @@ strings =
     , goToStationBtn = "Mene asemalle"
     , openHereBtn = "Avaa tässä"
     , togetherTitle = "Yhdessä kerhossa"
-    , togetherSubtitle = "Jaa kevyt huonekoodi ja näe ystävien hahmot samassa kerhotalossa."
-    , hostRoomBtn = "Luo kerhohuone"
-    , joinCodePlaceholder = "KOODI"
-    , joinRoomBtn = "Liity"
-    , leaveRoomBtn = "Poistu huoneesta"
-    , copyLinkBtn = "Kopioi linkki"
-    , roomCodeLabel = "Huonekoodi"
+    , togetherSubtitle = "Kaikkien yhteinen kerhotila — tapaa muut kävijät, juttele ja kutsu kaverit asemille."
+    , sharedRoomName = "Yhteinen kerhotila"
+    , joinSharedBtn = "Liity kerhotilaan"
+    , leaveSharedBtn = "Poistu yhteistilasta"
     , visitorsLabel = "Kävijät"
-    , soloHint = "Yksinpelitila — ei verkkoyhteyttä ennen huoneen luomista."
+    , soloSharedHint = "Liity kaikkien yhteiseen kerhotilaan nähdäksesi muut kävijät."
     , connectingLabel = "Yhdistetään…"
-    , hostingLabel = "Isännöit huonetta"
-    , joinedLabel = "Huoneessa"
+    , hostingLabel = "Isännöit kerhotilaa"
+    , joinedLabel = "Kerhotilassa"
+    , kickedNotice = "Sinut poistettiin kerhotilasta hetkeksi. Voit palata hetken kuluttua."
+    , kickedCooldownPrefix = "Voit liittyä takaisin noin "
+    , kickedCooldownSuffix = " min kuluttua."
+    , memberBadge = "Jäsen"
+    , guestBadge = "Vieras"
+    , mutedBadge = "Hiljennetty"
+    , muteBtn = "Hiljennä"
+    , unmuteBtn = "Salli viestit"
+    , kickBtn = "Poista"
+    , youLabel = "sinä"
+    , chatToggleLabel = "Keskustelu"
+    , chatPlaceholder = "Sano jotain…"
+    , chatSendBtn = "Lähetä"
+    , chatEmptyHint = "Kirjoita viesti — se näkyy myös puhekuplana hahmosi yllä."
+    , chatMutedHint = "Viestisi on hiljennetty kerhotilassa."
+    , chatCloseLabel = "Sulje keskustelu"
+    , inviteOthersBtn = "Kutsu muut"
+    , inviteSentToast = "Kutsu lähetetty kerhotilaan"
+    , inviteBannerSuffix = " kutsui sinut asemalle: "
+    , inviteOpenBtn = "Avaa"
+    , inviteDismissBtn = "Ohita"
+    , modMutedToast = "Jäsen hiljensi viestisi hetkeksi."
+    , modUnmutedToast = "Voit taas lähettää viestejä."
+    , kickedToast = "Sinut poistettiin kerhotilasta."
     , helpTitle = "Näin liikut kerhossa"
     , helpMove = "Liiku: WASD tai nuolinäppäimet"
     , helpClick = "Klikkaa tai napauta lattiaa tai asemaa kävelläksesi sinne"
@@ -141,6 +184,7 @@ strings =
     , helpSprint = "Juokse nopeammin: pidä Shift pohjassa"
     , helpRoom = "Kävele oviaukoista tai käytä yläpalkin huonevälilehtiä"
     , helpZoom = "Zoomaa: Ctrl + vieritys tai alakulman − / + painikkeet"
+    , helpChat = "Avaa keskustelu: T-näppäin tai vasemman alakulman painike"
     , copiedToast = "Linkki kopioitu leikepöydälle"
     , copyFailedToast = "Kopiointi epäonnistui"
     }

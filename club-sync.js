@@ -1,20 +1,28 @@
 /**
- * Optional lightweight multiplayer presence sync for Brick Club (`brick-club`).
+ * Single shared room multiplayer presence, chat, station invites, and member
+ * moderation for Palikkakerho (`brick-club`).
+ *
  * Uses the Brick Family Cloudflare signaling Worker (`notes/signaling`) via
  * `Broadcaster` / `Viewer` from `brick-frame-game/runtime/share.js`.
- *
- * Pure helpers (`parseClubRoomFromHash`, `clubRoomShareHash`, `pruneStaleVisitors`)
- * are exported for Node unit tests.
  */
 import {
   Broadcaster,
   Viewer,
-  randomRoomId,
   DEFAULT_SIGNALING_URL,
 } from './vendor/packages/brick-frame-game/runtime/share.js'
 
+export const SHARED_CLUB_ROOM = 'KERHOTILA'
 export const VISITOR_TTL_MS = 10_000
 export const MAX_CLUB_ROOM_SIZE = 12
+export const MAX_CHAT_HISTORY = 40
+export const MAX_CHAT_LENGTH = 140
+export const KICK_COOLDOWN_MS = 5 * 60 * 1000
+export const KICK_STORAGE_KEY = 'palikkakehys.club.kickedUntil'
+export const HOST_ELECTION_MIN_MS = 500
+export const HOST_ELECTION_MAX_MS = 1400
+
+const STATION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/i
+const ROOM_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i
 
 export function parseClubRoomFromHash(rawInput) {
   const str = String(rawInput ?? '').trim()
@@ -45,6 +53,105 @@ export function pruneStaleVisitors(visitorMap, nowMs = Date.now(), ttlMs = VISIT
   return next
 }
 
+export function sanitizeChatText(raw) {
+  const collapsed = String(raw ?? '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!collapsed) return ''
+  return Array.from(collapsed).slice(0, MAX_CHAT_LENGTH).join('').trim()
+}
+
+export function validateInvitePayload(msg) {
+  if (!msg || typeof msg !== 'object') return null
+  const stationId = String(msg.stationId ?? '').trim()
+  if (!STATION_ID_RE.test(stationId)) return null
+
+  const fromId = String(msg.fromId ?? '')
+    .replace(/[\u0000-\u001F\u007F]+/g, '')
+    .trim()
+    .slice(0, 64)
+  if (!fromId) return null
+
+  const rawName = sanitizeChatText(msg.fromName)
+  const fromName = rawName ? Array.from(rawName).slice(0, 32).join('') : 'Kävijä'
+
+  const rawRoom = String(msg.room ?? '').trim().toLowerCase()
+  if (rawRoom && !ROOM_SLUG_RE.test(rawRoom)) return null
+
+  const ts =
+    typeof msg.ts === 'number' && Number.isFinite(msg.ts) && msg.ts > 0 ? msg.ts : Date.now()
+
+  return {
+    fromId,
+    fromName,
+    stationId,
+    room: rawRoom,
+    ts,
+  }
+}
+
+export function canModerate(actor, target) {
+  if (!actor || !target || typeof actor !== 'object' || typeof target !== 'object') {
+    return false
+  }
+  if (typeof actor.id !== 'string' || !actor.id || typeof target.id !== 'string' || !target.id) {
+    return false
+  }
+  return Boolean(actor.isMember) && !Boolean(target.isMember) && actor.id !== target.id
+}
+
+export function applyModerationAction(mutedSet, actor, target, action) {
+  const next = new Set(mutedSet instanceof Set ? mutedSet : [])
+  if (!canModerate(actor, target)) {
+    return next
+  }
+  if (action === 'mute') {
+    next.add(target.id)
+  } else if (action === 'unmute') {
+    next.delete(target.id)
+  }
+  return next
+}
+
+function defaultStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null
+  } catch {
+    return null
+  }
+}
+
+function readKickedUntil(storage, nowMs) {
+  if (!storage) return 0
+  try {
+    const raw = storage.getItem(KICK_STORAGE_KEY)
+    const parsed = Number(raw)
+    if (Number.isFinite(parsed) && parsed > nowMs) {
+      return parsed
+    }
+    if (raw !== null) {
+      storage.removeItem(KICK_STORAGE_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 0
+}
+
+function writeKickedUntil(storage, untilMs) {
+  if (!storage) return
+  try {
+    if (untilMs > 0) {
+      storage.setItem(KICK_STORAGE_KEY, String(untilMs))
+    } else {
+      storage.removeItem(KICK_STORAGE_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function makeSelfId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID().slice(0, 12)
@@ -52,10 +159,24 @@ function makeSelfId() {
   return `v-${Math.random().toString(36).slice(2, 10)}`
 }
 
+function makeMessageId(nowMs) {
+  const rand = Math.random().toString(36).slice(2, 8)
+  return `${nowMs.toString(36)}-${rand}`
+}
+
 export function createClubSyncManager({
   signalingUrl = DEFAULT_SIGNALING_URL,
   onPresence = () => {},
   onVisitors = () => {},
+  onChatMessage = () => {},
+  onInvite = () => {},
+  onKicked = () => {},
+  onModNotice = () => {},
+  storage = defaultStorage(),
+  BroadcasterClass = Broadcaster,
+  ViewerClass = Viewer,
+  randomFn = Math.random,
+  nowFn = Date.now,
 } = {}) {
   const selfId = makeSelfId()
   let role = 'solo'
@@ -63,9 +184,46 @@ export function createClubSyncManager({
   let broadcaster = null
   let viewer = null
   let tickTimer = null
+  let retryTimer = null
+  let kickTimers = new Set()
+  let sessionToken = 0
   let lastLocalState = null
   let visitors = new Map()
   let viewerIdsByPeer = new Map()
+  let peerByVisitorId = new Map()
+  let mutedIds = new Set()
+  let chatHistory = []
+  let seenChatIds = new Set()
+  let kickedUntil = readKickedUntil(storage, nowFn())
+
+  function activeKickedUntil() {
+    const now = nowFn()
+    if (kickedUntil > now) return kickedUntil
+    if (kickedUntil !== 0) {
+      kickedUntil = 0
+      writeKickedUntil(storage, 0)
+    }
+    return 0
+  }
+
+  function toVisitorSummary(entry) {
+    return {
+      id: entry.id,
+      name: entry.name || 'Kävijä',
+      room: entry.room || 'main-hall',
+      isMember: Boolean(entry.isMember),
+      isMuted: mutedIds.has(entry.id),
+    }
+  }
+
+  function toVisitorRenderable(entry) {
+    const { updatedAt: _u, ...rest } = entry
+    return {
+      ...rest,
+      isMember: Boolean(rest.isMember),
+      isMuted: mutedIds.has(rest.id),
+    }
+  }
 
   function emitPresence(status, detail = '') {
     onPresence({
@@ -73,174 +231,567 @@ export function createClubSyncManager({
       roomCode,
       detail,
       selfId,
-      visitors: Array.from(visitors.values()).map(({ updatedAt: _u, ...rest }) => rest),
+      kickedUntil: activeKickedUntil(),
+      isMuted: mutedIds.has(selfId),
+      mutedIds: Array.from(mutedIds),
+      visitors: Array.from(visitors.values()).map(toVisitorSummary),
     })
   }
 
-  function broadcastHostSnapshot() {
-    if (!broadcaster || role !== 'host') return
-    const now = Date.now()
-    visitors = pruneStaleVisitors(visitors, now)
-    const list = Array.from(visitors.values()).map(({ updatedAt: _u, ...rest }) => rest)
-    if (lastLocalState) {
-      list.push(lastLocalState)
+  function recordChatMessage(rawEntry) {
+    if (!rawEntry || typeof rawEntry !== 'object') return null
+    const text = sanitizeChatText(rawEntry.text)
+    if (!text) return null
+    const id = String(rawEntry.id || makeMessageId(nowFn()))
+    if (seenChatIds.has(id)) return null
+    seenChatIds.add(id)
+    if (seenChatIds.size > MAX_CHAT_HISTORY * 5) {
+      const oldest = seenChatIds.values().next().value
+      if (oldest !== undefined) seenChatIds.delete(oldest)
     }
-    broadcaster.broadcast({ type: 'club_visitors', visitors: list })
-    onVisitors(list.filter((v) => v.id !== selfId))
-    emitPresence('hosting')
+    const entry = {
+      type: 'club_chat',
+      id,
+      senderId: String(rawEntry.senderId || ''),
+      name: sanitizeChatText(rawEntry.name) || 'Kävijä',
+      isMember: Boolean(rawEntry.isMember),
+      room: String(rawEntry.room || 'main-hall'),
+      text,
+      ts: typeof rawEntry.ts === 'number' && Number.isFinite(rawEntry.ts) ? rawEntry.ts : nowFn(),
+    }
+    chatHistory.push(entry)
+    if (chatHistory.length > MAX_CHAT_HISTORY) {
+      chatHistory = chatHistory.slice(chatHistory.length - MAX_CHAT_HISTORY)
+    }
+    onChatMessage(entry)
+    return entry
   }
 
-  function cleanup() {
+  function clearRetryTimer() {
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
+  }
+
+  function clearKickTimers() {
+    for (const id of kickTimers) {
+      clearTimeout(id)
+    }
+    kickTimers.clear()
+  }
+
+  function cleanup({ notifyRoom = false } = {}) {
     if (tickTimer) {
       clearInterval(tickTimer)
       tickTimer = null
     }
+    clearKickTimers()
     if (broadcaster) {
+      const b = broadcaster
+      broadcaster = null
       try {
-        broadcaster.stop()
+        b.stop({ notifyRoom })
       } catch {
         // ignore
       }
-      broadcaster = null
     }
     if (viewer) {
+      const v = viewer
+      viewer = null
       try {
-        viewer.stop()
+        v.stop()
       } catch {
         // ignore
       }
-      viewer = null
     }
     visitors = new Map()
     viewerIdsByPeer = new Map()
+    peerByVisitorId = new Map()
     onVisitors([])
   }
 
-  function hostRoom(requestedCode = '') {
-    cleanup()
-    role = 'host'
-    roomCode = String(requestedCode || randomRoomId(6)).toUpperCase()
-    emitPresence('connecting')
-
-    try {
-      broadcaster = new Broadcaster({
-        signalingUrl,
-        roomId: roomCode,
-        reconnect: true,
-        onStatus: (state) => {
-          if (state === 'open' || state === 'waiting' || state === 'connected' || state === 'live') {
-            emitPresence('hosting')
-          } else if (state === 'error' || state === 'closed') {
-            emitPresence('error', String(state))
-          }
-        },
-        onViewerMessage: (peerId, msg) => {
-          if (!msg || typeof msg !== 'object') return
-          if (msg.type === 'club_state' && msg.state && typeof msg.state.id === 'string') {
-            const safe = msg.state
-            viewerIdsByPeer.set(peerId, safe.id)
-            visitors.set(safe.id, { ...safe, updatedAt: Date.now() })
-          }
-        },
-        onViewerLeave: (peerId) => {
-          const vid = viewerIdsByPeer.get(peerId)
-          if (vid) {
-            visitors.delete(vid)
-            viewerIdsByPeer.delete(peerId)
-          }
-        },
+  function broadcastHostSnapshot() {
+    if (!broadcaster || role !== 'host') return
+    const now = nowFn()
+    visitors = pruneStaleVisitors(visitors, now)
+    for (const [vid, pid] of Array.from(peerByVisitorId.entries())) {
+      if (!visitors.has(vid)) {
+        peerByVisitorId.delete(vid)
+        viewerIdsByPeer.delete(pid)
+      }
+    }
+    const list = Array.from(visitors.values()).map(toVisitorRenderable)
+    if (lastLocalState) {
+      list.push({
+        ...lastLocalState,
+        isMember: Boolean(lastLocalState.isMember),
+        isMuted: mutedIds.has(selfId),
       })
-      broadcaster.start()
-      tickTimer = setInterval(broadcastHostSnapshot, 100)
-      emitPresence('hosting')
-      return roomCode
-    } catch (err) {
-      cleanup()
-      role = 'solo'
-      roomCode = ''
-      emitPresence('error', String(err?.message || err))
-      return ''
+    }
+    broadcaster.broadcast({
+      type: 'club_visitors',
+      visitors: list,
+      mutedIds: Array.from(mutedIds),
+    })
+    onVisitors(list.filter((v) => v.id !== selfId))
+    emitPresence('hosting')
+  }
+
+  function applyLocalKickCooldown(byName = '') {
+    kickedUntil = nowFn() + KICK_COOLDOWN_MS
+    writeKickedUntil(storage, kickedUntil)
+    sessionToken++
+    clearRetryTimer()
+    cleanup({ notifyRoom: false })
+    mutedIds = new Set()
+    role = 'solo'
+    roomCode = ''
+    onKicked({ byName: sanitizeChatText(byName), kickedUntil })
+    emitPresence('kicked', sanitizeChatText(byName))
+  }
+
+  function handleHostModeration(actor, targetId, action) {
+    if (action !== 'mute' && action !== 'unmute' && action !== 'kick') return false
+    const target =
+      targetId === selfId
+        ? lastLocalState
+          ? { ...lastLocalState, id: selfId, isMember: Boolean(lastLocalState.isMember) }
+          : null
+        : visitors.get(targetId)
+    if (!canModerate(actor, target)) return false
+
+    if (action === 'mute' || action === 'unmute') {
+      mutedIds = applyModerationAction(mutedIds, actor, target, action)
+      const notice = {
+        type: 'club_mod_notice',
+        muted: action === 'mute',
+        byName: actor.name || 'Jäsen',
+      }
+      if (targetId === selfId) {
+        onModNotice(notice)
+      } else {
+        const targetPeerId = peerByVisitorId.get(targetId)
+        if (targetPeerId && broadcaster) {
+          broadcaster.sendTo(targetPeerId, notice)
+        }
+      }
+      broadcastHostSnapshot()
+      return true
+    }
+
+    if (targetId === selfId) {
+      applyLocalKickCooldown(actor.name || 'Jäsen')
+      return true
+    }
+
+    const targetPeerId = peerByVisitorId.get(targetId)
+    if (targetPeerId && broadcaster) {
+      broadcaster.sendTo(targetPeerId, {
+        type: 'club_kicked',
+        byName: actor.name || 'Jäsen',
+      })
+      const dropRef = broadcaster
+      const tid = setTimeout(() => {
+        kickTimers.delete(tid)
+        if (broadcaster === dropRef) {
+          try {
+            dropRef.dropViewer(targetPeerId)
+          } catch {
+            // ignore
+          }
+        }
+      }, 150)
+      kickTimers.add(tid)
+      viewerIdsByPeer.delete(targetPeerId)
+    }
+    peerByVisitorId.delete(targetId)
+    visitors.delete(targetId)
+    broadcastHostSnapshot()
+    return true
+  }
+
+  function handleHostParticipantMessage(peerId, msg) {
+    if (!msg || typeof msg !== 'object') return
+
+    if (msg.type === 'club_state' && msg.state && typeof msg.state.id === 'string') {
+      const safe = msg.state
+      if (!safe.id) return
+      viewerIdsByPeer.set(peerId, safe.id)
+      peerByVisitorId.set(safe.id, peerId)
+      visitors.set(safe.id, {
+        ...safe,
+        isMember: Boolean(safe.isMember),
+        updatedAt: nowFn(),
+      })
+      return
+    }
+
+    const senderId = viewerIdsByPeer.get(peerId)
+    if (!senderId) return
+    const sender = visitors.get(senderId)
+    if (!sender) return
+
+    if (msg.type === 'club_chat') {
+      if (mutedIds.has(senderId)) return
+      const entry = recordChatMessage({
+        id: msg.id || makeMessageId(nowFn()),
+        senderId,
+        name: sender.name || 'Kävijä',
+        isMember: Boolean(sender.isMember),
+        room: sender.room || 'main-hall',
+        text: msg.text,
+        ts: nowFn(),
+      })
+      if (entry && broadcaster) {
+        broadcaster.broadcast(entry)
+      }
+      return
+    }
+
+    if (msg.type === 'club_invite') {
+      if (mutedIds.has(senderId)) return
+      const invite = validateInvitePayload({
+        fromId: senderId,
+        fromName: sender.name || 'Kävijä',
+        stationId: msg.stationId,
+        room: sender.room || msg.room || 'main-hall',
+        ts: nowFn(),
+      })
+      if (!invite) return
+      const payload = { type: 'club_invite', ...invite }
+      onInvite(invite)
+      if (broadcaster) {
+        broadcaster.broadcast(payload)
+      }
+      return
+    }
+
+    if (msg.type === 'club_mod') {
+      handleHostModeration(
+        { id: senderId, name: sender.name || 'Jäsen', isMember: Boolean(sender.isMember) },
+        String(msg.targetId || ''),
+        String(msg.action || ''),
+      )
     }
   }
 
-  function joinRoom(code) {
-    const clean = String(code ?? '').trim().toUpperCase()
-    if (!/^[A-Za-z0-9]{4,12}$/.test(clean)) {
-      emitPresence('error', 'invalid-code')
-      return false
-    }
-    cleanup()
-    role = 'viewer'
-    roomCode = clean
-    emitPresence('connecting')
+  function scheduleHostElectionRetry(expectedToken) {
+    if (retryTimer || sessionToken !== expectedToken || activeKickedUntil() > 0) return
+    const span = HOST_ELECTION_MAX_MS - HOST_ELECTION_MIN_MS + 1
+    const delay = HOST_ELECTION_MIN_MS + Math.floor(Math.max(0, Math.min(0.9999, randomFn())) * span)
+    retryTimer = setTimeout(() => {
+      retryTimer = null
+      if (sessionToken === expectedToken && activeKickedUntil() === 0) {
+        void joinSharedClub()
+      }
+    }, delay)
+  }
 
-    try {
-      viewer = new Viewer({
-        signalingUrl,
-        roomId: roomCode,
-        onStatus: (state) => {
-          if (state === 'connected' || state === 'open' || state === 'live') {
-            emitPresence('joined')
-          } else if (state === 'ended' || state === 'closed') {
-            emitPresence('error', 'host-left')
-          } else if (state === 'error') {
-            emitPresence('error', 'connection-error')
+  async function connectAsViewer(token) {
+    if (sessionToken !== token) return 'cancelled'
+    role = 'connecting'
+    let sawLive = false
+    const candidateViewer = new ViewerClass({
+      signalingUrl,
+      roomId: SHARED_CLUB_ROOM,
+      reconnectOnClosed: true,
+      onStatus: (state) => {
+        if (sessionToken !== token) return
+        if (state === 'live' || state === 'connected' || state === 'open') {
+          sawLive = true
+          role = 'viewer'
+          emitPresence('joined')
+        } else if (state === 'ended' || state === 'closed') {
+          scheduleHostElectionRetry(token)
+          emitPresence('connecting', 're-electing')
+        } else if (state === 'connecting' || state === 'reconnecting') {
+          if (!sawLive) emitPresence('connecting')
+        } else if (state === 'error') {
+          emitPresence('error', 'connection-error')
+        }
+      },
+      onChannelOpen: () => {
+        if (sessionToken !== token || !viewer) return
+        role = 'viewer'
+        if (lastLocalState) {
+          viewer.sendMessage({ type: 'club_state', state: lastLocalState })
+        }
+        emitPresence('joined')
+      },
+      onChannelClose: () => {
+        if (sessionToken !== token) return
+        emitPresence('connecting', 'channel-closed')
+      },
+      onSnapshot: (msg) => {
+        if (sessionToken !== token || !msg || typeof msg !== 'object') return
+
+        if (msg.type === 'club_visitors' && Array.isArray(msg.visitors)) {
+          if (Array.isArray(msg.mutedIds)) {
+            mutedIds = new Set(msg.mutedIds.filter((id) => typeof id === 'string'))
           }
-        },
-        onMessage: (msg) => {
-          if (!msg || typeof msg !== 'object') return
-          if (msg.type === 'club_visitors' && Array.isArray(msg.visitors)) {
-            const now = Date.now()
-            const next = new Map()
-            for (const v of msg.visitors) {
-              if (v && typeof v.id === 'string' && v.id !== selfId) {
-                next.set(v.id, { ...v, updatedAt: now })
-              }
+          const now = nowFn()
+          const next = new Map()
+          for (const v of msg.visitors) {
+            if (v && typeof v.id === 'string' && v.id !== selfId) {
+              next.set(v.id, {
+                ...v,
+                isMember: Boolean(v.isMember),
+                updatedAt: now,
+              })
             }
-            visitors = next
-            const list = Array.from(visitors.values()).map(({ updatedAt: _u, ...rest }) => rest)
-            onVisitors(list)
-            emitPresence('joined')
           }
-        },
-      })
-      viewer.start()
+          visitors = next
+          role = 'viewer'
+          sawLive = true
+          onVisitors(Array.from(visitors.values()).map(toVisitorRenderable))
+          emitPresence('joined')
+          return
+        }
+
+        if (msg.type === 'club_chat') {
+          recordChatMessage(msg)
+          return
+        }
+
+        if (msg.type === 'club_invite') {
+          const invite = validateInvitePayload(msg)
+          if (invite && invite.fromId !== selfId) {
+            onInvite(invite)
+          }
+          return
+        }
+
+        if (msg.type === 'club_mod_notice') {
+          const nextMuted = new Set(mutedIds)
+          if (msg.muted) nextMuted.add(selfId)
+          else nextMuted.delete(selfId)
+          mutedIds = nextMuted
+          onModNotice({ muted: Boolean(msg.muted), byName: sanitizeChatText(msg.byName) })
+          emitPresence(role === 'viewer' ? 'joined' : 'connecting')
+          return
+        }
+
+        if (msg.type === 'club_kicked') {
+          applyLocalKickCooldown(msg.byName || '')
+        }
+      },
+    })
+
+    viewer = candidateViewer
+    role = 'viewer'
+    try {
+      await candidateViewer.start()
+      if (sessionToken !== token || viewer !== candidateViewer) {
+        try {
+          candidateViewer.stop()
+        } catch {
+          // ignore
+        }
+        return 'cancelled'
+      }
       tickTimer = setInterval(() => {
-        if (viewer && lastLocalState) {
-          try {
-            viewer.send({ type: 'club_state', state: lastLocalState })
-          } catch {
-            // channel not open yet
-          }
+        if (viewer === candidateViewer && lastLocalState) {
+          viewer.sendMessage({ type: 'club_state', state: lastLocalState })
         }
       }, 100)
-      return true
+      return 'viewer'
     } catch (err) {
-      cleanup()
+      if (sessionToken === token) {
+        cleanup({ notifyRoom: false })
+        role = 'solo'
+        roomCode = ''
+        emitPresence('error', String(err?.message || err))
+      }
+      return 'error'
+    }
+  }
+
+  async function joinSharedClub() {
+    const remainingKick = activeKickedUntil()
+    if (remainingKick > 0) {
       role = 'solo'
       roomCode = ''
-      emitPresence('error', String(err?.message || err))
-      return false
+      emitPresence('kicked')
+      return 'kicked'
+    }
+
+    clearRetryTimer()
+    const token = ++sessionToken
+    cleanup({ notifyRoom: false })
+    mutedIds = new Set()
+    roomCode = SHARED_CLUB_ROOM
+    role = 'connecting'
+    emitPresence('connecting')
+
+    const candidateBroadcaster = new BroadcasterClass({
+      signalingUrl,
+      roomId: SHARED_CLUB_ROOM,
+      reconnect: true,
+      takeover: true,
+      closeOnUnload: false,
+      onStatus: (state) => {
+        if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
+        if (state === 'live' || state === 'open' || state === 'connected' || state === 'waiting') {
+          emitPresence('hosting')
+        } else if (state === 'reconnecting') {
+          emitPresence('hosting', 'reconnecting')
+        } else if (state === 'ended' || state === 'closed') {
+          emitPresence('error', String(state))
+        }
+      },
+      onParticipantMessage: (peerId, msg) => {
+        if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
+        handleHostParticipantMessage(peerId, msg)
+      },
+      onParticipantLeave: (peerId) => {
+        if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
+        const vid = viewerIdsByPeer.get(peerId)
+        if (vid) {
+          visitors.delete(vid)
+          peerByVisitorId.delete(vid)
+          viewerIdsByPeer.delete(peerId)
+        }
+      },
+    })
+
+    try {
+      await candidateBroadcaster.start()
+      if (sessionToken !== token) {
+        try {
+          candidateBroadcaster.stop({ notifyRoom: false })
+        } catch {
+          // ignore
+        }
+        return 'cancelled'
+      }
+      broadcaster = candidateBroadcaster
+      role = 'host'
+      tickTimer = setInterval(broadcastHostSnapshot, 100)
+      broadcastHostSnapshot()
+      emitPresence('hosting')
+      return 'host'
+    } catch {
+      try {
+        candidateBroadcaster.stop({ notifyRoom: false })
+      } catch {
+        // ignore
+      }
+      if (sessionToken !== token) return 'cancelled'
+      return connectAsViewer(token)
     }
   }
 
   function leaveRoom() {
-    cleanup()
+    sessionToken++
+    clearRetryTimer()
+    cleanup({ notifyRoom: true })
+    mutedIds = new Set()
     role = 'solo'
     roomCode = ''
     emitPresence('solo')
   }
 
   function pushLocalState(state) {
-    lastLocalState = { ...state, id: selfId }
+    lastLocalState = {
+      ...state,
+      id: selfId,
+      isMember: Boolean(state?.isMember),
+    }
+  }
+
+  function sendChat(rawText) {
+    const text = sanitizeChatText(rawText)
+    if (!text) return null
+    if (mutedIds.has(selfId)) return null
+
+    const entry = recordChatMessage({
+      id: makeMessageId(nowFn()),
+      senderId: selfId,
+      name: lastLocalState?.name || 'Rakentaja',
+      isMember: Boolean(lastLocalState?.isMember),
+      room: lastLocalState?.room || 'main-hall',
+      text,
+      ts: nowFn(),
+    })
+    if (!entry) return null
+
+    if (role === 'host' && broadcaster) {
+      broadcaster.broadcast(entry)
+    } else if (role === 'viewer' && viewer) {
+      viewer.sendMessage({
+        type: 'club_chat',
+        id: entry.id,
+        text: entry.text,
+      })
+    }
+    return entry
+  }
+
+  function sendInvite(stationId) {
+    if (mutedIds.has(selfId) || (role !== 'host' && role !== 'viewer')) return false
+    const invite = validateInvitePayload({
+      fromId: selfId,
+      fromName: lastLocalState?.name || 'Rakentaja',
+      stationId,
+      room: lastLocalState?.room || 'main-hall',
+      ts: nowFn(),
+    })
+    if (!invite) return false
+
+    if (role === 'host' && broadcaster) {
+      broadcaster.broadcast({ type: 'club_invite', ...invite })
+      return true
+    }
+    if (role === 'viewer' && viewer) {
+      return viewer.sendMessage({
+        type: 'club_invite',
+        stationId: invite.stationId,
+        room: invite.room,
+      })
+    }
+    return false
+  }
+
+  function moderateVisitor(targetId, action) {
+    const actor = {
+      id: selfId,
+      name: lastLocalState?.name || 'Jäsen',
+      isMember: Boolean(lastLocalState?.isMember),
+    }
+    const target = visitors.get(targetId)
+    if (!canModerate(actor, target)) return false
+    if (action !== 'mute' && action !== 'unmute' && action !== 'kick') return false
+
+    if (role === 'host' && broadcaster) {
+      return handleHostModeration(actor, targetId, action)
+    }
+    if (role === 'viewer' && viewer) {
+      return viewer.sendMessage({
+        type: 'club_mod',
+        targetId,
+        action,
+      })
+    }
+    return false
   }
 
   return {
     selfId,
-    hostRoom,
-    joinRoom,
+    joinSharedClub,
     leaveRoom,
     pushLocalState,
-    getState: () => ({ role, roomCode, selfId }),
+    sendChat,
+    sendInvite,
+    moderateVisitor,
+    getChatHistory: () => chatHistory.slice(),
+    getState: () => ({
+      role,
+      roomCode,
+      selfId,
+      kickedUntil: activeKickedUntil(),
+      isMuted: mutedIds.has(selfId),
+      mutedIds: Array.from(mutedIds),
+    }),
   }
 }

@@ -4,29 +4,37 @@ module Club.Types exposing
     , AvatarConfig(..)
     , AvatarTab(..)
     , CatalogEntry
+    , ChatMessage
     , CompanionEntry
     , MemberSession(..)
     , PlayerProfile
     , PresenceStatus(..)
+    , PresenceUpdate
     , RemoteVisitor
     , RoomId(..)
     , Station
     , StationAction(..)
     , StationCategory(..)
+    , StationInvite
     , WokaCatalog
     , WokaLayers
     , WokaParts
     , allCategories
     , allRooms
+    , decodeChatMessage
     , decodePresencePayload
     , decodeProfile
+    , decodeStationInvite
     , decodeWokaCatalog
     , defaultProfile
     , emptyCatalog
     , encodeProfile
+    , encodeProfileWithMember
+    , isMemberSession
     , roomFromString
     , roomMapUrl
     , roomToString
+    , sharedClubRoom
     )
 
 {-| Core domain types and JSON codecs for Palikkakerho (`brick-club`).
@@ -185,6 +193,22 @@ type MemberSession
     = AnonymousGuest
 
 
+{-| Whether the current session represents a verified association member.
+-}
+isMemberSession : MemberSession -> Bool
+isMemberSession session =
+    case session of
+        AnonymousGuest ->
+            False
+
+
+{-| Single shared clubhouse room ID.
+-}
+sharedClubRoom : String
+sharedClubRoom =
+    "KERHOTILA"
+
+
 {-| Persisted visitor profile shared with the canvas engine and Together rooms.
 -}
 type alias PlayerProfile =
@@ -261,13 +285,14 @@ emptyCatalog =
     }
 
 
-{-| Connection status for optional Together multiplayer presence rooms.
+{-| Connection status for the single shared clubhouse room.
 -}
 type PresenceStatus
     = Solo
     | Connecting
     | Hosting String
     | Joined String
+    | Kicked Float
     | SyncError String
 
 
@@ -277,10 +302,47 @@ type alias RemoteVisitor =
     { id : String
     , name : String
     , room : String
+    , isMember : Bool
+    , isMuted : Bool
     }
 
 
-{-| Encode a `PlayerProfile` to JSON for `localStorage` and engine ports.
+{-| Decoded presence update emitted by `club-sync.js`.
+-}
+type alias PresenceUpdate =
+    { status : PresenceStatus
+    , visitors : List RemoteVisitor
+    , kickedUntil : Float
+    , isMuted : Bool
+    , detail : String
+    }
+
+
+{-| Room chat message displayed in the collapsible chat panel.
+-}
+type alias ChatMessage =
+    { id : String
+    , senderId : String
+    , name : String
+    , isMember : Bool
+    , room : String
+    , text : String
+    , ts : Float
+    }
+
+
+{-| Actionable portal station invite sent by another visitor.
+-}
+type alias StationInvite =
+    { fromId : String
+    , fromName : String
+    , stationId : String
+    , room : String
+    , ts : Float
+    }
+
+
+{-| Encode a `PlayerProfile` to JSON for `localStorage`.
 -}
 encodeProfile : PlayerProfile -> Encode.Value
 encodeProfile profile =
@@ -295,6 +357,26 @@ encodeProfile profile =
                 Nothing ->
                     Encode.null
           )
+        ]
+
+
+{-| Encode a `PlayerProfile` together with its session-derived `isMember` flag
+for the canvas engine and presence sync.
+-}
+encodeProfileWithMember : Bool -> PlayerProfile -> Encode.Value
+encodeProfileWithMember isMember profile =
+    Encode.object
+        [ ( "name", Encode.string profile.name )
+        , ( "avatar", encodeAvatar profile.avatar )
+        , ( "companion"
+          , case profile.companion of
+                Just id ->
+                    Encode.string id
+
+                Nothing ->
+                    Encode.null
+          )
+        , ( "isMember", Encode.bool isMember )
         ]
 
 
@@ -410,12 +492,28 @@ decodeWokaLayers =
         (Decode.field "accessory" (Decode.list decodeCatalogEntry))
 
 
+optionalBoolField : String -> Decoder Bool
+optionalBoolField fieldName =
+    Decode.oneOf
+        [ Decode.field fieldName Decode.bool
+        , Decode.succeed False
+        ]
+
+
+optionalFloatField : String -> Decoder Float
+optionalFloatField fieldName =
+    Decode.oneOf
+        [ Decode.field fieldName Decode.float
+        , Decode.succeed 0
+        ]
+
+
 {-| Decode a presence update emitted by `club-sync.js`.
 -}
-decodePresencePayload : Decoder { status : PresenceStatus, visitors : List RemoteVisitor }
+decodePresencePayload : Decoder PresenceUpdate
 decodePresencePayload =
-    Decode.map4
-        (\rawStatus code detail visitors ->
+    Decode.map6
+        (\rawStatus code detail visitors kickedUntil isMuted ->
             let
                 status : PresenceStatus
                 status =
@@ -429,13 +527,21 @@ decodePresencePayload =
                         "joined" ->
                             Joined code
 
+                        "kicked" ->
+                            Kicked kickedUntil
+
                         "error" ->
                             SyncError detail
 
                         _ ->
                             Solo
             in
-            { status = status, visitors = visitors }
+            { status = status
+            , visitors = visitors
+            , kickedUntil = kickedUntil
+            , isMuted = isMuted
+            , detail = detail
+            }
         )
         (Decode.field "status" Decode.string)
         (optionalStringField "roomCode")
@@ -445,11 +551,41 @@ decodePresencePayload =
             , Decode.succeed []
             ]
         )
+        (optionalFloatField "kickedUntil")
+        (optionalBoolField "isMuted")
 
 
 decodeRemoteVisitor : Decoder RemoteVisitor
 decodeRemoteVisitor =
-    Decode.map3 RemoteVisitor
+    Decode.map5 RemoteVisitor
         (Decode.field "id" Decode.string)
         (optionalStringField "name")
         (optionalStringField "room")
+        (optionalBoolField "isMember")
+        (optionalBoolField "isMuted")
+
+
+{-| Decode a room chat message emitted by `club-sync.js`.
+-}
+decodeChatMessage : Decoder ChatMessage
+decodeChatMessage =
+    Decode.map7 ChatMessage
+        (optionalStringField "id")
+        (optionalStringField "senderId")
+        (optionalStringField "name")
+        (optionalBoolField "isMember")
+        (optionalStringField "room")
+        (Decode.field "text" Decode.string)
+        (optionalFloatField "ts")
+
+
+{-| Decode an incoming portal station invite emitted by `club-sync.js`.
+-}
+decodeStationInvite : Decoder StationInvite
+decodeStationInvite =
+    Decode.map5 StationInvite
+        (optionalStringField "fromId")
+        (optionalStringField "fromName")
+        (Decode.field "stationId" Decode.string)
+        (optionalStringField "room")
+        (optionalFloatField "ts")

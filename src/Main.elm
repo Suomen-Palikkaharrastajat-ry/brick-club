@@ -13,6 +13,7 @@ import Club.Types
         , ActiveModal(..)
         , AvatarConfig(..)
         , AvatarTab(..)
+        , ChatMessage
         , MemberSession(..)
         , PlayerProfile
         , PresenceStatus(..)
@@ -20,14 +21,18 @@ import Club.Types
         , RoomId(..)
         , Station
         , StationAction(..)
+        , StationInvite
         , WokaCatalog
         , WokaParts
+        , decodeChatMessage
         , decodePresencePayload
         , decodeProfile
+        , decodeStationInvite
         , decodeWokaCatalog
         , defaultProfile
         , emptyCatalog
-        , encodeProfile
+        , encodeProfileWithMember
+        , isMemberSession
         , roomFromString
         , roomToString
         )
@@ -37,6 +42,14 @@ import Json.Decode as Decode
 import Ports
 import Process
 import Task
+import Time
+
+
+{-| Maximum number of chat messages retained in Elm state.
+-}
+maxChatHistory : Int
+maxChatHistory =
+    40
 
 
 {-| Startup flags passed from `main.js`.
@@ -44,7 +57,8 @@ import Task
 type alias Flags =
     { coarsePointer : Bool
     , initialRoomId : String
-    , initialTogetherCode : String
+    , kickedUntil : Float
+    , nowMs : Float
     , baseUrl : String
     , savedProfile : Decode.Value
     , catalog : Decode.Value
@@ -67,7 +81,13 @@ type alias Model =
     , catalog : WokaCatalog
     , presence : PresenceStatus
     , visitors : List RemoteVisitor
-    , joinCodeInput : String
+    , kickedUntil : Float
+    , isMuted : Bool
+    , nowMs : Float
+    , chatOpen : Bool
+    , chatInput : String
+    , chatMessages : List ChatMessage
+    , activeInvite : Maybe StationInvite
     , toast : Maybe String
     }
 
@@ -95,16 +115,25 @@ type Msg
     | SelectLayer String String
     | SelectCompanion (Maybe String)
     | SaveProfile
-    | HostRoom
-    | JoinCodeChanged String
-    | JoinRoom
+    | JoinSharedClub
     | LeaveRoom
-    | CopyInviteLink String
+    | ModerateVisitor String String
+    | ToggleChat
+    | ChatInputChanged String
+    | SendChat
+    | ChatMessageReceived Decode.Value
+    | InviteStation String
+    | InviteReceived Decode.Value
+    | AcceptInvite StationInvite
+    | DismissInvite
+    | KickedReceived Decode.Value
+    | ModNoticeReceived Decode.Value
     | TeleportToStation Station
     | PresenceUpdated Decode.Value
+    | TickNow Time.Posix
     | ToastReceived String
     | ClearToast
-    | KeyDown String
+    | KeyDown String Bool
     | NoOp
 
 
@@ -139,13 +168,25 @@ init flags =
             Decode.decodeValue decodeProfile flags.savedProfile
                 |> Result.withDefault defaultProfile
 
-        presence : PresenceStatus
-        presence =
-            if String.isEmpty (String.trim flags.initialTogetherCode) then
-                Solo
+        session : MemberSession
+        session =
+            AnonymousGuest
+
+        activeKick : Float
+        activeKick =
+            if flags.kickedUntil > flags.nowMs then
+                flags.kickedUntil
 
             else
-                Connecting
+                0
+
+        initialPresence : PresenceStatus
+        initialPresence =
+            if activeKick > 0 then
+                Kicked activeKick
+
+            else
+                Solo
     in
     ( { coarsePointer = flags.coarsePointer
       , baseUrl = flags.baseUrl
@@ -156,16 +197,22 @@ init flags =
       , avatarTab = PresetsTab
       , profile = profile
       , draftProfile = profile
-      , session = AnonymousGuest
+      , session = session
       , catalog = catalog
-      , presence = presence
+      , presence = initialPresence
       , visitors = []
-      , joinCodeInput = flags.initialTogetherCode
+      , kickedUntil = activeKick
+      , isMuted = False
+      , nowMs = flags.nowMs
+      , chatOpen = False
+      , chatInput = ""
+      , chatMessages = []
+      , activeInvite = Nothing
       , toast = Nothing
       }
     , Cmd.batch
         [ Ports.initEngine ()
-        , Ports.updateProfile (encodeProfile profile)
+        , Ports.updateProfile (encodeProfileWithMember (isMemberSession session) profile)
         ]
     )
 
@@ -359,32 +406,148 @@ update msg model =
                 , draftProfile = nextProfile
                 , modal = NoModal
               }
-            , Ports.updateProfile (encodeProfile nextProfile)
+            , Ports.updateProfile (encodeProfileWithMember (isMemberSession model.session) nextProfile)
             )
 
-        HostRoom ->
-            ( { model | presence = Connecting }, Ports.hostTogetherRoom () )
+        JoinSharedClub ->
+            if model.kickedUntil > model.nowMs then
+                ( { model | presence = Kicked model.kickedUntil }, Cmd.none )
 
-        JoinCodeChanged raw ->
-            ( { model | joinCodeInput = String.toUpper raw }, Cmd.none )
+            else
+                ( { model | presence = Connecting }, Ports.joinSharedClub () )
 
-        JoinRoom ->
+        LeaveRoom ->
+            ( { model | presence = Solo, visitors = [], isMuted = False }, Ports.leaveTogetherRoom () )
+
+        ModerateVisitor targetId action ->
+            if isMemberSession model.session then
+                ( model, Ports.moderateVisitor { targetId = targetId, action = action } )
+
+            else
+                ( model, Cmd.none )
+
+        ToggleChat ->
             let
-                code : String
-                code =
-                    String.trim (String.toUpper model.joinCodeInput)
+                opening : Bool
+                opening =
+                    not model.chatOpen
             in
-            if String.isEmpty code then
+            ( { model | chatOpen = opening }
+            , if opening then
+                Ports.focusChatInput ()
+
+              else
+                Cmd.none
+            )
+
+        ChatInputChanged val ->
+            ( { model | chatInput = val }, Cmd.none )
+
+        SendChat ->
+            let
+                trimmed : String
+                trimmed =
+                    String.trim model.chatInput
+            in
+            if model.isMuted || String.isEmpty trimmed then
                 ( model, Cmd.none )
 
             else
-                ( { model | presence = Connecting }, Ports.joinTogetherRoom code )
+                ( { model | chatInput = "" }, Ports.sendChatMessage trimmed )
 
-        LeaveRoom ->
-            ( { model | presence = Solo, visitors = [] }, Ports.leaveTogetherRoom () )
+        ChatMessageReceived rawValue ->
+            case Decode.decodeValue decodeChatMessage rawValue of
+                Ok entry ->
+                    let
+                        alreadySeen : Bool
+                        alreadySeen =
+                            List.any (\m -> m.id == entry.id) model.chatMessages
 
-        CopyInviteLink url ->
-            ( model, Ports.copyToClipboard url )
+                        nextMessages : List ChatMessage
+                        nextMessages =
+                            if alreadySeen then
+                                model.chatMessages
+
+                            else
+                                (model.chatMessages ++ [ entry ])
+                                    |> takeLast maxChatHistory
+                    in
+                    ( { model | chatMessages = nextMessages }, Cmd.none )
+
+                Err _ ->
+                    ( model, Cmd.none )
+
+        InviteStation stationId ->
+            ( { model | toast = Just "invite-sent" }
+            , Cmd.batch
+                [ Ports.sendStationInvite stationId
+                , clearToastAfterDelay
+                ]
+            )
+
+        InviteReceived rawValue ->
+            case Decode.decodeValue decodeStationInvite rawValue of
+                Ok invite ->
+                    ( { model | activeInvite = Just invite }, Cmd.none )
+
+                Err _ ->
+                    ( model, Cmd.none )
+
+        AcceptInvite invite ->
+            case Catalog.findStation invite.stationId of
+                Just station ->
+                    let
+                        ( afterOpen, openCmd ) =
+                            update (OpenStation station) { model | activeInvite = Nothing }
+                    in
+                    ( { afterOpen | currentRoom = station.room }
+                    , Cmd.batch
+                        [ Ports.switchRoom (roomToString station.room)
+                        , openCmd
+                        ]
+                    )
+
+                Nothing ->
+                    ( { model | activeInvite = Nothing }, Cmd.none )
+
+        DismissInvite ->
+            ( { model | activeInvite = Nothing }, Cmd.none )
+
+        KickedReceived rawValue ->
+            let
+                until : Float
+                until =
+                    Decode.decodeValue (Decode.field "kickedUntil" Decode.float) rawValue
+                        |> Result.withDefault model.kickedUntil
+            in
+            ( { model
+                | presence = Kicked until
+                , visitors = []
+                , isMuted = False
+                , kickedUntil = until
+                , toast = Just "kicked"
+              }
+            , clearToastAfterDelay
+            )
+
+        ModNoticeReceived rawValue ->
+            case Decode.decodeValue (Decode.field "muted" Decode.bool) rawValue of
+                Ok muted ->
+                    let
+                        toastCode : String
+                        toastCode =
+                            if muted then
+                                "mod-muted"
+
+                            else
+                                "mod-unmuted"
+                    in
+                    ( { model | isMuted = muted, toast = Just toastCode }
+                    , clearToastAfterDelay
+                    )
+
+                Err _ ->
+                    ( model, Cmd.none )
 
         TeleportToStation station ->
             ( { model | modal = NoModal, currentRoom = station.room }
@@ -394,20 +557,69 @@ update msg model =
         PresenceUpdated rawValue ->
             case Decode.decodeValue decodePresencePayload rawValue of
                 Ok decoded ->
-                    ( { model | presence = decoded.status, visitors = decoded.visitors }, Cmd.none )
+                    let
+                        nextKick : Float
+                        nextKick =
+                            if decoded.kickedUntil > 0 then
+                                decoded.kickedUntil
+
+                            else
+                                model.kickedUntil
+                    in
+                    ( { model
+                        | presence = decoded.status
+                        , visitors = decoded.visitors
+                        , kickedUntil = nextKick
+                        , isMuted = decoded.isMuted
+                      }
+                    , Cmd.none
+                    )
 
                 Err _ ->
                     ( model, Cmd.none )
 
+        TickNow posix ->
+            let
+                now : Float
+                now =
+                    toFloat (Time.posixToMillis posix)
+
+                expiredKick : Bool
+                expiredKick =
+                    model.kickedUntil > 0 && now >= model.kickedUntil
+            in
+            ( { model
+                | nowMs = now
+                , kickedUntil =
+                    if expiredKick then
+                        0
+
+                    else
+                        model.kickedUntil
+                , presence =
+                    if expiredKick then
+                        case model.presence of
+                            Kicked _ ->
+                                Solo
+
+                            other ->
+                                other
+
+                    else
+                        model.presence
+              }
+            , Cmd.none
+            )
+
         ToastReceived code ->
             ( { model | toast = Just code }
-            , Process.sleep 2400 |> Task.perform (\_ -> ClearToast)
+            , clearToastAfterDelay
             )
 
         ClearToast ->
             ( { model | toast = Nothing }, Cmd.none )
 
-        KeyDown key ->
+        KeyDown key inInput ->
             if key == "Escape" then
                 if model.modal /= NoModal then
                     ( { model | modal = NoModal }, Cmd.none )
@@ -415,14 +627,39 @@ update msg model =
                 else if model.drawer /= NoDrawer then
                     ( { model | drawer = NoDrawer }, Cmd.none )
 
+                else if model.chatOpen then
+                    ( { model | chatOpen = False }, Cmd.none )
+
                 else
                     ( model, Cmd.none )
+
+            else if not inInput && model.modal == NoModal && String.toLower key == "t" then
+                ( { model | chatOpen = True }, Ports.focusChatInput () )
 
             else
                 ( model, Cmd.none )
 
         NoOp ->
             ( model, Cmd.none )
+
+
+clearToastAfterDelay : Cmd Msg
+clearToastAfterDelay =
+    Process.sleep 2800 |> Task.perform (\_ -> ClearToast)
+
+
+takeLast : Int -> List a -> List a
+takeLast limit list =
+    let
+        dropCount : Int
+        dropCount =
+            List.length list - limit
+    in
+    if dropCount > 0 then
+        List.drop dropCount list
+
+    else
+        list
 
 
 defaultWokaParts : WokaCatalog -> WokaParts
@@ -461,11 +698,15 @@ view model =
         , onSelectLayer = SelectLayer
         , onSelectCompanion = SelectCompanion
         , onSaveProfile = SaveProfile
-        , onHostRoom = HostRoom
-        , onJoinCodeInput = JoinCodeChanged
-        , onJoinRoom = JoinRoom
+        , onJoinSharedClub = JoinSharedClub
         , onLeaveRoom = LeaveRoom
-        , onCopyInviteLink = CopyInviteLink
+        , onModerateVisitor = ModerateVisitor
+        , onToggleChat = ToggleChat
+        , onChatInput = ChatInputChanged
+        , onSendChat = SendChat
+        , onInviteStation = InviteStation
+        , onAcceptInvite = AcceptInvite
+        , onDismissInvite = DismissInvite
         , onTeleportToStation = TeleportToStation
         , onNoOp = NoOp
         }
@@ -478,21 +719,66 @@ view model =
         , avatarTab = model.avatarTab
         , profile = model.profile
         , draftProfile = model.draftProfile
+        , isMember = isMemberSession model.session
+        , isMuted = model.isMuted
+        , kickedUntil = model.kickedUntil
+        , nowMs = model.nowMs
         , catalog = model.catalog
         , presence = model.presence
         , visitors = model.visitors
-        , joinCodeInput = model.joinCodeInput
+        , chatOpen = model.chatOpen
+        , chatInput = model.chatInput
+        , chatMessages = model.chatMessages
+        , activeInvite = model.activeInvite
         , toast = model.toast
         }
 
 
+keyDownDecoder : Decode.Decoder Msg
+keyDownDecoder =
+    Decode.map3
+        (\key tagName contentEditable ->
+            let
+                upperTag : String
+                upperTag =
+                    String.toUpper tagName
+
+                inInput : Bool
+                inInput =
+                    List.member upperTag [ "INPUT", "TEXTAREA", "SELECT" ]
+                        || contentEditable
+            in
+            KeyDown key inInput
+        )
+        (Decode.field "key" Decode.string)
+        (Decode.oneOf
+            [ Decode.at [ "target", "tagName" ] Decode.string
+            , Decode.succeed ""
+            ]
+        )
+        (Decode.oneOf
+            [ Decode.at [ "target", "isContentEditable" ] Decode.bool
+            , Decode.succeed False
+            ]
+        )
+
+
 subscriptions : Model -> Sub Msg
-subscriptions _ =
+subscriptions model =
     Sub.batch
         [ Ports.onRoomChanged RoomChangedFromEngine
         , Ports.onNearbyZoneChanged NearbyZoneChanged
         , Ports.onActivateZone ActivateStationById
         , Ports.onPresenceChanged PresenceUpdated
+        , Ports.onChatMessage ChatMessageReceived
+        , Ports.onStationInvite InviteReceived
+        , Ports.onKicked KickedReceived
+        , Ports.onModNotice ModNoticeReceived
         , Ports.onToast ToastReceived
-        , Browser.Events.onKeyDown (Decode.field "key" Decode.string |> Decode.map KeyDown)
+        , Browser.Events.onKeyDown keyDownDecoder
+        , if model.kickedUntil > 0 then
+            Time.every 15000 TickNow
+
+          else
+            Sub.none
         ]
