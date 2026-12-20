@@ -15,7 +15,66 @@ import { DEFAULT_SIGNALING_URL } from './vendor/packages/brick-frame-game/runtim
 import { Elm } from './src/Main.elm'
 
 const PROFILE_STORAGE_KEY = 'palikkakehys.club.profile'
+const CARRIED_STORAGE_KEY = 'palikkakehys.club.carriedBuild'
+const TOGETHER_PREF_KEY = 'palikkakehys.club.togetherPref'
+const TOGETHER_HINT_DATE_KEY = 'palikkakehys.club.togetherHintDate'
 const loadPocketBase = () => import('pocketbase').then((m) => m.default)
+
+function isAllowedCarryOrigin(origin) {
+  if (typeof origin !== 'string' || !origin) return false
+  try {
+    const parsed = new URL(origin)
+    if (parsed.protocol === 'https:') {
+      return (
+        parsed.hostname === 'palikkaharrastajat.fi' ||
+        parsed.hostname.endsWith('.palikkaharrastajat.fi')
+      )
+    }
+    if (parsed.protocol === 'http:') {
+      return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+function localTodayDate() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function readJsonStorage(key) {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function readStringStorage(key) {
+  try {
+    return localStorage.getItem(key) || ''
+  } catch {
+    return ''
+  }
+}
+
+function writeStringStorage(key, value) {
+  try {
+    if (value) {
+      localStorage.setItem(key, String(value))
+    } else {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function parseAuthUserId(modelJson) {
   if (!modelJson) return ''
@@ -71,6 +130,10 @@ try {
 }
 
 const savedProfile = readProfile()
+const savedCarriedBuild = readJsonStorage(CARRIED_STORAGE_KEY)
+const togetherPref = readStringStorage(TOGETHER_PREF_KEY)
+const lastTogetherHintDate = readStringStorage(TOGETHER_HINT_DATE_KEY)
+const todayDate = localTodayDate()
 const initAuth = getInitAuth()
 let activeAuth = {
   token: initAuth.authToken || '',
@@ -115,11 +178,16 @@ app = Elm.Main.init({
   node: document.getElementById('app'),
   flags: {
     coarsePointer,
+    viewportWidth: window.innerWidth || 1280,
     initialRoomId,
     kickedUntil: sync.getState().kickedUntil,
     nowMs: Date.now(),
     baseUrl: new URL('./', window.location.href).toString(),
     savedProfile,
+    savedCarriedBuild,
+    togetherPref,
+    todayDate,
+    lastTogetherHintDate,
     catalog,
     authToken: initAuth.authToken,
     authModel: initAuth.authModel,
@@ -203,6 +271,8 @@ if (initAuth.authToken && initAuth.authModel) {
   void syncCloudProfileOnSignIn(initAuth.authToken, initAuth.authModel)
 }
 
+let latestCarriedBuild = savedCarriedBuild
+
 function canEnterClubRoom(targetRoom) {
   return targetRoom !== 'members' || Boolean(activeAuth.token || latestProfile?.isMember)
 }
@@ -226,6 +296,9 @@ function mountEngine() {
     onActivateZone: (stationId) => app.ports.onActivateZone?.send(stationId),
     onLocalState: (state) => sync.pushLocalState(state),
   })
+  if (latestCarriedBuild) {
+    engine.setCarriedBuild(latestCarriedBuild)
+  }
 
   if (new URLSearchParams(window.location.search).get('testApi') === '1') {
     window.__brickClubTest = {
@@ -307,6 +380,42 @@ app.ports.copyToClipboard?.subscribe(async (text) => {
 
 app.ports.openExternalUrl?.subscribe((url) => {
   window.open(url, '_blank', 'noopener,noreferrer')
+})
+
+app.ports.saveCarriedBuild?.subscribe((value) => {
+  try {
+    if (value && typeof value === 'object') {
+      localStorage.setItem(CARRIED_STORAGE_KEY, JSON.stringify(value))
+    } else {
+      localStorage.removeItem(CARRIED_STORAGE_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+})
+
+app.ports.setCarriedBuild?.subscribe((value) => {
+  latestCarriedBuild = value && typeof value === 'object' ? value : null
+  engine?.setCarriedBuild(latestCarriedBuild)
+})
+
+app.ports.saveTogetherPref?.subscribe((pref) => {
+  writeStringStorage(TOGETHER_PREF_KEY, pref === 'auto' || pref === 'solo' ? pref : '')
+})
+
+app.ports.saveTogetherHintDate?.subscribe((dateStr) => {
+  writeStringStorage(TOGETHER_HINT_DATE_KEY, dateStr)
+})
+
+window.addEventListener('message', (event) => {
+  if (!isAllowedCarryOrigin(event.origin)) return
+  const data = event.data
+  if (!data || typeof data !== 'object' || data.type !== 'brick-club:carry-build') return
+  app?.ports.onBuildCarried?.send({
+    game: String(data.game || ''),
+    hash: String(data.hash || ''),
+    title: String(data.title || '').slice(0, 60),
+  })
 })
 
 // Mount canvas automatically right after Elm renders `#club-canvas-host`.

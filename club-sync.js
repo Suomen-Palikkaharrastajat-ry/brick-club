@@ -213,6 +213,13 @@ export function createClubSyncManager({
       room: entry.room || 'main-hall',
       isMember: Boolean(entry.isMember),
       isMuted: mutedIds.has(entry.id),
+      carriedBuild:
+        entry.carriedBuild && typeof entry.carriedBuild === 'object'
+          ? {
+              game: String(entry.carriedBuild.game || ''),
+              title: String(entry.carriedBuild.title || '').slice(0, 60),
+            }
+          : null,
     }
   }
 

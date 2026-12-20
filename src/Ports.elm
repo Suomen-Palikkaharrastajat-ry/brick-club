@@ -10,6 +10,7 @@ port module Ports exposing
     , moderateVisitor
     , oauthPopupResult
     , onActivateZone
+    , onBuildCarried
     , onChatMessage
     , onCloudProfileLoaded
     , onCloudSaveStatus
@@ -23,9 +24,13 @@ port module Ports exposing
     , onToast
     , openExternalUrl
     , saveAuthToken
+    , saveCarriedBuild
     , saveProfileToCloud
+    , saveTogetherHintDate
+    , saveTogetherPref
     , sendChatMessage
     , sendStationInvite
+    , setCarriedBuild
     , setTouchVector
     , switchRoom
     , triggerEmote
@@ -192,3 +197,28 @@ port onCloudProfileLoaded : (Decode.Value -> msg) -> Sub msg
 {-| Fired when a cloud avatar save starts or finishes (`saving`, `cloud`, `local-only`).
 -}
 port onCloudSaveStatus : (String -> msg) -> Sub msg
+
+
+{-| Persist the player's currently carried build JSON (or `null`) to `localStorage`.
+-}
+port saveCarriedBuild : Encode.Value -> Cmd msg
+
+
+{-| Send the carried build (`{ game, title }` or `null`) to the canvas engine and presence sync.
+-}
+port setCarriedBuild : Encode.Value -> Cmd msg
+
+
+{-| Fired when an embedded workbench iframe posts a `brick-club:carry-build` message.
+-}
+port onBuildCarried : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Persist the sticky Together auto-join preference (`"auto"` or `"solo"`).
+-}
+port saveTogetherPref : String -> Cmd msg
+
+
+{-| Persist the local date (`YYYY-MM-DD`) when the daily Together toolbar tip was shown.
+-}
+port saveTogetherHintDate : String -> Cmd msg

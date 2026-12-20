@@ -17,6 +17,7 @@ import Club.Types
         , ActiveModal(..)
         , AvatarConfig(..)
         , AvatarTab(..)
+        , CarriedBuild
         , CatalogEntry
         , ChatMessage
         , CloudSyncStatus(..)
@@ -33,6 +34,7 @@ import Club.Types
         , WokaParts
         , allCategories
         , allRooms
+        , buildGameColor
         , roomFromString
         , roomRequiresLogin
         , sharedClubRoom
@@ -49,6 +51,7 @@ import Json.Decode as Decode
 -}
 type alias ViewState =
     { coarsePointer : Bool
+    , viewportWidth : Int
     , baseUrl : String
     , currentRoom : RoomId
     , nearbyStationId : String
@@ -57,6 +60,8 @@ type alias ViewState =
     , avatarTab : AvatarTab
     , profile : PlayerProfile
     , draftProfile : PlayerProfile
+    , carriedBuild : Maybe CarriedBuild
+    , togetherTipVisible : Bool
     , isMember : Bool
     , memberName : Maybe String
     , cloudSyncStatus : CloudSyncStatus
@@ -106,6 +111,10 @@ type alias ViewActions msg =
     , onAcceptInvite : StationInvite -> msg
     , onDismissInvite : msg
     , onTeleportToStation : Station -> msg
+    , onChooseTogetherWelcome : Bool -> msg
+    , onDismissTogetherTip : msg
+    , onDropCarriedBuild : msg
+    , onTakeCarriedToGame : msg
     , onNoOp : msg
     }
 
@@ -118,6 +127,10 @@ view actions state =
         strings : I18n.Strings
         strings =
             I18n.strings
+
+        isCompact : Bool
+        isCompact =
+            state.viewportWidth < 768
 
         drawerOpen : Bool
         drawerOpen =
@@ -151,16 +164,21 @@ view actions state =
                 , Attr.style "inset" "0"
                 ]
                 []
-            , viewTopHud actions state strings
+            , viewTopHud actions state strings isCompact
+            , viewTogetherTip actions state strings isCompact
+            , viewCarriedPill actions state.carriedBuild strings isCompact
             , viewInviteBanner actions state.activeInvite strings
             , viewBottomPrompt actions state strings
-            , viewChatBar actions state strings
-            , viewCornerControls actions state strings drawerOpen
-            , if state.coarsePointer then
-                viewTouchPad actions strings
+            , if isCompact && drawerOpen then
+                text ""
 
               else
+                viewChatBar actions state strings isCompact
+            , if isCompact then
                 text ""
+
+              else
+                viewCornerControls actions state strings drawerOpen
             , viewToast state.toast strings
             ]
 
@@ -170,7 +188,7 @@ view actions state =
                 text ""
 
             StationDrawer drawerData ->
-                viewStationDrawer actions state strings drawerData.station drawerData.expanded drawerData.reloadNonce
+                viewStationDrawer actions state strings isCompact drawerData.station drawerData.expanded drawerData.reloadNonce
 
         -- Modal overlays
         , case state.modal of
@@ -191,11 +209,17 @@ view actions state =
 
             MembersLoginModal ->
                 viewModalShell actions strings strings.membersLoginTitle (viewMembersLoginModal actions strings)
+
+            MobileMenuModal ->
+                viewModalShell actions strings strings.mobileMenuTitle (viewMobileMenuModal actions state strings)
+
+            TogetherWelcomeModal ->
+                viewModalShell actions strings strings.togetherWelcomeTitle (viewTogetherWelcomeModal actions strings)
         ]
 
 
-viewTopHud : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
-viewTopHud actions state strings =
+viewTopHud : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Html msg
+viewTopHud actions state strings isCompact =
     let
         visitorCount : Int
         visitorCount =
@@ -215,113 +239,419 @@ viewTopHud actions state strings =
 
                 _ ->
                     text ""
+
+        tipHighlightStyles : List (Html.Attribute msg)
+        tipHighlightStyles =
+            if state.togetherTipVisible then
+                [ Attr.style "border" ("1.5px solid " ++ Brand.legoYellow)
+                , Attr.style "box-shadow" "0 0 0 3px rgba(250, 200, 10, 0.25)"
+                ]
+
+            else
+                []
     in
-    div
-        [ Attr.style "position" "absolute"
-        , Attr.style "top" "12px"
-        , Attr.style "left" "12px"
-        , Attr.style "right" "12px"
-        , Attr.style "display" "flex"
-        , Attr.style "flex-wrap" "wrap"
-        , Attr.style "align-items" "center"
-        , Attr.style "justify-content" "space-between"
-        , Attr.style "gap" "8px"
-        , Attr.style "pointer-events" "none"
-        , Attr.style "z-index" "20"
-        ]
-        [ -- Brand + Room Tabs
-          div
-            ([ Attr.style "display" "flex"
-             , Attr.style "flex-wrap" "wrap"
-             , Attr.style "align-items" "center"
-             , Attr.style "gap" "6px"
-             , Attr.style "pointer-events" "auto"
-             ]
-                ++ glassBarStyles
-            )
+    if isCompact then
+        div
+            [ Attr.attribute "data-top-hud" "mobile"
+            , Attr.style "position" "absolute"
+            , Attr.style "top" "10px"
+            , Attr.style "left" "10px"
+            , Attr.style "right" "10px"
+            , Attr.style "display" "flex"
+            , Attr.style "align-items" "center"
+            , Attr.style "justify-content" "space-between"
+            , Attr.style "gap" "6px"
+            , Attr.style "pointer-events" "none"
+            , Attr.style "z-index" "20"
+            ]
             [ div
-                [ Attr.style "display" "flex"
-                , Attr.style "align-items" "center"
-                , Attr.style "gap" "8px"
-                , Attr.style "padding" "2px 8px 2px 4px"
+                ([ Attr.style "display" "flex"
+                 , Attr.style "align-items" "center"
+                 , Attr.style "gap" "3px"
+                 , Attr.style "pointer-events" "auto"
+                 , Attr.style "min-width" "0"
+                 , Attr.style "overflow-x" "auto"
+                 ]
+                    ++ glassBarStyles
+                )
+                (List.map (viewCompactRoomTab actions state) allRooms)
+            , button
+                ([ Events.onClick (actions.onOpenModal MobileMenuModal)
+                 , Attr.attribute "data-mobile-menu-btn" "true"
+                 , Attr.attribute "aria-label" strings.menuBtn
+                 , Attr.style "position" "relative"
+                 , Attr.style "display" "inline-flex"
+                 , Attr.style "align-items" "center"
+                 , Attr.style "justify-content" "center"
+                 , Attr.style "width" "40px"
+                 , Attr.style "height" "40px"
+                 , Attr.style "flex-shrink" "0"
+                 , Attr.style "border-radius" "12px"
+                 , Attr.style "border" "1px solid rgba(255,255,255,0.16)"
+                 , Attr.style "background" "rgba(5,19,29,0.84)"
+                 , Attr.style "backdrop-filter" "blur(12px)"
+                 , Attr.style "color" Brand.textOnDark
+                 , Attr.style "cursor" "pointer"
+                 , Attr.style "pointer-events" "auto"
+                 , Attr.style "box-shadow" "0 8px 24px rgba(0,0,0,0.35)"
+                 ]
+                    ++ tipHighlightStyles
+                )
+                [ icon FeatherIcons.menu 18
+                , if isConnectedToClub state.presence || state.isMember then
+                    span
+                        [ Attr.style "position" "absolute"
+                        , Attr.style "top" "6px"
+                        , Attr.style "right" "6px"
+                        , Attr.style "width" "7px"
+                        , Attr.style "height" "7px"
+                        , Attr.style "border-radius" "9999px"
+                        , Attr.style "background"
+                            (if isConnectedToClub state.presence then
+                                "#22C55E"
+
+                             else
+                                Brand.legoYellow
+                            )
+                        ]
+                        []
+
+                  else
+                    text ""
                 ]
-                [ span
-                    [ Attr.style "display" "inline-flex"
-                    , Attr.style "align-items" "center"
-                    , Attr.style "justify-content" "center"
-                    , Attr.style "width" "26px"
-                    , Attr.style "height" "26px"
-                    , Attr.style "border-radius" "7px"
-                    , Attr.style "background" Brand.legoYellow
-                    , Attr.style "color" Brand.legoBlack
-                    , Attr.style "font-weight" "800"
-                    , Attr.style "font-size" "13px"
-                    ]
-                    [ text "2×2" ]
-                , span
-                    [ Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "14px"
-                    , Attr.style "letter-spacing" "-0.01em"
-                    , Attr.style "white-space" "nowrap"
-                    ]
-                    [ text strings.brandName ]
-                ]
-            , div
-                [ Attr.style "display" "flex"
-                , Attr.style "align-items" "center"
-                , Attr.style "gap" "4px"
-                ]
-                (List.map (viewRoomTab actions state) allRooms)
             ]
 
-        -- Right action buttons
-        , div
-            ([ Attr.style "display" "flex"
-             , Attr.style "flex-wrap" "wrap"
-             , Attr.style "align-items" "center"
-             , Attr.style "gap" "6px"
-             , Attr.style "pointer-events" "auto"
-             ]
-                ++ glassBarStyles
-            )
-            [ hudButton (actions.onOpenModal DirectoryModal) False [ icon FeatherIcons.grid 15, text strings.directoryBtn ]
-            , hudButton (actions.onOpenModal TogetherModal) False [ icon FeatherIcons.users 15, text strings.togetherBtn, presenceBadge ]
-            , case state.memberName of
-                Just mName ->
-                    button
-                        [ Events.onClick (actions.onOpenModal AvatarModal)
-                        , Attr.attribute "data-member-pill" "true"
-                        , Attr.style "display" "inline-flex"
+    else
+        div
+            [ Attr.attribute "data-top-hud" "desktop"
+            , Attr.style "position" "absolute"
+            , Attr.style "top" "12px"
+            , Attr.style "left" "12px"
+            , Attr.style "right" "12px"
+            , Attr.style "display" "flex"
+            , Attr.style "flex-wrap" "wrap"
+            , Attr.style "align-items" "center"
+            , Attr.style "justify-content" "space-between"
+            , Attr.style "gap" "8px"
+            , Attr.style "pointer-events" "none"
+            , Attr.style "z-index" "20"
+            ]
+            [ -- Brand + Room Tabs
+              div
+                ([ Attr.style "display" "flex"
+                 , Attr.style "flex-wrap" "wrap"
+                 , Attr.style "align-items" "center"
+                 , Attr.style "gap" "6px"
+                 , Attr.style "pointer-events" "auto"
+                 ]
+                    ++ glassBarStyles
+                )
+                [ div
+                    [ Attr.style "display" "flex"
+                    , Attr.style "align-items" "center"
+                    , Attr.style "gap" "8px"
+                    , Attr.style "padding" "2px 8px 2px 4px"
+                    ]
+                    [ span
+                        [ Attr.style "display" "inline-flex"
                         , Attr.style "align-items" "center"
-                        , Attr.style "gap" "6px"
-                        , Attr.style "padding" "6px 11px"
-                        , Attr.style "border-radius" "9999px"
-                        , Attr.style "border" ("1px solid " ++ Brand.legoYellow)
-                        , Attr.style "background" "rgba(250, 200, 10, 0.16)"
-                        , Attr.style "color" Brand.textOnDark
-                        , Attr.style "font-weight" "700"
+                        , Attr.style "justify-content" "center"
+                        , Attr.style "width" "26px"
+                        , Attr.style "height" "26px"
+                        , Attr.style "border-radius" "7px"
+                        , Attr.style "background" Brand.legoYellow
+                        , Attr.style "color" Brand.legoBlack
+                        , Attr.style "font-weight" "800"
                         , Attr.style "font-size" "13px"
-                        , Attr.style "cursor" "pointer"
+                        ]
+                        [ text "2×2" ]
+                    , span
+                        [ Attr.style "font-weight" "700"
+                        , Attr.style "font-size" "14px"
+                        , Attr.style "letter-spacing" "-0.01em"
                         , Attr.style "white-space" "nowrap"
                         ]
-                        [ span [ Attr.style "color" Brand.legoYellow ] [ text "★" ]
-                        , text mName
-                        ]
+                        [ text strings.brandName ]
+                    ]
+                , div
+                    [ Attr.style "display" "flex"
+                    , Attr.style "align-items" "center"
+                    , Attr.style "gap" "4px"
+                    ]
+                    (List.map (viewRoomTab actions state) allRooms)
+                ]
 
-                Nothing ->
-                    hudButton (actions.onOpenModal AvatarModal)
-                        False
-                        [ icon FeatherIcons.smile 15
-                        , text state.profile.name
-                        ]
-            , if state.isMember then
-                hudButton actions.onLogout False [ icon FeatherIcons.logOut 14, text strings.logoutBtn ]
+            -- Right action buttons
+            , div
+                ([ Attr.style "display" "flex"
+                 , Attr.style "flex-wrap" "wrap"
+                 , Attr.style "align-items" "center"
+                 , Attr.style "gap" "6px"
+                 , Attr.style "pointer-events" "auto"
+                 ]
+                    ++ glassBarStyles
+                )
+                [ hudButton (actions.onOpenModal DirectoryModal) False [ icon FeatherIcons.grid 15, text strings.directoryBtn ]
+                , button
+                    ([ Events.onClick (actions.onOpenModal TogetherModal)
+                     , Attr.attribute "data-together-btn" "true"
+                     , Attr.style "display" "inline-flex"
+                     , Attr.style "align-items" "center"
+                     , Attr.style "gap" "6px"
+                     , Attr.style "padding" "6px 11px"
+                     , Attr.style "border-radius" "9px"
+                     , Attr.style "border" "0"
+                     , Attr.style "background" "rgba(255,255,255,0.08)"
+                     , Attr.style "color" Brand.textOnDark
+                     , Attr.style "font-weight" "600"
+                     , Attr.style "font-size" "13px"
+                     , Attr.style "cursor" "pointer"
+                     , Attr.style "white-space" "nowrap"
+                     ]
+                        ++ tipHighlightStyles
+                    )
+                    [ icon FeatherIcons.users 15, text strings.togetherBtn, presenceBadge ]
+                , case state.memberName of
+                    Just mName ->
+                        button
+                            [ Events.onClick (actions.onOpenModal AvatarModal)
+                            , Attr.attribute "data-member-pill" "true"
+                            , Attr.style "display" "inline-flex"
+                            , Attr.style "align-items" "center"
+                            , Attr.style "gap" "6px"
+                            , Attr.style "padding" "6px 11px"
+                            , Attr.style "border-radius" "9999px"
+                            , Attr.style "border" ("1px solid " ++ Brand.legoYellow)
+                            , Attr.style "background" "rgba(250, 200, 10, 0.16)"
+                            , Attr.style "color" Brand.textOnDark
+                            , Attr.style "font-weight" "700"
+                            , Attr.style "font-size" "13px"
+                            , Attr.style "cursor" "pointer"
+                            , Attr.style "white-space" "nowrap"
+                            ]
+                            [ span [ Attr.style "color" Brand.legoYellow ] [ text "★" ]
+                            , text mName
+                            ]
 
-              else
-                hudButton actions.onLogin False [ icon FeatherIcons.logIn 14, text strings.loginBtn ]
-            , hudIconButton (actions.onOpenModal HelpModal) strings.helpBtn (icon FeatherIcons.helpCircle 16)
+                    Nothing ->
+                        hudButton (actions.onOpenModal AvatarModal)
+                            False
+                            [ icon FeatherIcons.smile 15
+                            , text state.profile.name
+                            ]
+                , if state.isMember then
+                    hudButton actions.onLogout False [ icon FeatherIcons.logOut 14, text strings.logoutBtn ]
+
+                  else
+                    hudButton actions.onLogin False [ icon FeatherIcons.logIn 14, text strings.loginBtn ]
+                , hudIconButton (actions.onOpenModal HelpModal) strings.helpBtn (icon FeatherIcons.helpCircle 16)
+                ]
             ]
+
+
+viewCompactRoomTab : ViewActions msg -> ViewState -> RoomId -> Html msg
+viewCompactRoomTab actions state room =
+    let
+        isActive : Bool
+        isActive =
+            state.currentRoom == room
+
+        isLocked : Bool
+        isLocked =
+            roomRequiresLogin room && not state.isMember
+    in
+    button
+        [ Events.onClick (actions.onSwitchRoom room)
+        , Attr.style "display" "inline-flex"
+        , Attr.style "align-items" "center"
+        , Attr.style "gap" "4px"
+        , Attr.style "padding" "5px 9px"
+        , Attr.style "border-radius" "8px"
+        , Attr.style "border" "0"
+        , Attr.style "background"
+            (if isActive then
+                Brand.legoYellow
+
+             else
+                "rgba(255,255,255,0.08)"
+            )
+        , Attr.style "color"
+            (if isActive then
+                Brand.legoBlack
+
+             else
+                Brand.textOnDark
+            )
+        , Attr.style "font-weight" "700"
+        , Attr.style "font-size" "12px"
+        , Attr.style "cursor" "pointer"
+        , Attr.style "white-space" "nowrap"
         ]
+        (if isLocked then
+            [ icon FeatherIcons.lock 11, text (I18n.roomName room) ]
+
+         else
+            [ text (I18n.roomName room) ]
+        )
+
+
+viewTogetherTip : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Html msg
+viewTogetherTip actions state strings isCompact =
+    if not state.togetherTipVisible then
+        text ""
+
+    else
+        let
+            tipCopy : String
+            tipCopy =
+                case state.presence of
+                    Hosting _ ->
+                        strings.togetherTipConnected
+
+                    Joined _ ->
+                        strings.togetherTipConnected
+
+                    Connecting ->
+                        strings.togetherTipConnected
+
+                    _ ->
+                        strings.togetherTipSolo
+        in
+        div
+            [ Attr.attribute "role" "status"
+            , Attr.attribute "data-together-tip" "true"
+            , Attr.style "position" "absolute"
+            , Attr.style "top"
+                (if isCompact then
+                    "58px"
+
+                 else
+                    "62px"
+                )
+            , Attr.style "right"
+                (if isCompact then
+                    "10px"
+
+                 else
+                    "16px"
+                )
+            , Attr.style "max-width" "min(300px, calc(100vw - 24px))"
+            , Attr.style "display" "flex"
+            , Attr.style "align-items" "center"
+            , Attr.style "gap" "8px"
+            , Attr.style "padding" "8px 10px 8px 12px"
+            , Attr.style "border-radius" "12px"
+            , Attr.style "background" "rgba(5, 19, 29, 0.96)"
+            , Attr.style "backdrop-filter" "blur(12px)"
+            , Attr.style "border" ("1.5px solid " ++ Brand.legoYellow)
+            , Attr.style "box-shadow" "0 10px 28px rgba(0,0,0,0.45)"
+            , Attr.style "color" Brand.textOnDark
+            , Attr.style "font-size" "12px"
+            , Attr.style "font-weight" "600"
+            , Attr.style "z-index" "28"
+            , Attr.style "pointer-events" "auto"
+            ]
+            [ span [ Attr.style "color" Brand.legoYellow, Attr.style "display" "inline-flex", Attr.style "flex-shrink" "0" ]
+                [ icon FeatherIcons.users 14 ]
+            , span [ Attr.style "line-height" "1.35" ] [ text tipCopy ]
+            , button
+                [ Events.onClick actions.onDismissTogetherTip
+                , Attr.attribute "data-together-tip-close" "true"
+                , Attr.attribute "aria-label" strings.closeLabel
+                , Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "justify-content" "center"
+                , Attr.style "width" "24px"
+                , Attr.style "height" "24px"
+                , Attr.style "flex-shrink" "0"
+                , Attr.style "border-radius" "7px"
+                , Attr.style "border" "0"
+                , Attr.style "background" "rgba(255,255,255,0.10)"
+                , Attr.style "color" Brand.textOnDark
+                , Attr.style "cursor" "pointer"
+                ]
+                [ icon FeatherIcons.x 13 ]
+            ]
+
+
+viewCarriedPill : ViewActions msg -> Maybe CarriedBuild -> I18n.Strings -> Bool -> Html msg
+viewCarriedPill actions maybeCarried strings isCompact =
+    case maybeCarried of
+        Nothing ->
+            text ""
+
+        Just carried ->
+            let
+                accent : String
+                accent =
+                    buildGameColor carried.game
+
+                labelText : String
+                labelText =
+                    if String.isEmpty carried.title then
+                        strings.carriedLabel
+
+                    else
+                        strings.carriedLabel ++ ": " ++ carried.title
+            in
+            div
+                [ Attr.attribute "data-carried-pill" "true"
+                , Attr.style "position" "absolute"
+                , Attr.style "top"
+                    (if isCompact then
+                        "58px"
+
+                     else
+                        "68px"
+                    )
+                , Attr.style "left" "50%"
+                , Attr.style "transform" "translateX(-50%)"
+                , Attr.style "display" "flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "8px"
+                , Attr.style "max-width" "calc(100vw - 24px)"
+                , Attr.style "padding" "6px 8px 6px 12px"
+                , Attr.style "border-radius" "9999px"
+                , Attr.style "background" "rgba(5, 19, 29, 0.92)"
+                , Attr.style "backdrop-filter" "blur(12px)"
+                , Attr.style "border" ("1.5px solid " ++ accent)
+                , Attr.style "box-shadow" "0 10px 26px rgba(0,0,0,0.45)"
+                , Attr.style "z-index" "25"
+                , Attr.style "pointer-events" "auto"
+                ]
+                [ span
+                    [ Attr.style "width" "10px"
+                    , Attr.style "height" "10px"
+                    , Attr.style "border-radius" "3px"
+                    , Attr.style "background" accent
+                    , Attr.style "flex-shrink" "0"
+                    ]
+                    []
+                , span
+                    [ Attr.style "font-size" "12px"
+                    , Attr.style "font-weight" "700"
+                    , Attr.style "white-space" "nowrap"
+                    , Attr.style "overflow" "hidden"
+                    , Attr.style "text-overflow" "ellipsis"
+                    , Attr.style "max-width" "180px"
+                    ]
+                    [ text labelText ]
+                , button
+                    [ Events.onClick actions.onTakeCarriedToGame
+                    , Attr.attribute "data-carried-go-btn" "true"
+                    , Attr.style "padding" "4px 10px"
+                    , Attr.style "border-radius" "9999px"
+                    , Attr.style "border" "0"
+                    , Attr.style "background" Brand.legoYellow
+                    , Attr.style "color" Brand.legoBlack
+                    , Attr.style "font-weight" "700"
+                    , Attr.style "font-size" "11px"
+                    , Attr.style "cursor" "pointer"
+                    , Attr.style "white-space" "nowrap"
+                    ]
+                    [ text strings.takeToGameBtn ]
+                , hudIconButton actions.onDropCarriedBuild strings.dropCarriedBtn (icon FeatherIcons.x 13)
+                ]
 
 
 viewRoomTab : ViewActions msg -> ViewState -> RoomId -> Html msg
@@ -462,62 +792,110 @@ viewInviteBanner actions maybeInvite strings =
                 ]
 
 
-viewChatBar : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
-viewChatBar actions state strings =
+viewChatBar : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Html msg
+viewChatBar actions state strings isCompact =
     let
-        bottomCss : String
-        bottomCss =
-            if state.coarsePointer then
-                "158px"
-
-            else
-                "14px"
-
         msgCount : Int
         msgCount =
             List.length state.chatMessages
     in
     div
         [ Attr.style "position" "absolute"
-        , Attr.style "left" "14px"
-        , Attr.style "bottom" bottomCss
+        , Attr.style "left"
+            (if isCompact then
+                "12px"
+
+             else
+                "14px"
+            )
+        , Attr.style "bottom"
+            (if isCompact then
+                "12px"
+
+             else
+                "14px"
+            )
         , Attr.style "z-index" "22"
         , Attr.style "pointer-events" "auto"
         ]
         [ if not state.chatOpen then
-            button
-                [ Attr.id "club-chat-toggle"
-                , Events.onClick actions.onToggleChat
-                , Attr.style "display" "inline-flex"
-                , Attr.style "align-items" "center"
-                , Attr.style "gap" "8px"
-                , Attr.style "padding" "8px 14px"
-                , Attr.style "border-radius" "14px"
-                , Attr.style "background" "rgba(5,19,29,0.82)"
-                , Attr.style "backdrop-filter" "blur(12px)"
-                , Attr.style "border" "1px solid rgba(255,255,255,0.16)"
-                , Attr.style "box-shadow" "0 8px 24px rgba(0,0,0,0.35)"
-                , Attr.style "color" Brand.textOnDark
-                , Attr.style "font-size" "13px"
-                , Attr.style "font-weight" "600"
-                , Attr.style "cursor" "pointer"
-                ]
-                [ icon FeatherIcons.messageSquare 15
-                , text strings.chatToggleLabel
-                , if msgCount > 0 then
-                    span
-                        [ Attr.style "padding" "1px 6px"
-                        , Attr.style "border-radius" "9999px"
-                        , Attr.style "background" Brand.legoYellow
-                        , Attr.style "color" Brand.legoBlack
-                        , Attr.style "font-size" "11px"
-                        , Attr.style "font-weight" "800"
-                        ]
-                        [ text (String.fromInt msgCount) ]
+            if isCompact then
+                button
+                    [ Attr.id "club-chat-toggle"
+                    , Attr.attribute "aria-label" strings.chatToggleLabel
+                    , Events.onClick actions.onToggleChat
+                    , Attr.style "position" "relative"
+                    , Attr.style "display" "inline-flex"
+                    , Attr.style "align-items" "center"
+                    , Attr.style "justify-content" "center"
+                    , Attr.style "width" "40px"
+                    , Attr.style "height" "40px"
+                    , Attr.style "border-radius" "9999px"
+                    , Attr.style "background" "rgba(5,19,29,0.84)"
+                    , Attr.style "backdrop-filter" "blur(12px)"
+                    , Attr.style "border" "1px solid rgba(255,255,255,0.18)"
+                    , Attr.style "box-shadow" "0 8px 24px rgba(0,0,0,0.35)"
+                    , Attr.style "color" Brand.textOnDark
+                    , Attr.style "cursor" "pointer"
+                    ]
+                    [ icon FeatherIcons.messageSquare 17
+                    , if msgCount > 0 then
+                        span
+                            [ Attr.style "position" "absolute"
+                            , Attr.style "top" "-2px"
+                            , Attr.style "right" "-2px"
+                            , Attr.style "min-width" "16px"
+                            , Attr.style "height" "16px"
+                            , Attr.style "padding" "0 4px"
+                            , Attr.style "display" "inline-flex"
+                            , Attr.style "align-items" "center"
+                            , Attr.style "justify-content" "center"
+                            , Attr.style "border-radius" "9999px"
+                            , Attr.style "background" Brand.legoYellow
+                            , Attr.style "color" Brand.legoBlack
+                            , Attr.style "font-size" "10px"
+                            , Attr.style "font-weight" "800"
+                            ]
+                            [ text (String.fromInt msgCount) ]
 
-                  else
-                    text ""
-                ]
+                      else
+                        text ""
+                    ]
+
+            else
+                button
+                    [ Attr.id "club-chat-toggle"
+                    , Events.onClick actions.onToggleChat
+                    , Attr.style "display" "inline-flex"
+                    , Attr.style "align-items" "center"
+                    , Attr.style "gap" "8px"
+                    , Attr.style "padding" "8px 14px"
+                    , Attr.style "border-radius" "14px"
+                    , Attr.style "background" "rgba(5,19,29,0.82)"
+                    , Attr.style "backdrop-filter" "blur(12px)"
+                    , Attr.style "border" "1px solid rgba(255,255,255,0.16)"
+                    , Attr.style "box-shadow" "0 8px 24px rgba(0,0,0,0.35)"
+                    , Attr.style "color" Brand.textOnDark
+                    , Attr.style "font-size" "13px"
+                    , Attr.style "font-weight" "600"
+                    , Attr.style "cursor" "pointer"
+                    ]
+                    [ icon FeatherIcons.messageSquare 15
+                    , text strings.chatToggleLabel
+                    , if msgCount > 0 then
+                        span
+                            [ Attr.style "padding" "1px 6px"
+                            , Attr.style "border-radius" "9999px"
+                            , Attr.style "background" Brand.legoYellow
+                            , Attr.style "color" Brand.legoBlack
+                            , Attr.style "font-size" "11px"
+                            , Attr.style "font-weight" "800"
+                            ]
+                            [ text (String.fromInt msgCount) ]
+
+                      else
+                        text ""
+                    ]
 
           else
             div
@@ -679,58 +1057,16 @@ viewCornerControls actions _ strings _ =
         ]
 
 
-viewTouchPad : ViewActions msg -> I18n.Strings -> Html msg
-viewTouchPad actions strings =
+viewStationDrawer : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Station -> Bool -> Int -> Html msg
+viewStationDrawer actions state strings isCompact station expanded reloadNonce =
     let
-        padBtn : String -> Float -> Float -> String -> Html msg
-        padBtn labelTxt dx dy aria =
-            button
-                [ Attr.attribute "aria-label" aria
-                , Events.on "pointerdown" (Decode.succeed (actions.onTouchMove dx dy))
-                , Events.on "pointerup" (Decode.succeed (actions.onTouchMove 0 0))
-                , Events.on "pointerleave" (Decode.succeed (actions.onTouchMove 0 0))
-                , Events.on "pointercancel" (Decode.succeed (actions.onTouchMove 0 0))
-                , Attr.style "width" "44px"
-                , Attr.style "height" "44px"
-                , Attr.style "border-radius" "12px"
-                , Attr.style "border" "1px solid rgba(255,255,255,0.22)"
-                , Attr.style "background" "rgba(5, 19, 29, 0.72)"
-                , Attr.style "color" Brand.textOnDark
-                , Attr.style "font-weight" "700"
-                , Attr.style "font-size" "18px"
-                , Attr.style "touch-action" "none"
-                , Attr.style "user-select" "none"
-                ]
-                [ text labelTxt ]
-    in
-    div
-        [ Attr.style "position" "absolute"
-        , Attr.style "left" "14px"
-        , Attr.style "bottom" "14px"
-        , Attr.style "display" "grid"
-        , Attr.style "grid-template-columns" "repeat(3, 44px)"
-        , Attr.style "grid-template-rows" "repeat(3, 44px)"
-        , Attr.style "gap" "4px"
-        , Attr.style "z-index" "18"
-        ]
-        [ span [] []
-        , padBtn "▲" 0 -1 strings.padUp
-        , span [] []
-        , padBtn "◀" -1 0 strings.padLeft
-        , span [] []
-        , padBtn "▶" 1 0 strings.padRight
-        , span [] []
-        , padBtn "▼" 0 1 strings.padDown
-        , span [] []
-        ]
+        fullScreenDrawer : Bool
+        fullScreenDrawer =
+            isCompact || state.coarsePointer
 
-
-viewStationDrawer : ViewActions msg -> ViewState -> I18n.Strings -> Station -> Bool -> Int -> Html msg
-viewStationDrawer actions state strings station expanded reloadNonce =
-    let
         widthCss : String
         widthCss =
-            if state.coarsePointer then
+            if fullScreenDrawer then
                 "100%"
 
             else if expanded then
@@ -739,26 +1075,38 @@ viewStationDrawer actions state strings station expanded reloadNonce =
             else
                 "min(48vw, 720px)"
 
+        launchUrl : String
+        launchUrl =
+            Catalog.stationLaunchUrl state.carriedBuild station
+
+        hasCarriedInjected : Bool
+        hasCarriedInjected =
+            launchUrl /= station.url
+
         iframeSrc : String
         iframeSrc =
             if reloadNonce > 0 then
-                station.url ++ "?_r=" ++ String.fromInt reloadNonce
+                if String.contains "#" launchUrl then
+                    String.replace "#" ("?_r=" ++ String.fromInt reloadNonce ++ "#") launchUrl
+
+                else
+                    launchUrl ++ "?_r=" ++ String.fromInt reloadNonce
 
             else
-                station.url
+                launchUrl
     in
     div
         [ Attr.attribute "role" "dialog"
         , Attr.attribute "aria-label" (I18n.stationTitle station.id)
         , Attr.style "position"
-            (if state.coarsePointer then
+            (if fullScreenDrawer then
                 "absolute"
 
              else
                 "relative"
             )
         , Attr.style "inset"
-            (if state.coarsePointer then
+            (if fullScreenDrawer then
                 "0"
 
              else
@@ -780,19 +1128,25 @@ viewStationDrawer actions state strings station expanded reloadNonce =
             , Attr.style "align-items" "center"
             , Attr.style "justify-content" "space-between"
             , Attr.style "gap" "8px"
-            , Attr.style "padding" "10px 12px"
+            , Attr.style "padding"
+                (if fullScreenDrawer then
+                    "8px 10px"
+
+                 else
+                    "10px 12px"
+                )
             , Attr.style "background" Brand.backgroundDark
             , Attr.style "border-bottom" "1px solid rgba(255,255,255,0.12)"
             ]
             [ div
                 [ Attr.style "display" "flex"
                 , Attr.style "align-items" "center"
-                , Attr.style "gap" "10px"
+                , Attr.style "gap" "8px"
                 , Attr.style "min-width" "0"
                 ]
                 [ span
-                    [ Attr.style "width" "12px"
-                    , Attr.style "height" "12px"
+                    [ Attr.style "width" "11px"
+                    , Attr.style "height" "11px"
                     , Attr.style "border-radius" "9999px"
                     , Attr.style "background" station.accentColor
                     , Attr.style "flex-shrink" "0"
@@ -800,21 +1154,47 @@ viewStationDrawer actions state strings station expanded reloadNonce =
                     []
                 , div [ Attr.style "min-width" "0" ]
                     [ div
-                        [ Attr.style "font-weight" "700"
-                        , Attr.style "font-size" "14px"
-                        , Attr.style "white-space" "nowrap"
-                        , Attr.style "overflow" "hidden"
-                        , Attr.style "text-overflow" "ellipsis"
+                        [ Attr.style "display" "flex"
+                        , Attr.style "align-items" "center"
+                        , Attr.style "gap" "8px"
+                        , Attr.style "min-width" "0"
                         ]
-                        [ text (I18n.stationTitle station.id) ]
-                    , div
-                        [ Attr.style "font-size" "12px"
-                        , Attr.style "color" "#94A3B8"
-                        , Attr.style "white-space" "nowrap"
-                        , Attr.style "overflow" "hidden"
-                        , Attr.style "text-overflow" "ellipsis"
+                        [ span
+                            [ Attr.style "font-weight" "700"
+                            , Attr.style "font-size" "14px"
+                            , Attr.style "white-space" "nowrap"
+                            , Attr.style "overflow" "hidden"
+                            , Attr.style "text-overflow" "ellipsis"
+                            ]
+                            [ text (I18n.stationTitle station.id) ]
+                        , if hasCarriedInjected && not fullScreenDrawer then
+                            span
+                                [ Attr.style "padding" "2px 7px"
+                                , Attr.style "border-radius" "9999px"
+                                , Attr.style "background" "rgba(250, 200, 10, 0.16)"
+                                , Attr.style "border" ("1px solid " ++ Brand.legoYellow)
+                                , Attr.style "color" Brand.legoYellow
+                                , Attr.style "font-size" "10px"
+                                , Attr.style "font-weight" "700"
+                                , Attr.style "white-space" "nowrap"
+                                ]
+                                [ text strings.carriedLoadedBadge ]
+
+                          else
+                            text ""
                         ]
-                        [ text (I18n.stationDescription station.id) ]
+                    , if fullScreenDrawer then
+                        text ""
+
+                      else
+                        div
+                            [ Attr.style "font-size" "12px"
+                            , Attr.style "color" "#94A3B8"
+                            , Attr.style "white-space" "nowrap"
+                            , Attr.style "overflow" "hidden"
+                            , Attr.style "text-overflow" "ellipsis"
+                            ]
+                            [ text (I18n.stationDescription station.id) ]
                     ]
                 ]
             , div
@@ -824,27 +1204,31 @@ viewStationDrawer actions state strings station expanded reloadNonce =
                 , Attr.style "flex-shrink" "0"
                 ]
                 [ if isConnectedToClub state.presence && not state.isMuted then
-                    button
-                        [ Events.onClick (actions.onInviteStation station.id)
-                        , Attr.attribute "data-invite-station-btn" "true"
-                        , Attr.style "display" "inline-flex"
-                        , Attr.style "align-items" "center"
-                        , Attr.style "gap" "5px"
-                        , Attr.style "padding" "6px 10px"
-                        , Attr.style "border-radius" "8px"
-                        , Attr.style "border" "1px solid rgba(250,200,10,0.45)"
-                        , Attr.style "background" "rgba(250,200,10,0.14)"
-                        , Attr.style "color" Brand.legoYellow
-                        , Attr.style "font-weight" "700"
-                        , Attr.style "font-size" "12px"
-                        , Attr.style "cursor" "pointer"
-                        , Attr.style "white-space" "nowrap"
-                        ]
-                        [ icon FeatherIcons.send 13, text strings.inviteOthersBtn ]
+                    if fullScreenDrawer then
+                        hudIconButton (actions.onInviteStation station.id) strings.inviteOthersBtn (icon FeatherIcons.send 15)
+
+                    else
+                        button
+                            [ Events.onClick (actions.onInviteStation station.id)
+                            , Attr.attribute "data-invite-station-btn" "true"
+                            , Attr.style "display" "inline-flex"
+                            , Attr.style "align-items" "center"
+                            , Attr.style "gap" "5px"
+                            , Attr.style "padding" "6px 10px"
+                            , Attr.style "border-radius" "8px"
+                            , Attr.style "border" "1px solid rgba(250,200,10,0.45)"
+                            , Attr.style "background" "rgba(250,200,10,0.14)"
+                            , Attr.style "color" Brand.legoYellow
+                            , Attr.style "font-weight" "700"
+                            , Attr.style "font-size" "12px"
+                            , Attr.style "cursor" "pointer"
+                            , Attr.style "white-space" "nowrap"
+                            ]
+                            [ icon FeatherIcons.send 13, text strings.inviteOthersBtn ]
 
                   else
                     text ""
-                , if not state.coarsePointer then
+                , if not fullScreenDrawer then
                     hudIconButton actions.onToggleDrawerExpand
                         (if expanded then
                             strings.restoreDrawer
@@ -866,13 +1250,20 @@ viewStationDrawer actions state strings station expanded reloadNonce =
                     text ""
                 , hudIconButton actions.onReloadDrawer strings.reloadDrawer (icon FeatherIcons.refreshCw 15)
                 , a
-                    [ Attr.href station.url
+                    [ Attr.href launchUrl
                     , Attr.target "_blank"
                     , Attr.rel "noopener noreferrer"
+                    , Attr.attribute "aria-label" strings.openInNewTab
                     , Attr.style "display" "inline-flex"
                     , Attr.style "align-items" "center"
                     , Attr.style "gap" "5px"
-                    , Attr.style "padding" "6px 10px"
+                    , Attr.style "padding"
+                        (if fullScreenDrawer then
+                            "6px 8px"
+
+                         else
+                            "6px 10px"
+                        )
                     , Attr.style "border-radius" "8px"
                     , Attr.style "background" Brand.legoYellow
                     , Attr.style "color" Brand.legoBlack
@@ -881,7 +1272,12 @@ viewStationDrawer actions state strings station expanded reloadNonce =
                     , Attr.style "text-decoration" "none"
                     , Attr.style "white-space" "nowrap"
                     ]
-                    [ text strings.openInNewTab, icon FeatherIcons.externalLink 13 ]
+                    (if fullScreenDrawer then
+                        [ icon FeatherIcons.externalLink 14 ]
+
+                     else
+                        [ text strings.openInNewTab, icon FeatherIcons.externalLink 13 ]
+                    )
                 , hudIconButton actions.onCloseDrawer strings.closeLabel (icon FeatherIcons.x 16)
                 ]
             ]
@@ -898,21 +1294,25 @@ viewStationDrawer actions state strings station expanded reloadNonce =
             ]
             []
 
-        -- Subtle hint footer
-        , div
-            [ Attr.style "padding" "6px 12px"
-            , Attr.style "font-size" "11px"
-            , Attr.style "color" "#94A3B8"
-            , Attr.style "background" Brand.backgroundDark
-            , Attr.style "border-top" "1px solid rgba(255,255,255,0.10)"
-            , Attr.style "display" "flex"
-            , Attr.style "align-items" "center"
-            , Attr.style "justify-content" "space-between"
-            , Attr.style "gap" "12px"
-            ]
-            [ span [] [ text strings.iframeHint ]
-            , span [ Attr.style "white-space" "nowrap", Attr.style "opacity" "0.8" ] [ text station.url ]
-            ]
+        -- Subtle hint footer (desktop only so mobile keeps max 3D viewport height)
+        , if fullScreenDrawer then
+            text ""
+
+          else
+            div
+                [ Attr.style "padding" "6px 12px"
+                , Attr.style "font-size" "11px"
+                , Attr.style "color" "#94A3B8"
+                , Attr.style "background" Brand.backgroundDark
+                , Attr.style "border-top" "1px solid rgba(255,255,255,0.10)"
+                , Attr.style "display" "flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "justify-content" "space-between"
+                , Attr.style "gap" "12px"
+                ]
+                [ span [] [ text strings.iframeHint ]
+                , span [ Attr.style "white-space" "nowrap", Attr.style "opacity" "0.8" ] [ text launchUrl ]
+                ]
         ]
 
 
@@ -1879,6 +2279,172 @@ viewMembersLoginModal actions strings =
         ]
 
 
+viewMobileMenuModal : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
+viewMobileMenuModal actions state strings =
+    let
+        visitorCount : Int
+        visitorCount =
+            List.length state.visitors + 1
+
+        msgCount : Int
+        msgCount =
+            List.length state.chatMessages
+
+        menuRow : msg -> List (Html msg) -> Html msg
+        menuRow onClickMsg children =
+            button
+                [ Events.onClick onClickMsg
+                , Attr.style "width" "100%"
+                , Attr.style "display" "flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "justify-content" "space-between"
+                , Attr.style "gap" "10px"
+                , Attr.style "padding" "12px 14px"
+                , Attr.style "border-radius" "12px"
+                , Attr.style "border" "1px solid rgba(255,255,255,0.12)"
+                , Attr.style "background" Brand.backgroundDark
+                , Attr.style "color" Brand.textOnDark
+                , Attr.style "font-weight" "600"
+                , Attr.style "font-size" "14px"
+                , Attr.style "cursor" "pointer"
+                ]
+                children
+
+        rowLabel : Html msg -> String -> Html msg
+        rowLabel ic labelTxt =
+            span
+                [ Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "10px"
+                ]
+                [ ic, text labelTxt ]
+    in
+    div
+        [ Attr.attribute "data-mobile-menu-modal" "true"
+        , Attr.style "display" "flex"
+        , Attr.style "flex-direction" "column"
+        , Attr.style "gap" "8px"
+        ]
+        [ menuRow (actions.onOpenModal DirectoryModal) [ rowLabel (icon FeatherIcons.grid 16) strings.directoryBtn ]
+        , menuRow (actions.onOpenModal TogetherModal)
+            [ rowLabel (icon FeatherIcons.users 16) strings.togetherBtn
+            , if isConnectedToClub state.presence then
+                pillDot "#22C55E" (String.fromInt visitorCount)
+
+              else
+                text ""
+            ]
+        , menuRow (actions.onOpenModal AvatarModal)
+            [ rowLabel
+                (if state.isMember then
+                    span [ Attr.style "color" Brand.legoYellow ] [ text "★" ]
+
+                 else
+                    icon FeatherIcons.smile 16
+                )
+                (Maybe.withDefault state.profile.name state.memberName)
+            ]
+        , if state.isMember then
+            menuRow actions.onLogout [ rowLabel (icon FeatherIcons.logOut 16) strings.logoutBtn ]
+
+          else
+            menuRow actions.onLogin [ rowLabel (icon FeatherIcons.logIn 16) strings.loginBtn ]
+        , menuRow actions.onToggleChat
+            [ rowLabel (icon FeatherIcons.messageSquare 16) strings.chatToggleLabel
+            , if msgCount > 0 then
+                pillDot Brand.legoYellow (String.fromInt msgCount)
+
+              else
+                text ""
+            ]
+        , div [ Attr.style "display" "grid", Attr.style "grid-template-columns" "1fr 1fr 1fr", Attr.style "gap" "8px" ]
+            [ hudButton actions.onWave False [ icon FeatherIcons.messageCircle 15, text strings.waveBtn ]
+            , hudButton actions.onZoomOut False [ icon FeatherIcons.minus 15, text "−" ]
+            , hudButton actions.onZoomIn False [ icon FeatherIcons.plus 15, text "+" ]
+            ]
+        , menuRow (actions.onOpenModal HelpModal) [ rowLabel (icon FeatherIcons.helpCircle 16) strings.helpBtn ]
+        ]
+
+
+viewTogetherWelcomeModal : ViewActions msg -> I18n.Strings -> Html msg
+viewTogetherWelcomeModal actions strings =
+    div
+        [ Attr.attribute "data-together-welcome-modal" "true"
+        , Attr.style "display" "flex"
+        , Attr.style "flex-direction" "column"
+        , Attr.style "gap" "16px"
+        ]
+        [ div
+            [ Attr.style "display" "flex"
+            , Attr.style "align-items" "flex-start"
+            , Attr.style "gap" "12px"
+            , Attr.style "padding" "14px"
+            , Attr.style "border-radius" "12px"
+            , Attr.style "background" "rgba(250, 200, 10, 0.10)"
+            , Attr.style "border" "1px solid rgba(250, 200, 10, 0.45)"
+            ]
+            [ span
+                [ Attr.style "color" Brand.legoYellow
+                , Attr.style "display" "inline-flex"
+                , Attr.style "flex-shrink" "0"
+                , Attr.style "margin-top" "2px"
+                ]
+                [ icon FeatherIcons.users 20 ]
+            , p
+                [ Attr.style "margin" "0"
+                , Attr.style "font-size" "14px"
+                , Attr.style "line-height" "1.5"
+                , Attr.style "color" "#F8FAFC"
+                ]
+                [ text strings.togetherWelcomeBody ]
+            ]
+        , p
+            [ Attr.style "margin" "0"
+            , Attr.style "font-size" "13px"
+            , Attr.style "line-height" "1.45"
+            , Attr.style "color" "#94A3B8"
+            ]
+            [ text strings.togetherWelcomeHint ]
+        , div
+            [ Attr.style "display" "flex"
+            , Attr.style "align-items" "center"
+            , Attr.style "justify-content" "flex-end"
+            , Attr.style "gap" "8px"
+            , Attr.style "flex-wrap" "wrap"
+            ]
+            [ button
+                [ Events.onClick (actions.onChooseTogetherWelcome False)
+                , Attr.attribute "data-together-welcome-solo" "true"
+                , Attr.style "padding" "10px 16px"
+                , Attr.style "border-radius" "10px"
+                , Attr.style "border" "1px solid rgba(255,255,255,0.2)"
+                , Attr.style "background" "rgba(255,255,255,0.08)"
+                , Attr.style "color" Brand.textOnDark
+                , Attr.style "font-weight" "600"
+                , Attr.style "font-size" "14px"
+                , Attr.style "cursor" "pointer"
+                ]
+                [ text strings.staySoloBtn ]
+            , button
+                [ Events.onClick (actions.onChooseTogetherWelcome True)
+                , Attr.attribute "data-together-welcome-join" "true"
+                , Attr.style "display" "inline-flex"
+                , Attr.style "align-items" "center"
+                , Attr.style "gap" "7px"
+                , Attr.style "padding" "10px 18px"
+                , Attr.style "border-radius" "10px"
+                , Attr.style "border" "0"
+                , Attr.style "background" Brand.legoYellow
+                , Attr.style "color" Brand.legoBlack
+                , Attr.style "font-weight" "700"
+                , Attr.style "font-size" "14px"
+                , Attr.style "cursor" "pointer"
+                ]
+                [ icon FeatherIcons.users 15, text strings.joinSharedBtn ]
+            ]
+        ]
+
+
 viewToast : Maybe String -> I18n.Strings -> Html msg
 viewToast maybeToast strings =
     case maybeToast of
@@ -1920,6 +2486,12 @@ viewToast maybeToast strings =
                         "logged-out-members" ->
                             strings.logoutFromMembersToast
 
+                        "build-carried" ->
+                            strings.buildCarriedToast
+
+                        "build-dropped" ->
+                            strings.buildDroppedToast
+
                         "cloud-loaded" ->
                             strings.cloudLoadedToast
 
@@ -1934,18 +2506,22 @@ viewToast maybeToast strings =
             in
             div
                 [ Attr.style "position" "absolute"
-                , Attr.style "top" "68px"
+                , Attr.style "bottom" "72px"
                 , Attr.style "left" "50%"
                 , Attr.style "transform" "translateX(-50%)"
                 , Attr.style "padding" "8px 14px"
                 , Attr.style "border-radius" "9999px"
-                , Attr.style "background" "rgba(5, 19, 29, 0.90)"
+                , Attr.style "background" "rgba(5, 19, 29, 0.92)"
                 , Attr.style "border" ("1px solid " ++ Brand.legoYellow)
                 , Attr.style "color" Brand.textOnDark
                 , Attr.style "font-size" "13px"
                 , Attr.style "font-weight" "600"
                 , Attr.style "z-index" "40"
                 , Attr.style "pointer-events" "none"
+                , Attr.style "white-space" "nowrap"
+                , Attr.style "max-width" "calc(100vw - 24px)"
+                , Attr.style "overflow" "hidden"
+                , Attr.style "text-overflow" "ellipsis"
                 ]
                 [ text msgText ]
 

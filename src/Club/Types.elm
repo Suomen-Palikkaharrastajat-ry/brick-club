@@ -3,6 +3,8 @@ module Club.Types exposing
     , ActiveModal(..)
     , AvatarConfig(..)
     , AvatarTab(..)
+    , BuildGame(..)
+    , CarriedBuild
     , CatalogEntry
     , ChatMessage
     , CloudSyncStatus(..)
@@ -17,12 +19,17 @@ module Club.Types exposing
     , StationAction(..)
     , StationCategory(..)
     , StationInvite
+    , TogetherPref(..)
     , WokaCatalog
     , WokaLayers
     , WokaParts
     , allCategories
     , allRooms
+    , buildGameColor
+    , buildGameFromString
+    , buildGameToString
     , canAccessRoom
+    , decodeCarriedBuild
     , decodeChatMessage
     , decodePresencePayload
     , decodeProfile
@@ -30,14 +37,18 @@ module Club.Types exposing
     , decodeWokaCatalog
     , defaultProfile
     , emptyCatalog
+    , encodeCarriedBuild
     , encodeProfile
     , encodeProfileWithMember
+    , gameStationIdFor
     , isMemberSession
     , roomFromString
     , roomMapUrl
     , roomRequiresLogin
     , roomToString
     , sharedClubRoom
+    , togetherPrefFromString
+    , togetherPrefToString
     )
 
 {-| Core domain types and JSON codecs for Palikkakerho (`brick-club`).
@@ -147,6 +158,137 @@ type StationAction
     | OpenDirectory
 
 
+{-| Game families whose builds can be carried between a workbench and game station.
+-}
+type BuildGame
+    = RacerGame
+    | SailsGame
+    | CityGame
+    | PlayGame
+
+
+{-| Serialize a `BuildGame` identifier.
+-}
+buildGameToString : BuildGame -> String
+buildGameToString game =
+    case game of
+        RacerGame ->
+            "racer"
+
+        SailsGame ->
+            "sails"
+
+        CityGame ->
+            "city"
+
+        PlayGame ->
+            "play"
+
+
+{-| Parse a `BuildGame` string identifier.
+-}
+buildGameFromString : String -> Maybe BuildGame
+buildGameFromString raw =
+    case String.toLower (String.trim raw) of
+        "racer" ->
+            Just RacerGame
+
+        "sails" ->
+            Just SailsGame
+
+        "city" ->
+            Just CityGame
+
+        "play" ->
+            Just PlayGame
+
+        _ ->
+            Nothing
+
+
+{-| Accent color for a `BuildGame`.
+-}
+buildGameColor : BuildGame -> String
+buildGameColor game =
+    case game of
+        RacerGame ->
+            "#C91A09"
+
+        SailsGame ->
+            "#0284C7"
+
+        CityGame ->
+            "#FAC80A"
+
+        PlayGame ->
+            "#237841"
+
+
+{-| Primary game station ID corresponding to a `BuildGame`.
+-}
+gameStationIdFor : BuildGame -> String
+gameStationIdFor game =
+    case game of
+        RacerGame ->
+            "brick-racer"
+
+        SailsGame ->
+            "brick-sails"
+
+        CityGame ->
+            "brick-city"
+
+        PlayGame ->
+            "brick-play"
+
+
+{-| A build currently being carried by the player between a workbench and a game.
+-}
+type alias CarriedBuild =
+    { game : BuildGame
+    , hash : String
+    , title : String
+    }
+
+
+{-| Sticky preference for joining the shared clubhouse room on arrival.
+-}
+type TogetherPref
+    = TogetherUnset
+    | TogetherAuto
+    | TogetherSolo
+
+
+{-| Parse a persisted Together preference value.
+-}
+togetherPrefFromString : String -> TogetherPref
+togetherPrefFromString raw =
+    case String.toLower (String.trim raw) of
+        "auto" ->
+            TogetherAuto
+
+        "solo" ->
+            TogetherSolo
+
+        _ ->
+            TogetherUnset
+
+
+{-| Serialize a `TogetherPref` value for `localStorage`.
+-}
+togetherPrefToString : TogetherPref -> String
+togetherPrefToString pref =
+    case pref of
+        TogetherUnset ->
+            ""
+
+        TogetherAuto ->
+            "auto"
+
+        TogetherSolo ->
+            "solo"
+
+
 {-| Metadata for an interactive Palikkakerho portal station.
 -}
 type alias Station =
@@ -157,6 +299,8 @@ type alias Station =
     , accentColor : String
     , category : StationCategory
     , embeddable : Bool
+    , buildGame : Maybe BuildGame
+    , isWorkbench : Bool
     }
 
 
@@ -180,6 +324,8 @@ type ActiveModal
     | TogetherModal
     | HelpModal
     | MembersLoginModal
+    | MobileMenuModal
+    | TogetherWelcomeModal
 
 
 {-| Active tab inside the Avatar customizer modal.
@@ -625,3 +771,58 @@ decodeStationInvite =
         (Decode.field "stationId" Decode.string)
         (optionalStringField "room")
         (optionalFloatField "ts")
+
+
+{-| Encode a `CarriedBuild` to JSON for persistence and the canvas engine.
+-}
+encodeCarriedBuild : CarriedBuild -> Encode.Value
+encodeCarriedBuild carried =
+    Encode.object
+        [ ( "game", Encode.string (buildGameToString carried.game) )
+        , ( "hash", Encode.string carried.hash )
+        , ( "title", Encode.string carried.title )
+        ]
+
+
+{-| Decode a `CarriedBuild` from `localStorage` or a workbench `postMessage`.
+-}
+decodeCarriedBuild : Decoder CarriedBuild
+decodeCarriedBuild =
+    Decode.map3
+        (\rawGame rawHash rawTitle ->
+            case ( buildGameFromString rawGame, normalizeBinaryHash rawHash ) of
+                ( Just game, Just hash ) ->
+                    Decode.succeed
+                        { game = game
+                        , hash = hash
+                        , title = String.trim rawTitle |> String.left 60
+                        }
+
+                _ ->
+                    Decode.fail "Invalid carried build"
+        )
+        (Decode.field "game" Decode.string)
+        (Decode.field "hash" Decode.string)
+        (optionalStringField "title")
+        |> Decode.andThen identity
+
+
+normalizeBinaryHash : String -> Maybe String
+normalizeBinaryHash raw =
+    let
+        trimmed : String
+        trimmed =
+            String.trim raw
+
+        body : String
+        body =
+            if String.startsWith "#" trimmed then
+                String.dropLeft 1 trimmed
+
+            else
+                trimmed
+    in
+    String.split "&" body
+        |> List.filter (\seg -> String.startsWith "b/" seg && String.length seg > 2)
+        |> List.head
+        |> Maybe.map (\seg -> "#" ++ seg)

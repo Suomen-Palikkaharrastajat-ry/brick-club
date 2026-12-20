@@ -117,6 +117,20 @@ type alias Strings =
     , membersOnlyBadge : String
     , cancelBtn : String
     , logoutFromMembersToast : String
+    , menuBtn : String
+    , mobileMenuTitle : String
+    , carriedLabel : String
+    , takeToGameBtn : String
+    , dropCarriedBtn : String
+    , carriedLoadedBadge : String
+    , buildCarriedToast : String
+    , buildDroppedToast : String
+    , togetherWelcomeTitle : String
+    , togetherWelcomeBody : String
+    , togetherWelcomeHint : String
+    , staySoloBtn : String
+    , togetherTipSolo : String
+    , togetherTipConnected : String
     }
 
 
@@ -225,6 +239,20 @@ strings =
     , membersOnlyBadge = "Vaatii kirjautumisen"
     , cancelBtn = "Peruuta"
     , logoutFromMembersToast = "Kirjauduit ulos — siirryttiin Pääsaliin."
+    , menuBtn = "Valikko"
+    , mobileMenuTitle = "Palikkakerho"
+    , carriedLabel = "Kannossa"
+    , takeToGameBtn = "Vie peliin"
+    , dropCarriedBtn = "Laske pois"
+    , carriedLoadedBadge = "Kannossa oleva rakennelma mukana"
+    , buildCarriedToast = "Rakennelma otettu mukaan! Vie se peliasemalle."
+    , buildDroppedToast = "Rakennelma laskettu pois."
+    , togetherWelcomeTitle = "Tervetuloa Palikkakerhoon!"
+    , togetherWelcomeBody = "Haluatko liittyä yhteiseen kerhotilaan, jossa näet muut kävijät, voit jutella ja kutsua kavereita peliasemille?"
+    , togetherWelcomeHint = "Valintasi tallennetaan — voit vaihtaa tilaa milloin tahansa Yhdessä-painikkeesta."
+    , staySoloBtn = "Jatka yksin"
+    , togetherTipSolo = "Tapaa muut kävijät — klikkaa Yhdessä milloin tahansa!"
+    , togetherTipConnected = "Olet mukana yhteisessä kerhotilassa — hallitse täältä."
     }
 
 
@@ -278,11 +306,20 @@ stationTitle stationId =
         "ohjesivusto" ->
             "Yhdistyksen ohjesivusto"
 
-        "brick-sails" ->
-            "Maata näkyvissä!"
+        "racer-bench" ->
+            "Auton rakentelupöytä"
 
         "brick-racer" ->
             "Mäkiautojen pienajot"
+
+        "sails-bench" ->
+            "Laivan rakentelupöytä"
+
+        "brick-sails" ->
+            "Maata näkyvissä!"
+
+        "city-bench" ->
+            "Tontin rakentelupöytä"
 
         "brick-city" ->
             "Palikkakaupunki"
@@ -329,11 +366,20 @@ stationDescription stationId =
         "ohjesivusto" ->
             "Yhdistyksen oppaat, rakennusohjeet ja vinkit tapahtumiin."
 
-        "brick-sails" ->
-            "Rakenna oma purjevene, kierrä poijut ja tähtää kohteisiin."
+        "racer-bench" ->
+            "Rakenna mäkiauto pelin omilla palikoilla ja vie se suoraan radalle."
 
         "brick-racer" ->
             "Rakenna mäkiauto ja kisaa 3D-radalla ystävien kanssa."
+
+        "sails-bench" ->
+            "Rakenna purjelaiva pelin omilla palikoilla ja vie se satamaan."
+
+        "brick-sails" ->
+            "Rakenna oma purjevene, kierrä poijut ja tähtää kohteisiin."
+
+        "city-bench" ->
+            "Rakenna 8×8-tonttielementti ja vie se Palikkakaupunkiin."
 
         "brick-city" ->
             "Yhteisöllinen 8×8-pienoiskaupungin rakennuspeli."

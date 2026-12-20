@@ -23,6 +23,13 @@ const MAX_SPEECH_CHARS_PER_LINE = 26
 const MAX_SPEECH_LINES = 4
 const MAX_SPEECH_BUBBLE_WIDTH = 160
 
+const GAME_COLORS = {
+  racer: '#C91A09',
+  sails: '#0284C7',
+  city: '#FAC80A',
+  play: '#237841',
+}
+
 // Classic RPG Maker / Pipoya 96x128 row indices
 const DIR_ROW = {
   down: 0,
@@ -204,6 +211,7 @@ export function createClubEngine({
     companion: 'cat1',
     isMember: false,
   }
+  let carriedBuild = null
   let remoteVisitors = []
   const remoteSpeechState = new Map()
   let activePath = []
@@ -728,7 +736,20 @@ export function createClubEngine({
     ctx.closePath()
   }
 
-  function drawCharacter(sprite, x, y, dir, moving, animPhase, label, emote, isSelf, isMember = false, speech = '') {
+  function drawCharacter(
+    sprite,
+    x,
+    y,
+    dir,
+    moving,
+    animPhase,
+    label,
+    emote,
+    isSelf,
+    isMember = false,
+    speech = '',
+    carried = null,
+  ) {
     ctx.fillStyle = 'rgba(5, 19, 29, 0.34)'
     ctx.beginPath()
     ctx.ellipse(x, y + 7, 10, 4.5, 0, 0, Math.PI * 2)
@@ -786,6 +807,24 @@ export function createClubEngine({
       }
       ctx.fillStyle = '#FFFFFF'
       ctx.fillText(label, textStartX + starW, py + pillH / 2 + 0.5)
+      ctx.restore()
+    }
+
+    if (carried && carried.game && GAME_COLORS[carried.game]) {
+      ctx.save()
+      const bx = Math.round(x + 11)
+      const by = Math.round(y - 16)
+      ctx.fillStyle = GAME_COLORS[carried.game]
+      drawRoundedRect(bx - 5, by - 5, 10, 10, 3)
+      ctx.fill()
+      ctx.strokeStyle = '#FFFFFF'
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      ctx.fillStyle = '#FFFFFF'
+      ctx.beginPath()
+      ctx.arc(bx - 2, by - 1, 1.1, 0, Math.PI * 2)
+      ctx.arc(bx + 2, by - 1, 1.1, 0, Math.PI * 2)
+      ctx.fill()
       ctx.restore()
     }
 
@@ -1121,6 +1160,7 @@ export function createClubEngine({
       speech: player.speech,
       speechUntil: player.speechUntil,
       isMember: Boolean(profile.isMember),
+      carriedBuild: carriedBuild ? { game: carriedBuild.game, title: carriedBuild.title } : null,
     })
   }
 
@@ -1216,6 +1256,7 @@ export function createClubEngine({
           true,
           Boolean(profile.isMember),
           player.speech,
+          carriedBuild,
         ),
     })
 
@@ -1240,6 +1281,7 @@ export function createClubEngine({
             false,
             Boolean(rv.isMember),
             rvSpeech,
+            rv.carriedBuild || null,
           ),
       })
     }
@@ -1331,6 +1373,15 @@ export function createClubEngine({
     },
     setProfile: (nextProfile) => {
       if (nextProfile) profile = nextProfile
+    },
+    setCarriedBuild: (nextCarried) => {
+      carriedBuild =
+        nextCarried && nextCarried.game
+          ? {
+              game: String(nextCarried.game),
+              title: String(nextCarried.title || '').slice(0, 60),
+            }
+          : null
     },
     exportAvatarPngBlob: (targetAvatar) => exportAvatarPngBlob(targetAvatar),
     setTouchVector: (x, y) => {

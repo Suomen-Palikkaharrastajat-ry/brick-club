@@ -5,7 +5,7 @@ module ClubCatalogTest exposing (suite)
 
 import Club.Catalog as Catalog
 import Club.I18n as I18n
-import Club.Types exposing (RoomId(..), StationAction(..), StationCategory(..), allCategories, allRooms)
+import Club.Types exposing (BuildGame(..), RoomId(..), StationAction(..), StationCategory(..), allCategories, allRooms)
 import Expect
 import Test exposing (Test, describe, test)
 
@@ -17,8 +17,11 @@ expectedExternalIds =
     , "palikkakartta"
     , "palikkalinkit"
     , "ohjesivusto"
-    , "brick-sails"
+    , "racer-bench"
     , "brick-racer"
+    , "sails-bench"
+    , "brick-sails"
+    , "city-bench"
     , "brick-city"
     , "brick-play"
     , "jasenfoorumi"
@@ -36,7 +39,7 @@ hiddenIds =
 suite : Test
 suite =
     describe "Club.Catalog"
-        [ test "contains all 13 external stations plus club-directory" <|
+        [ test "contains all 16 external stations plus club-directory" <|
             \_ ->
                 let
                     missing : List String
@@ -95,4 +98,27 @@ suite =
                             |> List.map .id
                 in
                 Expect.equal [] incomplete
+        , test "stationLaunchUrl injects carried #b/... into matching games and workbenches" <|
+            \_ ->
+                let
+                    carried =
+                        { game = RacerGame, hash = "#b/MYCAR123", title = "Punainen" }
+
+                    playCarried =
+                        { game = PlayGame, hash = "#b/PLAY99", title = "Vapaa" }
+
+                    urlFor cb id =
+                        Catalog.findStation id |> Maybe.map (Catalog.stationLaunchUrl cb)
+                in
+                Expect.equal
+                    [ Just "https://pienajot.palikkaharrastajat.fi/?embed=club#build&b/MYCAR123"
+                    , Just "https://pienajot.palikkaharrastajat.fi/#b/MYCAR123"
+                    , Just "https://ohoi.palikkaharrastajat.fi"
+                    , Just "https://ohoi.palikkaharrastajat.fi/#b/PLAY99"
+                    ]
+                    [ urlFor (Just carried) "racer-bench"
+                    , urlFor (Just carried) "brick-racer"
+                    , urlFor (Just carried) "brick-sails"
+                    , urlFor (Just playCarried) "brick-sails"
+                    ]
         ]

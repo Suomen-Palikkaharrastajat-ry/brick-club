@@ -201,15 +201,48 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
     }
   }
 
-  // Exact 13 external stations + club-directory
+  // Verify every seating tile (Couch, Armchair, Chair, Pouf) in `furniture` is walkable (collision === 0)
+  const furnMeta = readJson(path.join(ROOT, 'scripts/furniture-atlas-meta.json'))
+  const seatingGids = new Set()
+  for (const [spriteName, meta] of Object.entries(furnMeta.sprites)) {
+    if (/^(Couch|Armchair|Chair|Pouf)/.test(spriteName)) {
+      for (let dr = 0; dr < meta.tilesH; dr++) {
+        for (let dc = 0; dc < meta.tilesW; dc++) {
+          const localId = (meta.tileRow + dr) * furnMeta.columns + (meta.tileCol + dc)
+          seatingGids.add(97 + localId)
+        }
+      }
+    }
+  }
+  for (const [file, map] of parsed.entries()) {
+    const furnLayer = map.layers.find((l) => l.name === 'furniture')
+    const colLayer = map.layers.find((l) => l.name === 'collisions')
+    let seatTiles = 0
+    for (let i = 0; i < furnLayer.data.length; i++) {
+      if (seatingGids.has(furnLayer.data[i])) {
+        seatTiles++
+        assert.equal(
+          colLayer.data[i],
+          0,
+          `${file} seating tile GID ${furnLayer.data[i]} at index ${i} must be walkable (collision 0)`,
+        )
+      }
+    }
+    assert.ok(seatTiles >= 16, `${file} should have plenty of walkable seating tiles (got ${seatTiles})`)
+  }
+
+  // Exact 16 external stations (13 services/games + 3 game workbenches) + club-directory
   const expectedStations = [
     'kotisivut',
     'palikkakalenteri',
     'palikkakartta',
     'palikkalinkit',
     'ohjesivusto',
-    'brick-sails',
+    'racer-bench',
     'brick-racer',
+    'sails-bench',
+    'brick-sails',
+    'city-bench',
     'brick-city',
     'brick-play',
     'jasenfoorumi',

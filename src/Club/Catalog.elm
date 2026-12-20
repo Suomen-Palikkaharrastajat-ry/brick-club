@@ -1,15 +1,16 @@
 module Club.Catalog exposing
     ( allStations
     , findStation
+    , stationLaunchUrl
     , stationsInCategory
     , stationsInRoom
     )
 
-{-| Authoritative portal catalog for all Suomen Palikkaharrastajat ry services
-and games inside Palikkakerho.
+{-| Authoritative portal catalog for all Suomen Palikkaharrastajat ry services,
+games, and game-specific building workbenches inside Palikkakerho.
 -}
 
-import Club.Types exposing (RoomId(..), Station, StationAction(..), StationCategory(..))
+import Club.Types exposing (BuildGame(..), CarriedBuild, RoomId(..), Station, StationAction(..), StationCategory(..))
 
 
 {-| Every clubhouse station across the 3 wings (`Pääsali`, `Pelisali`, `Jäsentila`).
@@ -24,6 +25,8 @@ allStations =
       , accentColor = "#C91A09"
       , category = Ajankohtaiset
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "palikkakalenteri"
       , room = MainHall
@@ -32,6 +35,8 @@ allStations =
       , accentColor = "#FAC80A"
       , category = Ajankohtaiset
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "palikkakartta"
       , room = MainHall
@@ -40,6 +45,8 @@ allStations =
       , accentColor = "#237841"
       , category = Ajankohtaiset
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "palikkalinkit"
       , room = MainHall
@@ -48,6 +55,8 @@ allStations =
       , accentColor = "#0284C7"
       , category = Ajankohtaiset
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "ohjesivusto"
       , room = MainHall
@@ -56,16 +65,20 @@ allStations =
       , accentColor = "#7C3AED"
       , category = Ajankohtaiset
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
 
-    -- Pelisali (Pelit)
-    , { id = "brick-sails"
+    -- Pelisali (Pelit & pelikohtaiset rakentelupöydät)
+    , { id = "racer-bench"
       , room = Arcade
-      , action = OpenWebsite "https://ohoi.palikkaharrastajat.fi"
-      , url = "https://ohoi.palikkaharrastajat.fi"
-      , accentColor = "#0284C7"
+      , action = OpenWebsite "https://pienajot.palikkaharrastajat.fi/?embed=club#build"
+      , url = "https://pienajot.palikkaharrastajat.fi/?embed=club#build"
+      , accentColor = "#EA580C"
       , category = Pelit
       , embeddable = True
+      , buildGame = Just RacerGame
+      , isWorkbench = True
       }
     , { id = "brick-racer"
       , room = Arcade
@@ -74,6 +87,38 @@ allStations =
       , accentColor = "#C91A09"
       , category = Pelit
       , embeddable = True
+      , buildGame = Just RacerGame
+      , isWorkbench = False
+      }
+    , { id = "sails-bench"
+      , room = Arcade
+      , action = OpenWebsite "https://ohoi.palikkaharrastajat.fi/?embed=club#build"
+      , url = "https://ohoi.palikkaharrastajat.fi/?embed=club#build"
+      , accentColor = "#0EA5E9"
+      , category = Pelit
+      , embeddable = True
+      , buildGame = Just SailsGame
+      , isWorkbench = True
+      }
+    , { id = "brick-sails"
+      , room = Arcade
+      , action = OpenWebsite "https://ohoi.palikkaharrastajat.fi"
+      , url = "https://ohoi.palikkaharrastajat.fi"
+      , accentColor = "#0284C7"
+      , category = Pelit
+      , embeddable = True
+      , buildGame = Just SailsGame
+      , isWorkbench = False
+      }
+    , { id = "city-bench"
+      , room = Arcade
+      , action = OpenWebsite "https://kaupunki.palikkaharrastajat.fi/?embed=club#build"
+      , url = "https://kaupunki.palikkaharrastajat.fi/?embed=club#build"
+      , accentColor = "#D97706"
+      , category = Pelit
+      , embeddable = True
+      , buildGame = Just CityGame
+      , isWorkbench = True
       }
     , { id = "brick-city"
       , room = Arcade
@@ -82,6 +127,8 @@ allStations =
       , accentColor = "#FAC80A"
       , category = Pelit
       , embeddable = True
+      , buildGame = Just CityGame
+      , isWorkbench = False
       }
     , { id = "brick-play"
       , room = Arcade
@@ -90,6 +137,8 @@ allStations =
       , accentColor = "#237841"
       , category = Pelit
       , embeddable = True
+      , buildGame = Just PlayGame
+      , isWorkbench = True
       }
 
     -- Jäsentila (Jäsenille)
@@ -100,6 +149,8 @@ allStations =
       , accentColor = "#0284C7"
       , category = Jasenille
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "kirjoituskone"
       , room = Members
@@ -108,6 +159,8 @@ allStations =
       , accentColor = "#237841"
       , category = Jasenille
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "jasenkortti"
       , room = Members
@@ -116,6 +169,8 @@ allStations =
       , accentColor = "#C91A09"
       , category = Jasenille
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "poytaesitteet"
       , room = Members
@@ -124,6 +179,8 @@ allStations =
       , accentColor = "#EA580C"
       , category = Jasenille
       , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     , { id = "club-directory"
       , room = Members
@@ -132,8 +189,39 @@ allStations =
       , accentColor = "#7C3AED"
       , category = Jasenille
       , embeddable = False
+      , buildGame = Nothing
+      , isWorkbench = False
       }
     ]
+
+
+{-| Compute the launch URL for a station, attaching a carried `#b/...` build
+when the station is a matching game or workbench.
+-}
+stationLaunchUrl : Maybe CarriedBuild -> Station -> String
+stationLaunchUrl maybeCarried station =
+    case ( maybeCarried, station.buildGame ) of
+        ( Just carried, Just stationGame ) ->
+            let
+                fragmentBody : String
+                fragmentBody =
+                    if String.startsWith "#" carried.hash then
+                        String.dropLeft 1 carried.hash
+
+                    else
+                        carried.hash
+            in
+            if station.isWorkbench && carried.game == stationGame && String.contains "#build" station.url then
+                station.url ++ "&" ++ fragmentBody
+
+            else if not station.isWorkbench && (carried.game == stationGame || carried.game == PlayGame) then
+                station.url ++ "/#" ++ fragmentBody
+
+            else
+                station.url
+
+        _ ->
+            station.url
 
 
 {-| Look up a station by its Tiled `stationId`.

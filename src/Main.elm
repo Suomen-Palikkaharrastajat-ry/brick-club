@@ -13,6 +13,7 @@ import Club.Types
         , ActiveModal(..)
         , AvatarConfig(..)
         , AvatarTab(..)
+        , CarriedBuild
         , ChatMessage
         , CloudSyncStatus(..)
         , MemberSession(..)
@@ -23,9 +24,11 @@ import Club.Types
         , Station
         , StationAction(..)
         , StationInvite
+        , TogetherPref(..)
         , WokaCatalog
         , WokaParts
         , canAccessRoom
+        , decodeCarriedBuild
         , decodeChatMessage
         , decodePresencePayload
         , decodeProfile
@@ -33,16 +36,21 @@ import Club.Types
         , decodeWokaCatalog
         , defaultProfile
         , emptyCatalog
+        , encodeCarriedBuild
         , encodeProfile
         , encodeProfileWithMember
+        , gameStationIdFor
         , isMemberSession
         , roomFromString
         , roomRequiresLogin
         , roomToString
+        , togetherPrefFromString
+        , togetherPrefToString
         )
 import Club.View as View
 import Html exposing (Html)
 import Json.Decode as Decode
+import Json.Encode as Encode
 import PocketBaseAuth
 import Ports
 import Process
@@ -61,11 +69,16 @@ maxChatHistory =
 -}
 type alias Flags =
     { coarsePointer : Bool
+    , viewportWidth : Int
     , initialRoomId : String
     , kickedUntil : Float
     , nowMs : Float
     , baseUrl : String
     , savedProfile : Decode.Value
+    , savedCarriedBuild : Decode.Value
+    , togetherPref : String
+    , todayDate : String
+    , lastTogetherHintDate : String
     , catalog : Decode.Value
     , authToken : Maybe String
     , authModel : Maybe String
@@ -85,6 +98,7 @@ type alias PendingMemberTarget =
 -}
 type alias Model =
     { coarsePointer : Bool
+    , viewportWidth : Int
     , baseUrl : String
     , pbBaseUrl : String
     , currentRoom : RoomId
@@ -95,6 +109,11 @@ type alias Model =
     , avatarTab : AvatarTab
     , profile : PlayerProfile
     , draftProfile : PlayerProfile
+    , carriedBuild : Maybe CarriedBuild
+    , togetherPref : TogetherPref
+    , todayDate : String
+    , lastTogetherHintDate : String
+    , togetherTipVisible : Bool
     , session : MemberSession
     , cloudSyncStatus : CloudSyncStatus
     , catalog : WokaCatalog
@@ -142,6 +161,12 @@ type Msg
     | CloudSaveStatusReceived String
     | JoinSharedClub
     | LeaveRoom
+    | ChooseTogetherWelcome Bool
+    | DismissTogetherTip
+    | BuildCarriedFromIframe Decode.Value
+    | DropCarriedBuild
+    | TakeCarriedToGame
+    | ViewportResized Int
     | ModerateVisitor String String
     | ToggleChat
     | ChatInputChanged String
@@ -206,6 +231,15 @@ init flags =
         allowedInitial =
             canAccessRoom session requestedRoom
 
+        carriedBuild : Maybe CarriedBuild
+        carriedBuild =
+            Decode.decodeValue decodeCarriedBuild flags.savedCarriedBuild
+                |> Result.toMaybe
+
+        togetherPref : TogetherPref
+        togetherPref =
+            togetherPrefFromString flags.togetherPref
+
         initialRoom : RoomId
         initialRoom =
             if allowedInitial then
@@ -213,22 +247,6 @@ init flags =
 
             else
                 MainHall
-
-        initialModal : ActiveModal
-        initialModal =
-            if allowedInitial then
-                NoModal
-
-            else
-                MembersLoginModal
-
-        initialPendingTarget : Maybe PendingMemberTarget
-        initialPendingTarget =
-            if allowedInitial then
-                Nothing
-
-            else
-                Just { room = requestedRoom, openStation = Nothing }
 
         activeKick : Float
         activeKick =
@@ -238,15 +256,92 @@ init flags =
             else
                 0
 
+        initialModal : ActiveModal
+        initialModal =
+            if not allowedInitial then
+                MembersLoginModal
+
+            else if togetherPref == TogetherUnset && activeKick == 0 then
+                TogetherWelcomeModal
+
+            else
+                NoModal
+
+        initialPendingTarget : Maybe PendingMemberTarget
+        initialPendingTarget =
+            if allowedInitial then
+                Nothing
+
+            else
+                Just { room = requestedRoom, openStation = Nothing }
+
+        shouldAutoJoin : Bool
+        shouldAutoJoin =
+            togetherPref == TogetherAuto && activeKick == 0
+
         initialPresence : PresenceStatus
         initialPresence =
             if activeKick > 0 then
                 Kicked activeKick
 
+            else if shouldAutoJoin then
+                Connecting
+
             else
                 Solo
+
+        showDailyTip : Bool
+        showDailyTip =
+            initialModal
+                == NoModal
+                && togetherPref
+                /= TogetherUnset
+                && not (String.isEmpty flags.todayDate)
+                && flags.lastTogetherHintDate
+                /= flags.todayDate
+
+        nextHintDate : String
+        nextHintDate =
+            if showDailyTip then
+                flags.todayDate
+
+            else
+                flags.lastTogetherHintDate
+
+        startupCmds : List (Cmd Msg)
+        startupCmds =
+            [ Ports.initEngine ()
+            , Ports.updateProfile (encodeProfileWithMember (isMemberSession session) profile)
+            ]
+                ++ (case carriedBuild of
+                        Just cb ->
+                            [ Ports.setCarriedBuild (encodeCarriedBuild cb) ]
+
+                        Nothing ->
+                            []
+                   )
+                ++ (if shouldAutoJoin then
+                        [ Ports.joinSharedClub () ]
+
+                    else
+                        []
+                   )
+                ++ (if showDailyTip then
+                        [ Ports.saveTogetherHintDate flags.todayDate
+                        , dismissTogetherTipAfterDelay
+                        ]
+
+                    else
+                        []
+                   )
     in
     ( { coarsePointer = flags.coarsePointer
+      , viewportWidth =
+            if flags.viewportWidth > 0 then
+                flags.viewportWidth
+
+            else
+                1280
       , baseUrl = flags.baseUrl
       , pbBaseUrl = flags.pbBaseUrl
       , currentRoom = initialRoom
@@ -257,6 +352,11 @@ init flags =
       , avatarTab = PresetsTab
       , profile = profile
       , draftProfile = profile
+      , carriedBuild = carriedBuild
+      , togetherPref = togetherPref
+      , todayDate = flags.todayDate
+      , lastTogetherHintDate = nextHintDate
+      , togetherTipVisible = showDailyTip
       , session = session
       , cloudSyncStatus = CloudIdle
       , catalog = catalog
@@ -271,10 +371,7 @@ init flags =
       , activeInvite = Nothing
       , toast = Nothing
       }
-    , Cmd.batch
-        [ Ports.initEngine ()
-        , Ports.updateProfile (encodeProfileWithMember (isMemberSession session) profile)
-        ]
+    , Cmd.batch startupCmds
     )
 
 
@@ -385,11 +482,23 @@ update msg model =
 
                     else
                         model.draftProfile
+
+                nextTip : Bool
+                nextTip =
+                    if nextModal == TogetherModal || nextModal == MobileMenuModal then
+                        False
+
+                    else
+                        model.togetherTipVisible
             in
-            ( { model | modal = nextModal, draftProfile = nextDraft }, Cmd.none )
+            ( { model | modal = nextModal, draftProfile = nextDraft, togetherTipVisible = nextTip }, Cmd.none )
 
         CloseModal ->
-            ( { model | modal = NoModal, pendingMemberTarget = Nothing }, Cmd.none )
+            if model.modal == TogetherWelcomeModal then
+                update (ChooseTogetherWelcome False) model
+
+            else
+                ( { model | modal = NoModal, pendingMemberTarget = Nothing }, Cmd.none )
 
         ZoomIn ->
             ( model, Ports.adjustZoom 0.25 )
@@ -772,10 +881,166 @@ update msg model =
                 ( { model | presence = Kicked model.kickedUntil }, Cmd.none )
 
             else
-                ( { model | presence = Connecting }, Ports.joinSharedClub () )
+                ( { model
+                    | presence = Connecting
+                    , togetherPref = TogetherAuto
+                    , togetherTipVisible = False
+                  }
+                , Cmd.batch
+                    [ Ports.saveTogetherPref (togetherPrefToString TogetherAuto)
+                    , Ports.joinSharedClub ()
+                    ]
+                )
 
         LeaveRoom ->
-            ( { model | presence = Solo, visitors = [], isMuted = False }, Ports.leaveTogetherRoom () )
+            ( { model
+                | presence = Solo
+                , visitors = []
+                , isMuted = False
+                , togetherPref = TogetherSolo
+              }
+            , Cmd.batch
+                [ Ports.saveTogetherPref (togetherPrefToString TogetherSolo)
+                , Ports.leaveTogetherRoom ()
+                ]
+            )
+
+        ChooseTogetherWelcome shouldJoin ->
+            let
+                nextPref : TogetherPref
+                nextPref =
+                    if shouldJoin then
+                        TogetherAuto
+
+                    else
+                        TogetherSolo
+
+                showTip : Bool
+                showTip =
+                    not (String.isEmpty model.todayDate)
+                        && model.lastTogetherHintDate
+                        /= model.todayDate
+
+                nextHintDate : String
+                nextHintDate =
+                    if showTip then
+                        model.todayDate
+
+                    else
+                        model.lastTogetherHintDate
+
+                joinNow : Bool
+                joinNow =
+                    shouldJoin && model.kickedUntil <= model.nowMs
+
+                nextPresence : PresenceStatus
+                nextPresence =
+                    if joinNow then
+                        Connecting
+
+                    else
+                        model.presence
+
+                cmds : List (Cmd Msg)
+                cmds =
+                    [ Ports.saveTogetherPref (togetherPrefToString nextPref) ]
+                        ++ (if joinNow then
+                                [ Ports.joinSharedClub () ]
+
+                            else
+                                []
+                           )
+                        ++ (if showTip then
+                                [ Ports.saveTogetherHintDate model.todayDate
+                                , dismissTogetherTipAfterDelay
+                                ]
+
+                            else
+                                []
+                           )
+            in
+            ( { model
+                | modal = NoModal
+                , pendingMemberTarget = Nothing
+                , togetherPref = nextPref
+                , presence = nextPresence
+                , togetherTipVisible = showTip
+                , lastTogetherHintDate = nextHintDate
+              }
+            , Cmd.batch cmds
+            )
+
+        DismissTogetherTip ->
+            ( { model | togetherTipVisible = False }, Cmd.none )
+
+        BuildCarriedFromIframe rawValue ->
+            case Decode.decodeValue decodeCarriedBuild rawValue of
+                Ok carried ->
+                    let
+                        closeWorkbench : ActiveDrawer
+                        closeWorkbench =
+                            case model.drawer of
+                                StationDrawer d ->
+                                    if d.station.isWorkbench then
+                                        NoDrawer
+
+                                    else
+                                        model.drawer
+
+                                NoDrawer ->
+                                    NoDrawer
+                    in
+                    ( { model
+                        | carriedBuild = Just carried
+                        , drawer = closeWorkbench
+                        , toast = Just "build-carried"
+                      }
+                    , Cmd.batch
+                        [ Ports.saveCarriedBuild (encodeCarriedBuild carried)
+                        , Ports.setCarriedBuild (encodeCarriedBuild carried)
+                        , clearToastAfterDelay
+                        ]
+                    )
+
+                Err _ ->
+                    ( model, Cmd.none )
+
+        DropCarriedBuild ->
+            ( { model
+                | carriedBuild = Nothing
+                , toast = Just "build-dropped"
+              }
+            , Cmd.batch
+                [ Ports.saveCarriedBuild Encode.null
+                , Ports.setCarriedBuild Encode.null
+                , clearToastAfterDelay
+                ]
+            )
+
+        TakeCarriedToGame ->
+            case model.carriedBuild of
+                Just carried ->
+                    case Catalog.findStation (gameStationIdFor carried.game) of
+                        Just station ->
+                            let
+                                ( afterOpen, openCmd ) =
+                                    update (OpenStation station) model
+                            in
+                            ( { afterOpen | currentRoom = station.room, nearbyStationId = "" }
+                            , Cmd.batch
+                                [ Ports.switchRoom (roomToString station.room)
+                                , openCmd
+                                ]
+                            )
+
+                        Nothing ->
+                            ( model, Cmd.none )
+
+                Nothing ->
+                    ( model, Cmd.none )
+
+        ViewportResized width ->
+            ( { model | viewportWidth = width }, Cmd.none )
 
         ModerateVisitor targetId action ->
             if isMemberSession model.session then
@@ -987,7 +1252,10 @@ update msg model =
 
         KeyDown key inInput ->
             if key == "Escape" then
-                if model.modal /= NoModal then
+                if model.modal == TogetherWelcomeModal then
+                    update (ChooseTogetherWelcome False) model
+
+                else if model.modal /= NoModal then
                     ( { model | modal = NoModal, pendingMemberTarget = Nothing }, Cmd.none )
 
                 else if model.drawer /= NoDrawer then
@@ -1022,6 +1290,11 @@ promptMembersLogin target model =
 clearToastAfterDelay : Cmd Msg
 clearToastAfterDelay =
     Process.sleep 2800 |> Task.perform (\_ -> ClearToast)
+
+
+dismissTogetherTipAfterDelay : Cmd Msg
+dismissTogetherTipAfterDelay =
+    Process.sleep 8000 |> Task.perform (\_ -> DismissTogetherTip)
 
 
 takeLast : Int -> List a -> List a
@@ -1086,9 +1359,14 @@ view model =
         , onAcceptInvite = AcceptInvite
         , onDismissInvite = DismissInvite
         , onTeleportToStation = TeleportToStation
+        , onChooseTogetherWelcome = ChooseTogetherWelcome
+        , onDismissTogetherTip = DismissTogetherTip
+        , onDropCarriedBuild = DropCarriedBuild
+        , onTakeCarriedToGame = TakeCarriedToGame
         , onNoOp = NoOp
         }
         { coarsePointer = model.coarsePointer
+        , viewportWidth = model.viewportWidth
         , baseUrl = model.baseUrl
         , currentRoom = model.currentRoom
         , nearbyStationId = model.nearbyStationId
@@ -1097,6 +1375,8 @@ view model =
         , avatarTab = model.avatarTab
         , profile = model.profile
         , draftProfile = model.draftProfile
+        , carriedBuild = model.carriedBuild
+        , togetherTipVisible = model.togetherTipVisible
         , isMember = isMemberSession model.session
         , memberName =
             case model.session of
@@ -1169,7 +1449,9 @@ subscriptions model =
         , Ports.oauthPopupResult OAuthPopupResult
         , Ports.onCloudProfileLoaded CloudProfileLoaded
         , Ports.onCloudSaveStatus CloudSaveStatusReceived
+        , Ports.onBuildCarried BuildCarriedFromIframe
         , Browser.Events.onKeyDown keyDownDecoder
+        , Browser.Events.onResize (\w _ -> ViewportResized w)
         , if model.kickedUntil > 0 then
             Time.every 15000 TickNow
 

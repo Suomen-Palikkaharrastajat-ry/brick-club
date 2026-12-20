@@ -8,10 +8,12 @@ import Club.Types
     exposing
         ( ActiveDrawer(..)
         , ActiveModal(..)
+        , BuildGame(..)
         , CloudSyncStatus(..)
         , MemberSession(..)
         , PresenceStatus(..)
         , RoomId(..)
+        , TogetherPref(..)
         , canAccessRoom
         , isMemberSession
         , roomFromString
@@ -20,24 +22,33 @@ import Club.Types
         )
 import Expect
 import Json.Encode as Encode
-import Main exposing (Model, Msg(..), init, update)
+import Main exposing (Flags, Model, Msg(..), init, update)
 import Test exposing (Test, describe, test)
+
+
+baseFlags : Flags
+baseFlags =
+    { coarsePointer = False
+    , viewportWidth = 1280
+    , initialRoomId = "main-hall"
+    , kickedUntil = 0
+    , nowMs = 10000
+    , baseUrl = "https://example.com/brick-club/"
+    , savedProfile = Encode.null
+    , savedCarriedBuild = Encode.null
+    , togetherPref = "solo"
+    , todayDate = "2026-12-20"
+    , lastTogetherHintDate = "2026-12-20"
+    , catalog = Encode.null
+    , authToken = Nothing
+    , authModel = Nothing
+    , pbBaseUrl = "https://data.palikkaharrastajat.fi"
+    }
 
 
 sampleModel : Model
 sampleModel =
-    init
-        { coarsePointer = False
-        , initialRoomId = "main-hall"
-        , kickedUntil = 0
-        , nowMs = 10000
-        , baseUrl = "https://example.com/brick-club/"
-        , savedProfile = Encode.null
-        , catalog = Encode.null
-        , authToken = Nothing
-        , authModel = Nothing
-        , pbBaseUrl = "https://data.palikkaharrastajat.fi"
-        }
+    init baseFlags
         |> Tuple.first
 
 
@@ -114,18 +125,7 @@ suite =
                 let
                     kickedModel : Model
                     kickedModel =
-                        init
-                            { coarsePointer = False
-                            , initialRoomId = "main-hall"
-                            , kickedUntil = 60000
-                            , nowMs = 10000
-                            , baseUrl = "https://example.com/brick-club/"
-                            , savedProfile = Encode.null
-                            , catalog = Encode.null
-                            , authToken = Nothing
-                            , authModel = Nothing
-                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
-                            }
+                        init { baseFlags | kickedUntil = 60000 }
                             |> Tuple.first
 
                     ( afterJoinAttempt, _ ) =
@@ -138,16 +138,9 @@ suite =
                     signedInModel : Model
                     signedInModel =
                         init
-                            { coarsePointer = False
-                            , initialRoomId = "main-hall"
-                            , kickedUntil = 0
-                            , nowMs = 10000
-                            , baseUrl = "https://example.com/brick-club/"
-                            , savedProfile = Encode.null
-                            , catalog = Encode.null
-                            , authToken = Just "tok_abc"
-                            , authModel = Just "{\"id\":\"u1\",\"name\":\"Maija\",\"email\":\"m@example.fi\"}"
-                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
+                            { baseFlags
+                                | authToken = Just "tok_abc"
+                                , authModel = Just "{\"id\":\"u1\",\"name\":\"Maija\",\"email\":\"m@example.fi\"}"
                             }
                             |> Tuple.first
 
@@ -214,16 +207,9 @@ suite =
                     memberSession : MemberSession
                     memberSession =
                         init
-                            { coarsePointer = False
-                            , initialRoomId = "main-hall"
-                            , kickedUntil = 0
-                            , nowMs = 10000
-                            , baseUrl = "https://example.com/brick-club/"
-                            , savedProfile = Encode.null
-                            , catalog = Encode.null
-                            , authToken = Just "tok_m"
-                            , authModel = Just "{\"id\":\"u3\",\"name\":\"Anna\",\"email\":\"anna@example.fi\"}"
-                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
+                            { baseFlags
+                                | authToken = Just "tok_m"
+                                , authModel = Just "{\"id\":\"u3\",\"name\":\"Anna\",\"email\":\"anna@example.fi\"}"
                             }
                             |> Tuple.first
                             |> .session
@@ -242,18 +228,7 @@ suite =
                 let
                     guestMembersModel : Model
                     guestMembersModel =
-                        init
-                            { coarsePointer = False
-                            , initialRoomId = "members"
-                            , kickedUntil = 0
-                            , nowMs = 10000
-                            , baseUrl = "https://example.com/brick-club/"
-                            , savedProfile = Encode.null
-                            , catalog = Encode.null
-                            , authToken = Nothing
-                            , authModel = Nothing
-                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
-                            }
+                        init { baseFlags | initialRoomId = "members" }
                             |> Tuple.first
                 in
                 Expect.equal
@@ -265,16 +240,10 @@ suite =
                     memberModel : Model
                     memberModel =
                         init
-                            { coarsePointer = False
-                            , initialRoomId = "members"
-                            , kickedUntil = 0
-                            , nowMs = 10000
-                            , baseUrl = "https://example.com/brick-club/"
-                            , savedProfile = Encode.null
-                            , catalog = Encode.null
-                            , authToken = Just "tok_member"
-                            , authModel = Just "{\"id\":\"u4\",\"name\":\"Liisa\",\"email\":\"liisa@example.fi\"}"
-                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
+                            { baseFlags
+                                | initialRoomId = "members"
+                                , authToken = Just "tok_member"
+                                , authModel = Just "{\"id\":\"u4\",\"name\":\"Liisa\",\"email\":\"liisa@example.fi\"}"
                             }
                             |> Tuple.first
                 in
@@ -386,16 +355,10 @@ suite =
                     memberInMembers : Model
                     memberInMembers =
                         init
-                            { coarsePointer = False
-                            , initialRoomId = "members"
-                            , kickedUntil = 0
-                            , nowMs = 10000
-                            , baseUrl = "https://example.com/brick-club/"
-                            , savedProfile = Encode.null
-                            , catalog = Encode.null
-                            , authToken = Just "tok_m2"
-                            , authModel = Just "{\"id\":\"u7\",\"name\":\"Sami\",\"email\":\"sami@example.fi\"}"
-                            , pbBaseUrl = "https://data.palikkaharrastajat.fi"
+                            { baseFlags
+                                | initialRoomId = "members"
+                                , authToken = Just "tok_m2"
+                                , authModel = Just "{\"id\":\"u7\",\"name\":\"Sami\",\"email\":\"sami@example.fi\"}"
                             }
                             |> Tuple.first
 
@@ -415,5 +378,109 @@ suite =
                     , room = afterLogout.currentRoom
                     , drawer = afterLogout.drawer
                     , toast = afterLogout.toast
+                    }
+        , test "first visit opens TogetherWelcomeModal and persists sticky choice + daily tip" <|
+            \_ ->
+                let
+                    firstVisit : Model
+                    firstVisit =
+                        init { baseFlags | togetherPref = "", lastTogetherHintDate = "" }
+                            |> Tuple.first
+
+                    ( afterSolo, _ ) =
+                        update (ChooseTogetherWelcome False) firstVisit
+
+                    ( afterDismissTip, _ ) =
+                        update DismissTogetherTip afterSolo
+
+                    ( afterJoin, _ ) =
+                        update (ChooseTogetherWelcome True) firstVisit
+                in
+                Expect.equal
+                    { initialModal = TogetherWelcomeModal
+                    , soloPref = TogetherSolo
+                    , soloTip = True
+                    , tipAfterDismiss = False
+                    , joinPref = TogetherAuto
+                    , joinPresence = Connecting
+                    }
+                    { initialModal = firstVisit.modal
+                    , soloPref = afterSolo.togetherPref
+                    , soloTip = afterSolo.togetherTipVisible
+                    , tipAfterDismiss = afterDismissTip.togetherTipVisible
+                    , joinPref = afterJoin.togetherPref
+                    , joinPresence = afterJoin.presence
+                    }
+        , test "returning visitor with auto pref auto-joins and shows tooltip once per day" <|
+            \_ ->
+                let
+                    newDayAuto : Model
+                    newDayAuto =
+                        init { baseFlags | togetherPref = "auto", lastTogetherHintDate = "2026-12-19" }
+                            |> Tuple.first
+
+                    sameDayAuto : Model
+                    sameDayAuto =
+                        init { baseFlags | togetherPref = "auto", lastTogetherHintDate = "2026-12-20" }
+                            |> Tuple.first
+
+                    ( afterLeave, _ ) =
+                        update LeaveRoom newDayAuto
+                in
+                Expect.equal
+                    { newDayPresence = Connecting
+                    , newDayTip = True
+                    , sameDayTip = False
+                    , prefAfterLeave = TogetherSolo
+                    }
+                    { newDayPresence = newDayAuto.presence
+                    , newDayTip = newDayAuto.togetherTipVisible
+                    , sameDayTip = sameDayAuto.togetherTipVisible
+                    , prefAfterLeave = afterLeave.togetherPref
+                    }
+        , test "BuildCarriedFromIframe closes workbench, TakeCarriedToGame opens matching game, DropCarriedBuild clears" <|
+            \_ ->
+                let
+                    ( withBench, _ ) =
+                        update (ActivateStationById "racer-bench") sampleModel
+
+                    carriedJson : Encode.Value
+                    carriedJson =
+                        Encode.object
+                            [ ( "game", Encode.string "racer" )
+                            , ( "hash", Encode.string "#b/CARXYZ" )
+                            , ( "title", Encode.string "Punainen auto" )
+                            ]
+
+                    ( afterCarry, _ ) =
+                        update (BuildCarriedFromIframe carriedJson) withBench
+
+                    ( afterTake, _ ) =
+                        update TakeCarriedToGame afterCarry
+
+                    ( afterDrop, _ ) =
+                        update DropCarriedBuild afterTake
+
+                    openedGameId : Maybe String
+                    openedGameId =
+                        case afterTake.drawer of
+                            StationDrawer d ->
+                                Just d.station.id
+
+                            NoDrawer ->
+                                Nothing
+                in
+                Expect.equal
+                    { drawerAfterCarry = NoDrawer
+                    , carriedGame = Just RacerGame
+                    , gameRoom = Arcade
+                    , openedGameId = Just "brick-racer"
+                    , carriedAfterDrop = Nothing
+                    }
+                    { drawerAfterCarry = afterCarry.drawer
+                    , carriedGame = Maybe.map .game afterCarry.carriedBuild
+                    , gameRoom = afterTake.currentRoom
+                    , openedGameId = openedGameId
+                    , carriedAfterDrop = afterDrop.carriedBuild
                     }
         ]

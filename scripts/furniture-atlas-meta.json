@@ -1,10 +1,10 @@
 {
   "image": "../assets/tilesets/club-furniture.png",
   "columns": 16,
-  "rows": 9,
-  "tilecount": 144,
+  "rows": 10,
+  "tilecount": 160,
   "imagewidth": 512,
-  "imageheight": 288,
+  "imageheight": 320,
   "tilewidth": 32,
   "tileheight": 32,
   "sprites": {
@@ -53,9 +53,18 @@
       "pixelW": 64,
       "pixelH": 64
     },
+    "CouchBlueUp": {
+      "source": "Furniture/Couch/CouchBlueUp.png",
+      "tileCol": 8,
+      "tileRow": 0,
+      "tilesW": 2,
+      "tilesH": 1,
+      "pixelW": 64,
+      "pixelH": 32
+    },
     "CouchRedDown": {
       "source": "Furniture/Couch/CouchRedDown.png",
-      "tileCol": 8,
+      "tileCol": 10,
       "tileRow": 0,
       "tilesW": 2,
       "tilesH": 2,
@@ -64,16 +73,25 @@
     },
     "CouchBrownDown": {
       "source": "Furniture/Couch/CouchBrownDown.png",
-      "tileCol": 10,
+      "tileCol": 12,
       "tileRow": 0,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
       "pixelH": 64
     },
+    "ArmchairRedDown": {
+      "source": "Furniture/Armchair/ArmchairRedDown.png",
+      "tileCol": 14,
+      "tileRow": 0,
+      "tilesW": 1,
+      "tilesH": 2,
+      "pixelW": 32,
+      "pixelH": 64
+    },
     "ArmchairRedRight": {
       "source": "Furniture/Armchair/ArmchairRedRight.png",
-      "tileCol": 12,
+      "tileCol": 15,
       "tileRow": 0,
       "tilesW": 1,
       "tilesH": 2,
@@ -82,17 +100,80 @@
     },
     "ArmchairRedLeft": {
       "source": "Furniture/Armchair/ArmchairRedLeft.png",
-      "tileCol": 13,
-      "tileRow": 0,
+      "tileCol": 0,
+      "tileRow": 3,
       "tilesW": 1,
       "tilesH": 2,
       "pixelW": 32,
       "pixelH": 64
     },
+    "ArmchairBlueDown": {
+      "source": "Furniture/Armchair/ArmchairBlueDown.png",
+      "tileCol": 1,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 2,
+      "pixelW": 32,
+      "pixelH": 64
+    },
+    "ArmchairBlueRight": {
+      "source": "Furniture/Armchair/ArmchairBlueRight.png",
+      "tileCol": 2,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 2,
+      "pixelW": 32,
+      "pixelH": 64
+    },
+    "ArmchairBlueLeft": {
+      "source": "Furniture/Armchair/ArmchairBlueLeft.png",
+      "tileCol": 3,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 2,
+      "pixelW": 32,
+      "pixelH": 64
+    },
+    "ChairBlueDown": {
+      "source": "Furniture/Chair/ChairBlueDown.png",
+      "tileCol": 4,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "ChairBlueUp": {
+      "source": "Furniture/Chair/ChairBlueUp.png",
+      "tileCol": 5,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "ChairGreyDown": {
+      "source": "Furniture/Chair/ChairGreyDown.png",
+      "tileCol": 6,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "ChairRedDown": {
+      "source": "Furniture/Chair/ChairRedDown.png",
+      "tileCol": 7,
+      "tileRow": 3,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
     "Shelf": {
       "source": "Furniture/Shelf/Shelf.png",
-      "tileCol": 14,
-      "tileRow": 0,
+      "tileCol": 8,
+      "tileRow": 3,
       "tilesW": 2,
       "tilesH": 3,
       "pixelW": 64,
@@ -100,7 +181,7 @@
     },
     "ShelfBig": {
       "source": "Furniture/Shelf/ShelfBig.png",
-      "tileCol": 0,
+      "tileCol": 10,
       "tileRow": 3,
       "tilesW": 2,
       "tilesH": 3,
@@ -109,7 +190,7 @@
     },
     "PoufOrange": {
       "source": "Furniture/PoufOrange.png",
-      "tileCol": 2,
+      "tileCol": 12,
       "tileRow": 3,
       "tilesW": 1,
       "tilesH": 2,
@@ -118,7 +199,7 @@
     },
     "PoufBrown": {
       "source": "Furniture/PoufBrown.png",
-      "tileCol": 3,
+      "tileCol": 13,
       "tileRow": 3,
       "tilesW": 1,
       "tilesH": 2,
@@ -127,7 +208,7 @@
     },
     "BigScreenBlackDown": {
       "source": "Office/Computer/BigScreenBlackDown.png",
-      "tileCol": 4,
+      "tileCol": 14,
       "tileRow": 3,
       "tilesW": 1,
       "tilesH": 1,
@@ -136,7 +217,7 @@
     },
     "BigScreenWhiteDown": {
       "source": "Office/Computer/BigScreenWhiteDown.png",
-      "tileCol": 5,
+      "tileCol": 15,
       "tileRow": 3,
       "tilesW": 1,
       "tilesH": 1,
@@ -145,8 +226,8 @@
     },
     "LaptopBlackDown": {
       "source": "Office/Computer/LaptopBlackDown.png",
-      "tileCol": 6,
-      "tileRow": 3,
+      "tileCol": 0,
+      "tileRow": 6,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -154,8 +235,8 @@
     },
     "ScreenWhiteDown": {
       "source": "Office/Computer/ScreenWhiteDown.png",
-      "tileCol": 7,
-      "tileRow": 3,
+      "tileCol": 1,
+      "tileRow": 6,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -163,8 +244,8 @@
     },
     "Plant": {
       "source": "Office/Plant/Plant.png",
-      "tileCol": 8,
-      "tileRow": 3,
+      "tileCol": 2,
+      "tileRow": 6,
       "tilesW": 3,
       "tilesH": 3,
       "pixelW": 96,
@@ -172,8 +253,8 @@
     },
     "PlantLarge": {
       "source": "Office/Plant/PlantLarge.png",
-      "tileCol": 11,
-      "tileRow": 3,
+      "tileCol": 5,
+      "tileRow": 6,
       "tilesW": 2,
       "tilesH": 1,
       "pixelW": 64,
@@ -181,8 +262,8 @@
     },
     "PlantSmall": {
       "source": "Office/Plant/PlantSmall.png",
-      "tileCol": 13,
-      "tileRow": 3,
+      "tileCol": 7,
+      "tileRow": 6,
       "tilesW": 1,
       "tilesH": 2,
       "pixelW": 32,
@@ -190,7 +271,7 @@
     },
     "PlantBlue": {
       "source": "Office/Plant/PlantBlue.png",
-      "tileCol": 0,
+      "tileCol": 8,
       "tileRow": 6,
       "tilesW": 3,
       "tilesH": 3,
@@ -199,7 +280,7 @@
     },
     "PlantRed": {
       "source": "Office/Plant/PlantRed.png",
-      "tileCol": 3,
+      "tileCol": 11,
       "tileRow": 6,
       "tilesW": 3,
       "tilesH": 3,
@@ -208,7 +289,7 @@
     },
     "CoffeeDispenser": {
       "source": "Office/Props/CoffeeDispenser.png",
-      "tileCol": 6,
+      "tileCol": 14,
       "tileRow": 6,
       "tilesW": 1,
       "tilesH": 1,
@@ -217,7 +298,7 @@
     },
     "Mugs": {
       "source": "Office/Props/Mugs.png",
-      "tileCol": 7,
+      "tileCol": 15,
       "tileRow": 6,
       "tilesW": 1,
       "tilesH": 1,
@@ -226,8 +307,8 @@
     },
     "Clock": {
       "source": "Office/Props/Clock.png",
-      "tileCol": 8,
-      "tileRow": 6,
+      "tileCol": 0,
+      "tileRow": 9,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,

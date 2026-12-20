@@ -2,7 +2,7 @@
 /**
  * Generates the 3 connected WorkAdventure-compatible Tiled JSON (.tmj) rooms:
  *   - public/maps/main-hall.tmj (28x20) — Pääsali (Ajankohtaiset)
- *   - public/maps/arcade.tmj    (26x18) — Pelisali (Pelit)
+ *   - public/maps/arcade.tmj    (30x18) — Pelisali (Pelit + Rakentelupöydät)
  *   - public/maps/members.tmj   (26x18) — Jäsentila (Jäsenille)
  *
  * Follows every official WorkAdventure map rule so the exact same `.tmj` files
@@ -449,12 +449,17 @@ function createMainHall() {
   stampFurniture(furniture, w, 'TableDarkBrown', 21, 12)
   stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 21, 13)
 
-  // Lounge seating on south edge of center rug (leaves rows 9..10 clear!)
+  // Cozy walkable lounge seating (zero collisions so visitors can walk onto & "sit" on every seat)
   stampFurniture(furniture, w, 'CouchBlueDown', 13, 11)
+  stampFurniture(furniture, w, 'CouchBlueUp', 13, 13)
   stampFurniture(furniture, w, 'ArmchairRedRight', 9, 11)
   stampFurniture(furniture, w, 'ArmchairRedLeft', 18, 11)
+  stampFurniture(furniture, w, 'ArmchairBlueRight', 9, 13)
+  stampFurniture(furniture, w, 'ArmchairBlueLeft', 18, 13)
   stampFurniture(furniture, w, 'PoufOrange', 11, 12)
   stampFurniture(furniture, w, 'PoufBrown', 16, 12)
+  stampFurniture(furniture, w, 'ChairBlueDown', 7, 11)
+  stampFurniture(furniture, w, 'ChairRedDown', 20, 11)
 
   // Shelves, coffee bar, plants & clock
   stampFurniture(furniture, w, 'ShelfBig', 1, 1)
@@ -474,9 +479,6 @@ function createMainHall() {
     [21, 4, 2, 2],
     [4, 13, 2, 2],
     [21, 13, 2, 2],
-    [13, 12, 2, 1],
-    [9, 11, 1, 2],
-    [18, 11, 1, 2],
     [1, 2, 2, 2],
     [24, 2, 2, 2],
     [8, 2, 1, 1],
@@ -585,9 +587,9 @@ function createMainHall() {
   })
 }
 
-// ── 2. PELISALI / PELIT (26 x 18) ────────────────────────────────────────────
+// ── 2. PELISALI / PELIT & RAKENTELUPÖYDÄT (30 x 18) ──────────────────────────
 function createArcade() {
-  const w = 26
+  const w = 30
   const h = 18
   const floor = grid(w, h)
   const accents = grid(w, h)
@@ -606,32 +608,35 @@ function createArcade() {
   fillRect(accents, w, 1, 8, 1, 2, GID.threshV)
   fillRect(accents, w, 2, 8, 1, 2, GID.arrowLeft)
 
-  // Racing lane accent (Mäkiautojen pienajot)
-  fillRect(accents, w, 5, 4, 10, 2, GID.roadH)
-  fillRect(accents, w, 12, 4, 1, 2, GID.checkered)
-  fillRect(accents, w, 6, 5, 2, 1, GID.padRed)
+  // Racing lane accent (Auton rakentelupöytä + Mäkiautojen pienajot)
+  fillRect(accents, w, 3, 4, 10, 2, GID.roadH)
+  fillRect(accents, w, 11, 4, 1, 2, GID.checkered)
+  fillRect(accents, w, 4, 5, 1, 1, GID.padYellow)
+  fillRect(accents, w, 9, 5, 2, 1, GID.padRed)
 
   // Building table stud mat (Rakentelupöytä)
-  fillRect(accents, w, 15, 5, 6, 2, (x, y) => ((x + y) % 2 === 0 ? GID.studGreen : GID.studYellow))
-  fillRect(accents, w, 17, 5, 2, 1, GID.padGreen)
+  fillRect(accents, w, 18, 5, 7, 2, (x, y) => ((x + y) % 2 === 0 ? GID.studGreen : GID.studYellow))
+  fillRect(accents, w, 21, 5, 2, 1, GID.padGreen)
 
-  // Microscale city mat (Palikkakaupunki)
-  fillRect(accents, w, 5, 13, 6, 3, (x, y) => {
+  // Microscale city mat (Tontin rakentelupöytä + Palikkakaupunki)
+  fillRect(accents, w, 3, 13, 9, 3, (x, y) => {
     if (x === 7 && y === 14) return GID.roadCross
     if (y === 14) return GID.roadH
     if (x === 7) return GID.roadV
     return (x + y) % 2 === 0 ? GID.studGreen : GID.studLightGrey
   })
-  fillRect(accents, w, 6, 11, 2, 1, GID.padYellow)
+  fillRect(accents, w, 4, 11, 1, 1, GID.padYellow)
+  fillRect(accents, w, 9, 11, 2, 1, GID.padYellow)
 
-  // Harbor pier & water corner (Maata näkyvissä!)
-  fillRect(accents, w, 16, 11, 5, 4, GID.pier)
-  fillRect(accents, w, 21, 11, 3, 5, (x, y) => ((x + y) % 2 === 0 ? GID.waterA : GID.waterB))
-  fillRect(accents, w, 17, 11, 2, 1, GID.padBlue)
+  // Harbor pier & water corner (Laivan rakentelupöytä + Maata näkyvissä!)
+  fillRect(accents, w, 16, 11, 9, 4, GID.pier)
+  fillRect(accents, w, 25, 11, 3, 5, (x, y) => ((x + y) % 2 === 0 ? GID.waterA : GID.waterB))
+  fillRect(accents, w, 17, 11, 1, 1, GID.padBlue)
+  fillRect(accents, w, 21, 11, 2, 1, GID.padBlue)
 
   fillRect(walls, w, 0, 0, w, 1, GID.wallDarkHeader)
   fillRect(walls, w, 0, 1, w, 1, (x) =>
-    x === 6 || x === 13 || x === 20 ? GID.wallArcadePanel : GID.wallArcade,
+    x === 6 || x === 14 || x === 22 ? GID.wallArcadePanel : GID.wallArcade,
   )
   fillRect(walls, w, 0, 2, 1, h - 2, GID.wallArcadeCorner)
   fillRect(walls, w, w - 1, 2, 1, h - 2, GID.wallArcadeCorner)
@@ -650,35 +655,54 @@ function createArcade() {
   set(collisions, w, 0, 9, 0)
 
   // Decorative water collides (strictly east of Maata näkyvissä! zone)
-  fillRect(collisions, w, 21, 11, 3, 5, COLLIDE_GID)
+  fillRect(collisions, w, 25, 11, 3, 5, COLLIDE_GID)
 
-  // 4 Station desks
-  stampFurniture(furniture, w, 'TableDarkBrown', 6, 2)
-  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 6, 3)
+  // 7 Station desks (3 workbenches + 4 arcade/play stations)
+  // Racer bench + game
+  stampFurniture(furniture, w, 'TableSmallWhite', 4, 3)
+  stampFurniture(furnitureTop, w, 'LaptopBlackDown', 4, 3)
+  stampFurniture(furniture, w, 'TableDarkBrown', 9, 2)
+  stampFurniture(furnitureTop, w, 'BigScreenBlackDown', 9, 3)
 
-  stampFurniture(furniture, w, 'TableBrown', 17, 2)
-  stampFurniture(furnitureTop, w, 'LaptopBlackDown', 17, 3)
+  // General Rakentelupöytä
+  stampFurniture(furniture, w, 'TableBrown', 21, 2)
+  stampFurniture(furnitureTop, w, 'LaptopBlackDown', 21, 3)
 
-  stampFurniture(furniture, w, 'TableSmallGrey', 6, 9)
-  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 6, 10)
+  // City bench + game
+  stampFurniture(furniture, w, 'TableSmallGrey', 4, 9)
+  stampFurniture(furnitureTop, w, 'ScreenWhiteDown', 4, 9)
+  stampFurniture(furniture, w, 'TableBrown', 9, 8)
+  stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 9, 9)
 
-  stampFurniture(furniture, w, 'TableBrown', 17, 8)
-  stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 17, 9)
+  // Sails bench + game
+  stampFurniture(furniture, w, 'TableSmallWhite', 17, 9)
+  stampFurniture(furnitureTop, w, 'LaptopBlackDown', 17, 9)
+  stampFurniture(furniture, w, 'TableBrown', 21, 8)
+  stampFurniture(furnitureTop, w, 'BigScreenWhiteDown', 21, 9)
 
-  // Lounge seating & plants
-  stampFurniture(furniture, w, 'CouchRedDown', 11, 9)
-  stampFurniture(furniture, w, 'PoufOrange', 10, 12)
-  stampFurniture(furniture, w, 'PoufBrown', 13, 12)
+  // Cozy walkable lounge seating (ZERO collisions on every couch/armchair/chair/pouf)
+  stampFurniture(furniture, w, 'CouchRedDown', 14, 4)
+  stampFurniture(furniture, w, 'CouchBlueUp', 14, 6)
+  stampFurniture(furniture, w, 'ArmchairRedRight', 13, 8)
+  stampFurniture(furniture, w, 'ArmchairBlueLeft', 15, 8)
+  stampFurniture(furniture, w, 'PoufOrange', 13, 12)
+  stampFurniture(furniture, w, 'PoufBrown', 14, 12)
+  stampFurniture(furniture, w, 'ChairBlueDown', 20, 14)
+  stampFurniture(furniture, w, 'ChairRedDown', 22, 14)
+  stampFurniture(furniture, w, 'ChairGreyDown', 12, 14)
+
   stampFurniture(furniture, w, 'PlantSmall', 2, 3)
-  stampFurniture(furniture, w, 'PlantSmall', 23, 3)
+  stampFurniture(furniture, w, 'PlantSmall', 27, 3)
   stampFurniture(furniture, w, 'PlantSmall', 2, 14)
 
   const solidRects = [
-    [6, 3, 2, 2],
-    [17, 3, 2, 2],
-    [6, 10, 1, 1],
-    [17, 9, 2, 2],
-    [11, 10, 2, 1],
+    [4, 4, 1, 1],
+    [9, 3, 2, 2],
+    [21, 3, 2, 2],
+    [4, 10, 1, 1],
+    [9, 9, 2, 2],
+    [17, 10, 1, 1],
+    [21, 9, 2, 2],
   ]
   for (const [rx, ry, rw, rh] of solidRects) {
     fillRect(collisions, w, rx, ry, rw, rh, COLLIDE_GID)
@@ -687,14 +711,14 @@ function createArcade() {
   return buildMap({
     name: 'Pelisali',
     description:
-      'Pelisali: Maata näkyvissä!, Mäkiautojen pienajot, Palikkakaupunki ja Rakentelupöytä.',
+      'Pelisali: Maata näkyvissä!, Mäkiautojen pienajot, Palikkakaupunki, Rakentelupöytä ja pelikohtaiset rakentelupöydät.',
     w,
     h,
     startTiles: [
-      [3, 8],
-      [3, 9],
+      [2, 8],
+      [2, 9],
     ],
-    namedSpawns: [{ name: 'from-hall', tiles: [[2, 8], [2, 9]], dir: 'right' }],
+    namedSpawns: [{ name: 'from-hall', tiles: [[1, 8], [1, 9]], dir: 'right' }],
     exitLayers: [
       {
         name: 'exit-to-main-hall',
@@ -717,10 +741,20 @@ function createArcade() {
     above,
     zones: [
       {
+        stationId: 'racer-bench',
+        url: 'https://pienajot.palikkaharrastajat.fi/?embed=club#build',
+        title: 'Auton rakentelupöytä',
+        tx: 3,
+        ty: 5,
+        tw: 3,
+        th: 2,
+        accentColor: '#EA580C',
+      },
+      {
         stationId: 'brick-racer',
         url: 'https://pienajot.palikkaharrastajat.fi',
         title: 'Mäkiautojen pienajot',
-        tx: 5,
+        tx: 8,
         ty: 5,
         tw: 4,
         th: 2,
@@ -730,27 +764,47 @@ function createArcade() {
         stationId: 'brick-play',
         url: 'https://rakenna.palikkaharrastajat.fi',
         title: 'Rakentelupöytä',
-        tx: 16,
+        tx: 20,
         ty: 5,
         tw: 4,
         th: 2,
         accentColor: '#237841',
       },
       {
+        stationId: 'city-bench',
+        url: 'https://kaupunki.palikkaharrastajat.fi/?embed=club#build',
+        title: 'Tontin rakentelupöytä',
+        tx: 3,
+        ty: 11,
+        tw: 3,
+        th: 2,
+        accentColor: '#D97706',
+      },
+      {
         stationId: 'brick-city',
         url: 'https://kaupunki.palikkaharrastajat.fi',
         title: 'Palikkakaupunki',
-        tx: 5,
+        tx: 8,
         ty: 11,
         tw: 4,
         th: 2,
         accentColor: '#FAC80A',
       },
       {
+        stationId: 'sails-bench',
+        url: 'https://ohoi.palikkaharrastajat.fi/?embed=club#build',
+        title: 'Laivan rakentelupöytä',
+        tx: 16,
+        ty: 11,
+        tw: 3,
+        th: 2,
+        accentColor: '#0EA5E9',
+      },
+      {
         stationId: 'brick-sails',
         url: 'https://ohoi.palikkaharrastajat.fi',
         title: 'Maata näkyvissä!',
-        tx: 16,
+        tx: 20,
         ty: 11,
         tw: 4,
         th: 2,
@@ -838,9 +892,16 @@ function createMembers() {
   stampFurniture(furnitureTop, w, 'Mugs', 10, 2)
   stampFurniture(furnitureTop, w, 'Clock', 14, 1)
 
+  // Cozy walkable lounge seating (ZERO collisions so visitors can walk onto & "sit" on every seat)
   stampFurniture(furniture, w, 'CouchBrownDown', 11, 5)
-  stampFurniture(furniture, w, 'PoufOrange', 9, 6)
-  stampFurniture(furniture, w, 'PoufBrown', 14, 6)
+  stampFurniture(furniture, w, 'CouchBlueUp', 11, 7)
+  stampFurniture(furniture, w, 'ArmchairRedRight', 9, 5)
+  stampFurniture(furniture, w, 'ArmchairBlueLeft', 14, 5)
+  stampFurniture(furniture, w, 'PoufOrange', 9, 7)
+  stampFurniture(furniture, w, 'PoufBrown', 14, 7)
+  stampFurniture(furniture, w, 'ChairBlueDown', 8, 12)
+  stampFurniture(furniture, w, 'ChairGreyDown', 15, 12)
+  stampFurniture(furniture, w, 'ChairRedDown', 21, 12)
   stampFurniture(furniture, w, 'PlantSmall', 1, 14)
   stampFurniture(furniture, w, 'PlantSmall', 23, 14)
   stampFurniture(furniture, w, 'PlantSmall', 23, 4)
@@ -856,7 +917,6 @@ function createMembers() {
     [21, 2, 2, 2],
     [9, 2, 1, 1],
     [10, 3, 1, 1],
-    [11, 6, 2, 1],
   ]
   for (const [rx, ry, rw, rh] of solidRects) {
     fillRect(collisions, w, rx, ry, rw, rh, COLLIDE_GID)
