@@ -316,10 +316,10 @@ stationTitle stationId =
             "Julkaisut"
 
         "palikkakuvat" ->
-            "Mikrofilmit"
+            "Kuvalinkit"
 
         "palikkatv" ->
-            "Videot"
+            "Videolinkit"
 
         "ohjesivusto" ->
             "Jäsenpalvelut"
