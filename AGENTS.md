@@ -44,7 +44,8 @@ maps/clubrooms.md  ──▶  scripts/ascii-map-parser.mjs  ──▶  scripts/g
      - `t` (1×1) → compact workbench table (`TableSmallWhite` / `TableSmallGrey` + laptop/screen, solid 1×1).
      - `BB` / `bb` (2×2 block) → `ShelfBig` / `Shelf` (solid 2×2).
      - `UU` (2×1) / `nn` (2×1) / `[` / `]` / `c` / `o` → **walkable lounge seating** (ZERO collisions so players walk onto seats in WorkAdventure & `brick-club`).
-     - `1`–`7` → glowing station portal pad(s); the generator automatically derives the WorkAdventure `floorLayer` interaction box (`tx, ty, tw, th`) padded 1 tile horizontally and 1 tile south around the digit cells!
+     - `1`–`7` → glowing station portal pad(s). For standard desk stations, the generator creates a `4×2` zone in front of the desk; for building tables (`surroundTable` in `ROOM_SPECS`), the digit pair is the solid `2×1` table itself and the generator stamps the custom building-table sprite + a `4×3` all-around joining zone (`.... / .xx. / ....`) with walkable pads on all 4 sides!
+     - `P` (row 1) → room-themed wall posters/frames (`spec.wallArt`); `A` → `ArcadeCabinet`; `N` → `NewspaperStand`; `L` → `FloorLamp`.
      - `+` → doorway exit strip (`exit-to-*`); `<` / `>` → corridor arrows & named entry spawns (`from-*`); `@` → default `start` spawn.
      - Surface accents (`:` carpet/rug/stud mat, `=` pier, `-`/`|`/`X`/`%` roads, `,` accent floor) are automatically inherited underneath seating, props, and pads surrounded on 2+ sides by that surface.
 2. **Regenerate `.tmj` maps & validate:**
@@ -90,13 +91,15 @@ All maps embed exactly two 32×32 tilesets (no external `.tsx` files, required b
      ```
 
 ### B. Furniture Sprite Atlas (`club-furniture.png`, `firstgid: 97`, GIDs 97+)
-- **Source PNGs:** `public/assets/collections/` (synced from sibling `../workadventu.re` via `node scripts/sync-assets.mjs`).
+- **Source PNGs:**
+  - WorkAdventure collections under `public/assets/collections/{Furniture,Office}/` (synced from sibling `../workadventu.re` via `node scripts/sync-assets.mjs`).
+  - Custom Brick Club pixel-art sprites under `public/assets/collections/ClubArt/` (extracted from `art/tiles-candidates/` concept sheets via `nix shell nixpkgs#imagemagick --command node scripts/prepare-club-art.mjs`).
 - **Packer:** [`scripts/generate-furniture-tileset.mjs`](./scripts/generate-furniture-tileset.mjs) (pure Node.js + `zlib`).
 - **Outputs:**
   - `public/assets/tilesets/club-furniture.png` (16 columns × dynamic rows, 32×32 aligned)
   - `scripts/furniture-atlas-meta.json` (sprite keys → `tileCol`, `tileRow`, `tilesW`, `tilesH`)
 - **To add a new furniture sprite:**
-  1. Ensure the source PNG exists under `public/assets/collections/` (add it to `scripts/sync-assets.mjs` if pulling from `../workadventu.re`).
+  1. Place the 32px-multiple transparent PNG under `public/assets/collections/` (or extract from a concept sheet in `art/` via `scripts/prepare-club-art.mjs`).
   2. Register `['SpriteKey', 'Collection/Path.png']` in `SPRITE_KEYS` in `scripts/generate-furniture-tileset.mjs`.
   3. Reference `'SpriteKey'` in `scripts/generate-club-maps.mjs` (remember: **zero collisions** on any `Couch*`, `Armchair*`, `Chair*`, or `Pouf*` sprite!).
   4. Rebuild atlas + maps and test:

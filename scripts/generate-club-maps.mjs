@@ -391,6 +391,13 @@ const ROOM_SPECS = {
       return (x + y) % 2 === 0 ? GID.studBlue : GID.studLightGrey
     },
     couchDownSprite: 'CouchBlueDown',
+    wallArt: [
+      'FramedCastle',
+      'BulletinBoard',
+      'PosterClubhouse',
+      'FramedLighthouse',
+      'WallCalendar',
+    ],
     deskProps: {
       1: 'BigScreenWhiteDown',
       2: 'ScreenWhiteDown',
@@ -479,19 +486,18 @@ const ROOM_SPECS = {
           ? GID.studGreen
           : GID.studLightGrey,
     couchDownSprite: 'CouchRedDown',
+    wallArt: [
+      'PosterCarWorkshop',
+      'PosterRacer',
+      'PosterCity',
+      'PosterSails',
+      'PosterBoatWaves',
+      'PosterSandbox',
+    ],
     deskProps: {
-      1: 'LaptopBlackDown',
       2: 'BigScreenBlackDown',
-      3: 'LaptopBlackDown',
-      4: 'ScreenWhiteDown',
       5: 'BigScreenWhiteDown',
-      6: 'LaptopBlackDown',
       7: 'BigScreenWhiteDown',
-    },
-    workbenchTable: {
-      1: 'TableSmallWhite',
-      4: 'TableSmallGrey',
-      6: 'TableSmallWhite',
     },
     exits: {
       west: {
@@ -512,6 +518,7 @@ const ROOM_SPECS = {
         title: 'Auton rakentelupöytä',
         padGid: GID.padYellow,
         accentColor: '#EA580C',
+        surroundTable: 'BuildingTableDrawers',
       },
       2: {
         stationId: 'brick-racer',
@@ -526,6 +533,7 @@ const ROOM_SPECS = {
         title: 'Rakentelupöytä',
         padGid: GID.padGreen,
         accentColor: '#237841',
+        surroundTable: 'BuildingTableTrays',
       },
       4: {
         stationId: 'city-bench',
@@ -533,6 +541,7 @@ const ROOM_SPECS = {
         title: 'Tontin rakentelupöytä',
         padGid: GID.padYellow,
         accentColor: '#D97706',
+        surroundTable: 'BuildingTableBins',
       },
       5: {
         stationId: 'brick-city',
@@ -547,6 +556,7 @@ const ROOM_SPECS = {
         title: 'Laivan rakentelupöytä',
         padGid: GID.padBlue,
         accentColor: '#0EA5E9',
+        surroundTable: 'BuildingTableCompact',
       },
       7: {
         stationId: 'brick-sails',
@@ -574,6 +584,7 @@ const ROOM_SPECS = {
         ? GID.carpetGold
         : GID.carpetRed,
     couchDownSprite: 'CouchBrownDown',
+    wallArt: ['BulletinBoard', 'FramedCity', 'FramedBoat', 'PosterClubhouse'],
     deskProps: {
       1: 'BigScreenWhiteDown',
       2: 'ScreenWhiteDown',
@@ -634,7 +645,7 @@ const ROOM_SPECS = {
   },
 }
 
-const SURFACE_INHERIT_GLYPHS = new Set(['U', 'n', '[', ']', 'c', 'o', '*', 't', 'D', 'd'])
+const SURFACE_INHERIT_GLYPHS = new Set(['U', 'n', '[', ']', 'c', 'o', '*', 't', 'D', 'd', 'L', 'N', 'A'])
 const SURFACE_MARKERS = [':', '=', '-', '|', ',']
 
 function inferInheritedSurface(asciiGrid, x, y) {
@@ -752,7 +763,7 @@ function compileAsciiRoom(asciiGrid, spec) {
       }
 
       // Perimeter walls & wall decorations
-      if (ch === '#' || ch === 'W' || ch === 'Y' || ch === 'R' || ch === 'O') {
+      if (ch === '#' || ch === 'W' || ch === 'Y' || ch === 'R' || ch === 'O' || ch === 'P') {
         set(collisions, w, x, y, COLLIDE_GID)
         if (y === 0 || y === h - 1) {
           set(walls, w, x, y, spec.wallCap)
@@ -769,6 +780,17 @@ function compileAsciiRoom(asciiGrid, spec) {
         }
       }
     }
+  }
+
+  // Wall posters & framed pictures (`P` on north wall, in left-to-right order)
+  const wallArtList = spec.wallArt || []
+  let wallArtIdx = 0
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'P')) {
+    const sprite = wallArtList[wallArtIdx % Math.max(1, wallArtList.length)]
+    if (sprite) {
+      stampFurniture(furnitureTop, w, sprite, x, y)
+    }
+    wallArtIdx++
   }
 
   // Pass 2: Doorway thresholds (`+`), exits, and named spawns
@@ -845,6 +867,20 @@ function compileAsciiRoom(asciiGrid, spec) {
     set(collisions, w, x, y, COLLIDE_GID)
   }
 
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'A')) {
+    stampFurniture(furniture, w, 'ArcadeCabinet', x, y - 1)
+    set(collisions, w, x, y, COLLIDE_GID)
+  }
+
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'N')) {
+    stampFurniture(furniture, w, 'NewspaperStand', x, y - 1)
+    set(collisions, w, x, y, COLLIDE_GID)
+  }
+
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'L')) {
+    stampFurniture(furniture, w, 'FloorLamp', x, y - 1)
+  }
+
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'm')) {
     const leftIsCoffee = x > 0 && rows[y][x - 1] === 'K'
     if (leftIsCoffee) {
@@ -900,13 +936,31 @@ function compileAsciiRoom(asciiGrid, spec) {
     poufIdx++
   }
 
-  // Pass 5: Station glowing portal pads & WorkAdventure `floorLayer` interaction zones
+  // Pass 5: Station glowing portal pads, surround building tables & WorkAdventure `floorLayer` zones
   const zones = []
   for (const [digitStr, st] of Object.entries(spec.stations)) {
-    const derived = deriveStationZone(asciiGrid, digitStr)
-    for (const [px, py] of derived.padCells) {
-      set(accents, w, px, py, st.padGid)
+    const isSurround = Boolean(st.surroundTable)
+    const derived = deriveStationZone(asciiGrid, digitStr, { surround: isSurround })
+
+    if (isSurround) {
+      // Building table sits in the center (`xx`) with walkable joining spots all around (`.... / .xx. / ....`)
+      stampFurniture(furniture, w, st.surroundTable, derived.tableMinX, derived.tableMinY - 1)
+      for (const [px, py] of derived.padCells) {
+        set(collisions, w, px, py, COLLIDE_GID)
+      }
+      // Subtle joining-spot glow pads on the 4 walkable sides around the table
+      for (let x = derived.tableMinX; x <= derived.tableMaxX; x++) {
+        set(accents, w, x, derived.tableMinY - 1, st.padGid)
+        set(accents, w, x, derived.tableMaxY + 1, st.padGid)
+      }
+      set(accents, w, derived.tableMinX - 1, derived.tableMinY, st.padGid)
+      set(accents, w, derived.tableMaxX + 1, derived.tableMinY, st.padGid)
+    } else {
+      for (const [px, py] of derived.padCells) {
+        set(accents, w, px, py, st.padGid)
+      }
     }
+
     zones.push({
       stationId: st.stationId,
       url: st.url,

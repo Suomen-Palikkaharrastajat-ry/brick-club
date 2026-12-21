@@ -130,10 +130,13 @@ export function findGlyphBlocks(grid, glyph) {
 
 /**
  * Derive a station's WorkAdventure `floorLayer` interaction box from the
- * bounding box of its digit glyph (`1`..`7`) on the ASCII map: padded 1 tile
- * horizontally on each side and 1 tile south, clamped inside outer walls.
+ * bounding box of its digit glyph (`1`..`7`) on the ASCII map:
+ * - Standard desk-front stations (`surround: false`): padded 1 tile left/right
+ *   and 1 tile south (e.g. `4x2` in front of a desk).
+ * - Surround building-table stations (`surround: true`): padded 1 tile on ALL
+ *   4 sides around the solid table footprint (`.... / .xx. / ....` -> `4x3`).
  */
-export function deriveStationZone(grid, digit) {
+export function deriveStationZone(grid, digit, { surround = false } = {}) {
   const cells = findGlyphCells(grid, (ch) => ch === String(digit))
   if (cells.length === 0) {
     throw new Error(`Missing station digit "${digit}" in room "${grid.roomId}"`)
@@ -150,13 +153,17 @@ export function deriveStationZone(grid, digit) {
   }
   const tx = Math.max(1, minX - 1)
   const right = Math.min(grid.width - 2, maxX + 1)
-  const ty = Math.max(2, minY)
+  const ty = Math.max(2, surround ? minY - 1 : minY)
   const bottom = Math.min(grid.height - 2, maxY + 1)
   return {
     tx,
     ty,
     tw: right - tx + 1,
     th: bottom - ty + 1,
+    tableMinX: minX,
+    tableMaxX: maxX,
+    tableMinY: minY,
+    tableMaxY: maxY,
     padCells: cells,
   }
 }

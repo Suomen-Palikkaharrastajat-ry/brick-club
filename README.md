@@ -66,9 +66,10 @@ node scripts/generate-club-maps.mjs
 
 Kalusteet ja toimistokalusteet pakataan `public/assets/collections/`-hakemiston PNG-kuvista yhdeksi 32×32-tasatuksi tiilijoukoksi (`public/assets/tilesets/club-furniture.png`, GID 97+ sekä metatiedot `scripts/furniture-atlas-meta.json`):
 
-1. Synkronoi WorkAdventure-varat (Woka-kerrokset, valmishahmot, lemmikit ja kalustekokoelmat) paikallisesta `../workadventu.re`-kloonista:
+1. Synkronoi WorkAdventure-varat (Woka-kerrokset, valmishahmot, lemmikit ja kalustekokoelmat) paikallisesta `../workadventu.re`-kloonista tai leikkaa uudet pikseligrafiikkaehdokkaat hakemistosta `art/tiles-candidates/` kansioon `public/assets/collections/ClubArt/`:
    ```bash
    node scripts/sync-assets.mjs
+   nix shell nixpkgs#imagemagick --command node scripts/prepare-club-art.mjs
    ```
 2. Lisää haluttu PNG `SPRITE_KEYS`-listaan tiedostossa `scripts/generate-furniture-tileset.mjs` ja rakenna atlas sekä kartat uudelleen:
    ```bash

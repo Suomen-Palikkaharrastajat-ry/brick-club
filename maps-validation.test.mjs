@@ -189,13 +189,43 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
       const endCol = Math.floor((obj.x + obj.width - 1) / 32)
       const startRow = Math.floor(obj.y / 32)
       const endRow = Math.floor((obj.y + obj.height - 1) / 32)
-      for (let r = startRow; r <= endRow; r++) {
-        for (let c = startCol; c <= endCol; c++) {
-          assert.equal(
-            colLayer.data[r * map.width + c],
-            0,
-            `${file} station ${obj.name} overlaps solid collision at (${c},${r})`,
-          )
+
+      const isSurroundBuildingTable = [
+        'racer-bench',
+        'brick-play',
+        'city-bench',
+        'sails-bench',
+      ].includes(op.stationId)
+
+      if (isSurroundBuildingTable) {
+        // Building tables sit in the center (`.xx.`) with walkable joining spots all around (`.... / .xx. / ....`)
+        assert.ok(endCol - startCol >= 3, `${file} building table ${obj.name} zone must be at least 4 tiles wide`)
+        assert.ok(endRow - startRow >= 2, `${file} building table ${obj.name} zone must be at least 3 tiles tall`)
+        let centerBlocked = 0
+        for (let r = startRow; r <= endRow; r++) {
+          for (let c = startCol; c <= endCol; c++) {
+            const onPerimeter = r === startRow || r === endRow || c === startCol || c === endCol
+            if (onPerimeter) {
+              assert.equal(
+                colLayer.data[r * map.width + c],
+                0,
+                `${file} building table ${obj.name} perimeter joining spot (${c},${r}) must be walkable`,
+              )
+            } else if (colLayer.data[r * map.width + c] !== 0) {
+              centerBlocked++
+            }
+          }
+        }
+        assert.ok(centerBlocked >= 2, `${file} building table ${obj.name} must contain a solid table in center`)
+      } else {
+        for (let r = startRow; r <= endRow; r++) {
+          for (let c = startCol; c <= endCol; c++) {
+            assert.equal(
+              colLayer.data[r * map.width + c],
+              0,
+              `${file} station ${obj.name} overlaps solid collision at (${c},${r})`,
+            )
+          }
         }
       }
     }
