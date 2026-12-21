@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Extracts selected orthogonal top-down pixel-art sprites from
- * `art/tiles-candidates-v2/` and `art/tiles-candidates-v3/` into tightly
+ * `art/tiles-candidates-v2/`, `v3/`, `v4/`, and `v5/` into tightly
  * trimmed, 32px-aligned PNGs under:
  *   - `public/assets/collections/ClubArt/`   (furniture, kiosks, wall art)
- *   - `public/assets/collections/ClubTiles/` (seamless 32x32 room environment tiles)
+ *   - `public/assets/collections/ClubTiles/` (seamless 32x32 room environment tiles & overlays)
  *
  * Requires ImageMagick (`magick`) on PATH:
  *   nix shell nixpkgs#imagemagick --command node scripts/prepare-club-art.mjs
@@ -17,6 +17,7 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 const ART_V2 = path.join(ROOT, 'art/tiles-candidates-v2')
 const ART_V3 = path.join(ROOT, 'art/tiles-candidates-v3')
 const ART_V4 = path.join(ROOT, 'art/tiles-candidates-v4')
+const ART_V5 = path.join(ROOT, 'art/tiles-candidates-v5')
 const OUT_ART = path.join(ROOT, 'public/assets/collections/ClubArt')
 const OUT_TILES = path.join(ROOT, 'public/assets/collections/ClubTiles')
 fs.mkdirSync(OUT_ART, { recursive: true })
@@ -42,16 +43,21 @@ const ART_ITEMS = [
   ['StudioDualDesk', ART_V2, 'sheet1/15-corner-l-shaped-studio-desk.png', 64, 64, 2, 'south', []],
   ['ReceptionDesk', ART_V2, 'sheet1/16-club-reception-and-registration-desk.png', 64, 64, 2, 'south', []],
 
-  // Sheet 2 (v2) + Sheet 5 (v3) — Unified 1px-dark-outlined orthogonal seating & lounge props
-  ['CouchV2BlueDown', ART_V2, 'sheet2/01-blue-two-seat-sofa-facing-down.png', 64, 64, 2, 'south', []],
-  ['CouchV2RedDown', ART_V2, 'sheet2/03-red-two-seat-sofa-facing-down.png', 64, 64, 2, 'south', []],
-  ['CouchV2GreenDown', ART_V2, 'sheet2/04-green-two-seat-sofa-facing-down.png', 64, 64, 2, 'south', []],
+  // Sheet 2 (v2) + Sheet 5 (v3) + Sheet 8 (v5) — Unified 1px-dark-outlined orthogonal seating & lounge props
+  // Packed at true 2x1 (64x32) for sofas and 1x1 (32x32) for armchairs so every seat snaps to its ASCII tile!
+  ['CouchV2BlueDown', ART_V2, 'sheet2/01-blue-two-seat-sofa-facing-down.png', 64, 32, 2, 'south', []],
+  ['CouchV2RedDown', ART_V2, 'sheet2/03-red-two-seat-sofa-facing-down.png', 64, 32, 2, 'south', []],
+  ['CouchV2GreenDown', ART_V2, 'sheet2/04-green-two-seat-sofa-facing-down.png', 64, 32, 2, 'south', []],
   ['CouchV3BlueUp', ART_V3, 'sheet5/01-blue-two-seat-sofa-facing-up.png', 64, 32, 2, 'south', []],
   ['CouchV3RedUp', ART_V3, 'sheet5/02-red-two-seat-sofa-facing-up.png', 64, 32, 2, 'south', []],
-  ['ArmchairV3RedRight', ART_V3, 'sheet5/03-red-cushion-armchair-facing-right.png', 32, 64, 1, 'south', []],
-  ['ArmchairV3RedLeft', ART_V3, 'sheet5/03-red-cushion-armchair-facing-right.png', 32, 64, 1, 'south', ['-flop']],
-  ['ArmchairV3BlueLeft', ART_V3, 'sheet5/04-blue-cushion-armchair-facing-left.png', 32, 64, 1, 'south', []],
-  ['ArmchairV3BlueRight', ART_V3, 'sheet5/04-blue-cushion-armchair-facing-left.png', 32, 64, 1, 'south', ['-flop']],
+  ['CouchV5GreenUp', ART_V5, 'sheet8/01-green-two-seat-sofa-facing-up.png', 64, 32, 2, 'south', []],
+  ['ArmchairV3RedRight', ART_V3, 'sheet5/03-red-cushion-armchair-facing-right.png', 32, 32, 1, 'south', []],
+  ['ArmchairV3RedLeft', ART_V3, 'sheet5/03-red-cushion-armchair-facing-right.png', 32, 32, 1, 'south', ['-flop']],
+  ['ArmchairV3BlueLeft', ART_V3, 'sheet5/04-blue-cushion-armchair-facing-left.png', 32, 32, 1, 'south', []],
+  ['ArmchairV3BlueRight', ART_V3, 'sheet5/04-blue-cushion-armchair-facing-left.png', 32, 32, 1, 'south', ['-flop']],
+  ['ArmchairV5GreenRight', ART_V5, 'sheet8/02-green-cushion-armchair-facing-right.png', 32, 32, 1, 'south', []],
+  ['ArmchairV5GreenLeft', ART_V5, 'sheet8/02-green-cushion-armchair-facing-right.png', 32, 32, 1, 'south', ['-flop']],
+  ['CoffeeTableMugs', ART_V5, 'sheet8/03-coffee-table-mugs-mini-build.png', 64, 32, 1, 'south', []],
   ['PoufBrickRed', ART_V2, 'sheet2/07-red-2-2-brick-pouf.png', 32, 32, 2, 'center', []],
   ['PoufBrickYellow', ART_V2, 'sheet2/08-yellow-2-2-brick-pouf.png', 32, 32, 2, 'center', []],
   ['PoufBrickBlue', ART_V2, 'sheet2/09-blue-2-2-brick-pouf.png', 32, 32, 2, 'center', []],
@@ -61,19 +67,23 @@ const ART_ITEMS = [
   ['FloorLamp', ART_V2, 'sheet2/15-warm-floor-lamp.png', 32, 64, 2, 'south', []],
   ['PlantMonstera', ART_V2, 'sheet2/16-monstera-in-terracotta-pot.png', 32, 64, 1, 'south', []],
 
-  // Sheet 5 (v3) textless arcade cabinets & newspaper rack + Sheet 3 (v2) stations
+  // Sheet 5 (v3) + Sheet 8 (v5) textless kiosks, cabinets, trophy, harbor & workshop props + Sheet 3 (v2) stations
   ['ArcadeRacer', ART_V3, 'sheet5/05-downhill-racing-arcade-cabinet.png', 64, 64, 2, 'south', []],
   ['ArcadeSails', ART_V3, 'sheet5/06-sailboat-arcade-cabinet.png', 64, 64, 2, 'south', []],
   ['ArcadeCity', ART_V3, 'sheet5/07-brick-city-arcade-cabinet.png', 64, 64, 2, 'south', []],
   ['NewspaperStand', ART_V3, 'sheet5/08-wooden-newspaper-and-pamphlet-rack.png', 64, 64, 2, 'south', []],
   ['RetroComputerDesk', ART_V2, 'sheet3/04-retro-computer-desk.png', 64, 64, 2, 'south', []],
   ['TypewriterDesk', ART_V2, 'sheet3/05-member-typewriter-desk.png', 64, 64, 2, 'south', []],
-  ['TrophyPedestal', ART_V2, 'sheet3/07-golden-brick-cup-trophy-pedestal.png', 32, 64, 2, 'south', []],
+  ['TrophyPedestal', ART_V5, 'sheet8/10-trophy-pedestal-textless.png', 32, 64, 2, 'south', []],
   ['LegoBookshelf', ART_V2, 'sheet3/12-bookshelf-with-colorful-sets-and-binders.png', 64, 64, 2, 'south', []],
-  ['MemberBadgeKiosk', ART_V2, 'sheet3/13-member-badge-kiosk.png', 64, 64, 2, 'south', []],
+  ['MemberBadgeKiosk', ART_V5, 'sheet8/09-member-badge-kiosk-textless.png', 64, 64, 2, 'south', []],
   ['MapTableFinland', ART_V2, 'sheet3/14-palikkakartta-map-table.png', 64, 64, 2, 'south', []],
-  ['CalendarKiosk', ART_V2, 'sheet3/15-palikkakalenteri-event-kiosk.png', 64, 64, 2, 'south', []],
+  ['CalendarKiosk', ART_V5, 'sheet8/08-calendar-kiosk-textless.png', 64, 64, 2, 'south', []],
   ['BrickHearth', ART_V2, 'sheet3/16-clubhouse-brick-hearth.png', 64, 64, 2, 'south', []],
+  ['ClubClock', ART_V5, 'sheet8/11-clubhouse-wall-clock.png', 32, 32, 2, 'center', []],
+  ['HarborBollard', ART_V5, 'sheet8/14-harbor-mooring-bollard.png', 32, 32, 2, 'south', []],
+  ['HarborBuoy', ART_V5, 'sheet8/15-harbor-racing-buoy.png', 32, 32, 2, 'center', []],
+  ['BrickCrates', ART_V5, 'sheet8/16-brick-storage-crates.png', 32, 32, 1, 'south', []],
 
   // Sheet 4 (v2) — Flat front-facing wall hangings & posters (32x32 = 1x1 north wall)
   ['BulletinBoard', ART_V2, 'sheet4/01-cork-bulletin-board.png', 32, 32, 1, 'center', []],
@@ -118,41 +128,10 @@ for (const [name, rootDir, relPath, tw, th, pad, gravity, extraArgs] of ART_ITEM
   )
 }
 
-// Clean garbled/English header text strips on CalendarKiosk and MemberBadgeKiosk
-// with crisp textless pixel-art accents in matching colors.
-execFileSync(
-  'magick',
-  [
-    path.join(OUT_ART, 'CalendarKiosk.png'),
-    '-fill', '#a9412e',
-    '-draw', 'rectangle 10,8 53,16',
-    '-fill', '#fac80a',
-    '-draw', 'rectangle 24,10 27,13 rectangle 30,10 33,13 rectangle 36,10 39,13',
-    '-define', 'png:color-type=6',
-    path.join(OUT_ART, 'CalendarKiosk.png'),
-  ],
-  { stdio: 'inherit' },
-)
-
-execFileSync(
-  'magick',
-  [
-    path.join(OUT_ART, 'MemberBadgeKiosk.png'),
-    '-fill', '#22447d',
-    '-draw', 'rectangle 11,8 52,16',
-    '-fill', '#fac80a',
-    '-draw', 'rectangle 28,9 35,15',
-    '-fill', '#f59e0b',
-    '-draw', 'rectangle 29,10 31,11 rectangle 32,10 34,11',
-    '-define', 'png:color-type=6',
-    path.join(OUT_ART, 'MemberBadgeKiosk.png'),
-  ],
-  { stdio: 'inherit' },
-)
-
-// Seamless 32x32 bright Nordic environment tiles (v4 sheet6 + v2 sunlit window)
-// for `club-tiles.png`. Every v4 sheet6 swatch is already full-bleed opaque.
+// Seamless 32x32 bright Nordic environment tiles & transparent overlays
+// (v4 sheet6 + v5 sheet7/sheet8 + v2 sunlit window) for `club-tiles.png`.
 const TILE_ITEMS = [
+  // v4 sheet6 — Bright Nordic base surfaces
   ['birchPlank', ART_V4, 'sheet6/01-birch-plank-floor.png', []],
   ['oakParquet', ART_V4, 'sheet6/02-oak-basketweave-parquet.png', []],
   ['limestoneFoyer', ART_V4, 'sheet6/03-limestone-terrazzo-foyer.png', []],
@@ -171,6 +150,37 @@ const TILE_ITEMS = [
   ['studCoolGrey', ART_V4, 'sheet6/14-cool-grey-stud-baseplate.png', []],
   ['studGreen', ART_V4, 'sheet6/16-grass-green-stud-baseplate.png', []],
   ['windowClub', ART_V2, 'sheet4/11-sunlit-clubhouse-window.png', ['-trim', '+repage']],
+
+  // v5 sheet7 — Matching 8x8 stud baseplates, rug borders, road/pier transitions, Nordic walls & birch alt
+  ['studYellow', ART_V5, 'sheet7/01-yellow-stud-baseplate.png', []],
+  ['studBlue', ART_V5, 'sheet7/02-blue-stud-baseplate.png', []],
+  ['studLightGrey', ART_V5, 'sheet7/03-light-grey-stud-baseplate.png', []],
+  ['studRed', ART_V5, 'sheet7/04-red-stud-baseplate.png', []],
+  ['rugRedGoldTop', ART_V5, 'sheet7/05-rug-red-gold-top-border.png', []],
+  ['rugRedGoldBottom', ART_V5, 'sheet7/05-rug-red-gold-top-border.png', ['-flip']],
+  ['rugRedGoldLeft', ART_V5, 'sheet7/05-rug-red-gold-top-border.png', ['-rotate', '270']],
+  ['rugRedGoldRight', ART_V5, 'sheet7/05-rug-red-gold-top-border.png', ['-rotate', '90']],
+  ['rugRedGoldCornerTL', ART_V5, 'sheet7/06-rug-red-gold-corner.png', []],
+  ['rugRedGoldCornerTR', ART_V5, 'sheet7/06-rug-red-gold-corner.png', ['-flop']],
+  ['rugRedGoldCornerBL', ART_V5, 'sheet7/06-rug-red-gold-corner.png', ['-flip']],
+  ['rugRedGoldCornerBR', ART_V5, 'sheet7/06-rug-red-gold-corner.png', ['-rotate', '180']],
+  ['roadCross', ART_V5, 'sheet7/07-slate-asphalt-road-intersection.png', []],
+  ['checkered', ART_V5, 'sheet7/08-asphalt-checkered-finish-line.png', []],
+  ['pierEastEdge', ART_V5, 'sheet7/09-pier-to-water-east-edge.png', []],
+  ['pierNorthTrim', ART_V5, 'sheet7/10-pier-north-trim-beam.png', []],
+  ['wallArcadeCornice', ART_V5, 'sheet7/11-slate-blue-arcade-cornice.png', []],
+  ['wallArcadeCorner', ART_V5, 'sheet7/12-slate-blue-arcade-wall-corner.png', []],
+  ['wallArcadePanel', ART_V5, 'sheet7/13-arcade-illuminated-brick-panel.png', []],
+  ['wallYellow', ART_V5, 'sheet7/14-wall-club-yellow-brick-pillar.png', []],
+  ['wallRed', ART_V5, 'sheet7/15-wall-club-red-brick-pillar.png', []],
+  ['birchPlankAlt', ART_V5, 'sheet7/16-birch-plank-floor-alt.png', []],
+
+  // v5 sheet8 — Transparent doorway overlays, welcome mat halves & golden floor arrows
+  ['welcomeMatLeft', ART_V5, 'sheet8/04-welcome-mat-left.png', []],
+  ['welcomeMatRight', ART_V5, 'sheet8/05-welcome-mat-right.png', []],
+  ['threshV', ART_V5, 'sheet8/06-door-threshold-vertical.png', []],
+  ['clubDoorwayLintel', ART_V5, 'sheet8/12-club-doorway-lintel.png', []],
+  ['arcadeDoorwayLintel', ART_V5, 'sheet8/13-arcade-doorway-lintel.png', []],
 ]
 
 for (const [name, rootDir, relPath, extraArgs] of TILE_ITEMS) {
@@ -193,6 +203,40 @@ for (const [name, rootDir, relPath, extraArgs] of TILE_ITEMS) {
   )
 }
 
+// Golden floor chevron arrows (centered 22x22 inside 32x32 transparent tile, rotated for all 4 directions)
+const ARROW_SRC = path.join(ART_V5, 'sheet8/07-floor-arrow-right.png')
+for (const [name, deg] of [
+  ['arrowRight', 0],
+  ['arrowDown', 90],
+  ['arrowLeft', 180],
+  ['arrowUp', 270],
+]) {
+  const out = path.join(OUT_TILES, `${name}.png`)
+  execFileSync(
+    'magick',
+    [
+      ARROW_SRC,
+      ...(deg ? ['-rotate', String(deg)] : []),
+      '-trim',
+      '+repage',
+      '-filter',
+      'Box',
+      '-resize',
+      '20x20',
+      '-background',
+      'none',
+      '-gravity',
+      'center',
+      '-extent',
+      '32x32',
+      '-define',
+      'png:color-type=6',
+      out,
+    ],
+    { stdio: 'inherit' },
+  )
+}
+
 console.log(
-  `Prepared ${ART_ITEMS.length} ClubArt sprites and ${TILE_ITEMS.length} ClubTiles environment tiles.`,
+  `Prepared ${ART_ITEMS.length} ClubArt sprites and ${TILE_ITEMS.length + 4} ClubTiles environment tiles.`,
 )

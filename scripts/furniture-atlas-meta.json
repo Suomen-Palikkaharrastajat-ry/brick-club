@@ -409,27 +409,27 @@
       "tileCol": 6,
       "tileRow": 11,
       "tilesW": 2,
-      "tilesH": 2,
+      "tilesH": 1,
       "pixelW": 64,
-      "pixelH": 64
+      "pixelH": 32
     },
     "CouchV2RedDown": {
       "source": "ClubArt/CouchV2RedDown.png",
       "tileCol": 8,
       "tileRow": 11,
       "tilesW": 2,
-      "tilesH": 2,
+      "tilesH": 1,
       "pixelW": 64,
-      "pixelH": 64
+      "pixelH": 32
     },
     "CouchV2GreenDown": {
       "source": "ClubArt/CouchV2GreenDown.png",
       "tileCol": 10,
       "tileRow": 11,
       "tilesW": 2,
-      "tilesH": 2,
+      "tilesH": 1,
       "pixelW": 64,
-      "pixelH": 64
+      "pixelH": 32
     },
     "CouchV3BlueUp": {
       "source": "ClubArt/CouchV3BlueUp.png",
@@ -449,45 +449,81 @@
       "pixelW": 64,
       "pixelH": 32
     },
-    "ArmchairV3RedRight": {
-      "source": "ClubArt/ArmchairV3RedRight.png",
+    "CouchV5GreenUp": {
+      "source": "ClubArt/CouchV5GreenUp.png",
       "tileCol": 0,
       "tileRow": 13,
-      "tilesW": 1,
-      "tilesH": 2,
-      "pixelW": 32,
-      "pixelH": 64
+      "tilesW": 2,
+      "tilesH": 1,
+      "pixelW": 64,
+      "pixelH": 32
     },
-    "ArmchairV3RedLeft": {
-      "source": "ClubArt/ArmchairV3RedLeft.png",
-      "tileCol": 1,
-      "tileRow": 13,
-      "tilesW": 1,
-      "tilesH": 2,
-      "pixelW": 32,
-      "pixelH": 64
-    },
-    "ArmchairV3BlueLeft": {
-      "source": "ClubArt/ArmchairV3BlueLeft.png",
+    "ArmchairV3RedRight": {
+      "source": "ClubArt/ArmchairV3RedRight.png",
       "tileCol": 2,
       "tileRow": 13,
       "tilesW": 1,
-      "tilesH": 2,
+      "tilesH": 1,
       "pixelW": 32,
-      "pixelH": 64
+      "pixelH": 32
     },
-    "ArmchairV3BlueRight": {
-      "source": "ClubArt/ArmchairV3BlueRight.png",
+    "ArmchairV3RedLeft": {
+      "source": "ClubArt/ArmchairV3RedLeft.png",
       "tileCol": 3,
       "tileRow": 13,
       "tilesW": 1,
-      "tilesH": 2,
+      "tilesH": 1,
       "pixelW": 32,
-      "pixelH": 64
+      "pixelH": 32
+    },
+    "ArmchairV3BlueLeft": {
+      "source": "ClubArt/ArmchairV3BlueLeft.png",
+      "tileCol": 4,
+      "tileRow": 13,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "ArmchairV3BlueRight": {
+      "source": "ClubArt/ArmchairV3BlueRight.png",
+      "tileCol": 5,
+      "tileRow": 13,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "ArmchairV5GreenRight": {
+      "source": "ClubArt/ArmchairV5GreenRight.png",
+      "tileCol": 6,
+      "tileRow": 13,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "ArmchairV5GreenLeft": {
+      "source": "ClubArt/ArmchairV5GreenLeft.png",
+      "tileCol": 7,
+      "tileRow": 13,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "CoffeeTableMugs": {
+      "source": "ClubArt/CoffeeTableMugs.png",
+      "tileCol": 8,
+      "tileRow": 13,
+      "tilesW": 2,
+      "tilesH": 1,
+      "pixelW": 64,
+      "pixelH": 32
     },
     "PoufBrickRed": {
       "source": "ClubArt/PoufBrickRed.png",
-      "tileCol": 4,
+      "tileCol": 10,
       "tileRow": 13,
       "tilesW": 1,
       "tilesH": 1,
@@ -496,7 +532,7 @@
     },
     "PoufBrickYellow": {
       "source": "ClubArt/PoufBrickYellow.png",
-      "tileCol": 5,
+      "tileCol": 11,
       "tileRow": 13,
       "tilesW": 1,
       "tilesH": 1,
@@ -505,7 +541,7 @@
     },
     "PoufBrickBlue": {
       "source": "ClubArt/PoufBrickBlue.png",
-      "tileCol": 6,
+      "tileCol": 12,
       "tileRow": 13,
       "tilesW": 1,
       "tilesH": 1,
@@ -514,7 +550,7 @@
     },
     "ChairStool": {
       "source": "ClubArt/ChairStool.png",
-      "tileCol": 7,
+      "tileCol": 13,
       "tileRow": 13,
       "tilesW": 1,
       "tilesH": 1,
@@ -523,7 +559,7 @@
     },
     "ChairBeanbag": {
       "source": "ClubArt/ChairBeanbag.png",
-      "tileCol": 8,
+      "tileCol": 14,
       "tileRow": 13,
       "tilesW": 1,
       "tilesH": 1,
@@ -532,8 +568,8 @@
     },
     "EspressoBar": {
       "source": "ClubArt/EspressoBar.png",
-      "tileCol": 9,
-      "tileRow": 13,
+      "tileCol": 0,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -541,8 +577,8 @@
     },
     "FloorLamp": {
       "source": "ClubArt/FloorLamp.png",
-      "tileCol": 11,
-      "tileRow": 13,
+      "tileCol": 2,
+      "tileRow": 14,
       "tilesW": 1,
       "tilesH": 2,
       "pixelW": 32,
@@ -550,8 +586,8 @@
     },
     "PlantMonstera": {
       "source": "ClubArt/PlantMonstera.png",
-      "tileCol": 12,
-      "tileRow": 13,
+      "tileCol": 3,
+      "tileRow": 14,
       "tilesW": 1,
       "tilesH": 2,
       "pixelW": 32,
@@ -559,8 +595,8 @@
     },
     "ArcadeRacer": {
       "source": "ClubArt/ArcadeRacer.png",
-      "tileCol": 13,
-      "tileRow": 13,
+      "tileCol": 4,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -568,8 +604,8 @@
     },
     "ArcadeSails": {
       "source": "ClubArt/ArcadeSails.png",
-      "tileCol": 0,
-      "tileRow": 15,
+      "tileCol": 6,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -577,8 +613,8 @@
     },
     "ArcadeCity": {
       "source": "ClubArt/ArcadeCity.png",
-      "tileCol": 2,
-      "tileRow": 15,
+      "tileCol": 8,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -586,8 +622,8 @@
     },
     "RetroComputerDesk": {
       "source": "ClubArt/RetroComputerDesk.png",
-      "tileCol": 4,
-      "tileRow": 15,
+      "tileCol": 10,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -595,8 +631,8 @@
     },
     "TypewriterDesk": {
       "source": "ClubArt/TypewriterDesk.png",
-      "tileCol": 6,
-      "tileRow": 15,
+      "tileCol": 12,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -604,8 +640,8 @@
     },
     "NewspaperStand": {
       "source": "ClubArt/NewspaperStand.png",
-      "tileCol": 8,
-      "tileRow": 15,
+      "tileCol": 14,
+      "tileRow": 14,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -613,8 +649,8 @@
     },
     "TrophyPedestal": {
       "source": "ClubArt/TrophyPedestal.png",
-      "tileCol": 10,
-      "tileRow": 15,
+      "tileCol": 0,
+      "tileRow": 16,
       "tilesW": 1,
       "tilesH": 2,
       "pixelW": 32,
@@ -622,8 +658,8 @@
     },
     "LegoBookshelf": {
       "source": "ClubArt/LegoBookshelf.png",
-      "tileCol": 11,
-      "tileRow": 15,
+      "tileCol": 1,
+      "tileRow": 16,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -631,8 +667,8 @@
     },
     "MemberBadgeKiosk": {
       "source": "ClubArt/MemberBadgeKiosk.png",
-      "tileCol": 13,
-      "tileRow": 15,
+      "tileCol": 3,
+      "tileRow": 16,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -640,8 +676,8 @@
     },
     "MapTableFinland": {
       "source": "ClubArt/MapTableFinland.png",
-      "tileCol": 0,
-      "tileRow": 17,
+      "tileCol": 5,
+      "tileRow": 16,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -649,8 +685,8 @@
     },
     "CalendarKiosk": {
       "source": "ClubArt/CalendarKiosk.png",
-      "tileCol": 2,
-      "tileRow": 17,
+      "tileCol": 7,
+      "tileRow": 16,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
@@ -658,17 +694,53 @@
     },
     "BrickHearth": {
       "source": "ClubArt/BrickHearth.png",
-      "tileCol": 4,
-      "tileRow": 17,
+      "tileCol": 9,
+      "tileRow": 16,
       "tilesW": 2,
       "tilesH": 2,
       "pixelW": 64,
       "pixelH": 64
     },
+    "ClubClock": {
+      "source": "ClubArt/ClubClock.png",
+      "tileCol": 11,
+      "tileRow": 16,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "HarborBollard": {
+      "source": "ClubArt/HarborBollard.png",
+      "tileCol": 12,
+      "tileRow": 16,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "HarborBuoy": {
+      "source": "ClubArt/HarborBuoy.png",
+      "tileCol": 13,
+      "tileRow": 16,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
+    "BrickCrates": {
+      "source": "ClubArt/BrickCrates.png",
+      "tileCol": 14,
+      "tileRow": 16,
+      "tilesW": 1,
+      "tilesH": 1,
+      "pixelW": 32,
+      "pixelH": 32
+    },
     "BulletinBoard": {
       "source": "ClubArt/BulletinBoard.png",
-      "tileCol": 6,
-      "tileRow": 17,
+      "tileCol": 15,
+      "tileRow": 16,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -676,8 +748,8 @@
     },
     "WallCalendar": {
       "source": "ClubArt/WallCalendar.png",
-      "tileCol": 7,
-      "tileRow": 17,
+      "tileCol": 0,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -685,8 +757,8 @@
     },
     "FramedCastle": {
       "source": "ClubArt/FramedCastle.png",
-      "tileCol": 8,
-      "tileRow": 17,
+      "tileCol": 1,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -694,8 +766,8 @@
     },
     "FramedLighthouse": {
       "source": "ClubArt/FramedLighthouse.png",
-      "tileCol": 9,
-      "tileRow": 17,
+      "tileCol": 2,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -703,8 +775,8 @@
     },
     "PosterRacer": {
       "source": "ClubArt/PosterRacer.png",
-      "tileCol": 10,
-      "tileRow": 17,
+      "tileCol": 3,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -712,8 +784,8 @@
     },
     "PosterSails": {
       "source": "ClubArt/PosterSails.png",
-      "tileCol": 11,
-      "tileRow": 17,
+      "tileCol": 4,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -721,8 +793,8 @@
     },
     "PosterCity": {
       "source": "ClubArt/PosterCity.png",
-      "tileCol": 12,
-      "tileRow": 17,
+      "tileCol": 5,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -730,8 +802,8 @@
     },
     "ClubCrestBanner": {
       "source": "ClubArt/ClubCrestBanner.png",
-      "tileCol": 13,
-      "tileRow": 17,
+      "tileCol": 6,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,
@@ -739,8 +811,8 @@
     },
     "ToolPegboard": {
       "source": "ClubArt/ToolPegboard.png",
-      "tileCol": 14,
-      "tileRow": 17,
+      "tileCol": 7,
+      "tileRow": 18,
       "tilesW": 1,
       "tilesH": 1,
       "pixelW": 32,

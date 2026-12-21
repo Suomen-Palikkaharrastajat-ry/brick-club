@@ -17,16 +17,18 @@ export function findNearestWalkable(grid, goalCol, goalRow, maxRadius = 4) {
   }
   for (let r = 1; r <= maxRadius; r++) {
     let best = null
-    let bestDist = Infinity
-    for (let dy = -r; dy <= r; dy++) {
+    let bestScore = Infinity
+    // Prefer south (in front of desks/kiosks) over horizontal over north on equal distance
+    for (let dy = r; dy >= -r; dy--) {
       for (let dx = -r; dx <= r; dx++) {
         if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue
         const c = startC + dx
         const row = startR + dy
         if (!isWalkable(grid, c, row)) continue
-        const dist = Math.hypot(dx, dy)
-        if (dist < bestDist) {
-          bestDist = dist
+        const dirBias = dy > 0 ? 0 : dy === 0 ? 0.01 : 0.02
+        const score = Math.hypot(dx, dy) + dirBias
+        if (score < bestScore) {
+          bestScore = score
           best = { col: c, row }
         }
       }

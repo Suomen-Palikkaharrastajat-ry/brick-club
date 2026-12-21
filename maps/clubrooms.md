@@ -20,18 +20,18 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 | `W` | Ikkuna tai Pelisalin seinäpaneeli (yläseinä, rivi 1) | `walls` + **kiinteä** |
 | `P` | Juliste, taulu, ilmoitustaulu tai seinäkalenteri (yläseinä, rivi 1, huonekohtainen `wallArt`) | `walls` + `furnitureTop` + **kiinteä** |
 | `Y` / `R` | Keltainen / punainen LEGO-tehosteraita (yläseinä, rivi 1) | `walls` + **kiinteä** |
-| `O` | Seinäkello yläseinällä (`Clock`) | `walls` + `furnitureTop` + **kiinteä** |
-| `+` | Oviaukko / huoneenvaihtokynnys (`exit-to-*`) | `exit-to-*` + `accents` (käveltävä) |
+| `O` | Seinäkello yläseinällä (`ClubClock`) | `walls` + `furnitureTop` + **kiinteä** |
+| `+` | Oviaukko / huoneenvaihtokynnys (`exit-to-*`) + ovipalkki (`abovePlayer`) | `exit-to-*` + `accents` + `abovePlayer` (käveltävä) |
 | `<` / `>` | Suuntanuoli käytävällä (`arrowLeft` / `arrowRight`) + saapumispiste | `accents` + `from-*` (käveltävä) |
 | `@` | Huoneen oletusaloituspiste (`start`) | `start` (käveltävä) |
-| `.` | Huoneen peruslattia (puuparketti / Pelisalin liuskekivi / tumma parketti) | `floor` (käveltävä) |
+| `.` | Huoneen peruslattia (koivuparketti / Pelisalin siniharmaa / tammiparketti) | `floor` (käveltävä) |
 | `,` | Korostuslattia (eteinen / Pelisalin reunus / käytävä) | `floor` (käveltävä) |
-| `_` | Tervetulomatto (`welcomeMat`) | `accents` (käveltävä) |
-| `:` | Huoneen matto (Pääsalin palikkamatto / Pelisalin rakentelu- tai tonttimatto / Jäsentilan punakultamatto) | `accents` (käveltävä) |
+| `_` | Kaksiruutuinen tervetulomatto (`welcomeMatLeft`/`welcomeMatRight`) | `accents` (käveltävä) |
+| `:` | Huoneen matto (Pääsalin palikkamatto / Pelisalin rakentelu- tai tonttimatto / Jäsentilan punakultamatto reunoineen) | `accents` (käveltävä) |
 | `-` / `\|` / `X` / `%` | Vaakatie / pystytie / risteys / maalilinja (`roadH`, `roadV`, `roadCross`, `checkered`) | `accents` (käveltävä) |
-| `=` | Satamalaituri (`pier`) | `accents` (käveltävä) |
+| `=` | Satamalaituri (`pier` + automaattinen ranta- ja reunapalkki) | `accents` (käveltävä) |
 | `~` | Satamavesi (`waterA`/`waterB`) | `accents` + **kiinteä** |
-| `1`–`7` | Aseman aktivointilaatta — **rakentelupöydillä** (`surroundTable`) numeropari on itse pöytä, jonka ympärille luodaan 4×3 liittymisalue (`.... / .xx. / ....`) | `accents` + `floorLayer` (+ pöytä) |
+| `1`–`7` | Aseman aktivointilaatta — **rakentelupöydillä** (`surroundTable`) numeropari on itse pöytä, jonka ympärille luodaan 4×3 liittymisalue (`.... / .xx. / ....`) | `accents` + `floorLayer` (+ pöytä + `abovePlayer`) |
 
 ### Kalusteet, asemapöydät ja käveltävät istuimet
 
@@ -45,15 +45,19 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 | `EE` (2×2) | Espressokone ja kahvitiski (`EspressoBar`) | `furniture` + **kiinteä** |
 | `HH` (2×2) | Tiilitakka minihahmoineen (`BrickHearth`) | `furniture` + **kiinteä** |
 | `SS` (2×2) | Lasivitriini (linna / juna, `ShowcaseCastle` / `ShowcaseTrain`) | `furniture` + **kiinteä** |
-| `G` | Kultainen palikkapokaali jalustalla (`TrophyPedestal`) | `furniture` + **kiinteä** |
-| `L` | Lämmin lattiavalaisin (`FloorLamp`) | `furniture` (käveltävä) |
+| `CC` (2×1) | Sohvapöytä mukeineen ja minirakennelmineen (`CoffeeTableMugs`) | `furniture` + **kiinteä** |
+| `G` | Kultainen palikkapokaali jalustalla (`TrophyPedestal`) | `furniture` + `abovePlayer` + **kiinteä** |
+| `I` | Sataman kiinnityspollari (`HarborBollard`) | `furniture` + **kiinteä** |
+| `u` | Sataman kilpapoiju vedessä (`HarborBuoy`) | `accents` (`~`) + `furniture` + **kiinteä** |
+| `k` | Palikkalaatikkopino (`BrickCrates`) | `furniture` + **kiinteä** |
+| `L` | Lämmin lattiavalaisin (`FloorLamp`) | `furniture` + `abovePlayer` (käveltävä) |
 | `TT` (2×1) | Iso viherkasvi (`PlantLarge`) | `furniture` (käveltävä) |
-| `*` | Peikonlehti saviruukussa (`PlantMonstera`) | `furniture` (käveltävä) |
+| `*` | Peikonlehti saviruukussa (`PlantMonstera`) | `furniture` + `abovePlayer` (käveltävä) |
 | `UU` (2×1) | Sohva alaspäin (`CouchV2BlueDown` / `CouchV2RedDown` / `CouchV2GreenDown`) | `furniture` (**käveltävä**) |
-| `nn` (2×1) | Sohva ylöspäin (`CouchBlueUp`) | `furniture` (**käveltävä**) |
-| `[` | Nojatuoli oikealle (`ArmchairRedRight` / `ArmchairBlueRight`) | `furniture` (**käveltävä**) |
-| `]` | Nojatuoli vasemmalle (`ArmchairRedLeft` / `ArmchairBlueLeft`) | `furniture` (**käveltävä**) |
-| `c` | Jakkara, säkkituoli tai tuoli (`ChairStool` / `ChairBeanbag` / `Chair*`) | `furniture` (**käveltävä**) |
+| `nn` (2×1) | Sohva ylöspäin (`CouchV3BlueUp` / `CouchV3RedUp` / `CouchV5GreenUp`) | `furniture` (**käveltävä**) |
+| `[` | Nojatuoli oikealle (`ArmchairV3BlueRight` / `ArmchairV3RedRight` / `ArmchairV5GreenRight`) | `furniture` (**käveltävä**) |
+| `]` | Nojatuoli vasemmalle (`ArmchairV3BlueLeft` / `ArmchairV3RedLeft` / `ArmchairV5GreenLeft`) | `furniture` (**käveltävä**) |
+| `c` | Jakkara, säkkituoli tai tuoli (`ChairStool` / `ChairBeanbag`) | `furniture` (**käveltävä**) |
 | `o` | 2×2-palikkarahi (`PoufBrickRed` / `PoufBrickYellow` / `PoufBrickBlue`) | `furniture` (**käveltävä**) |
 
 ---
@@ -65,30 +69,30 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 - `3` **Palikkakalenteri** (`palikkakalenteri`, `https://kalenteri.palikkaharrastajat.fi`)
 - `4` **Palikkakartta** (`palikkakartta`, `https://kartta.palikkaharrastajat.fi`)
 - `5` **Palikkalinkit** (`palikkalinkit`, `https://linkit.palikkaharrastajat.fi`)
-- Seinätaulut `P` vasemmalta oikealle: Linna (`FramedCastle`), Ilmoitustaulu (`BulletinBoard`), Kerhotalojuliste (`PosterClubhouse`), Majakka (`FramedLighthouse`), Seinäkalenteri (`WallCalendar`).
+- Seinätaulut `P` vasemmalta oikealle: Linna (`FramedCastle`), Ilmoitustaulu (`BulletinBoard`), Kerhotalon vaakuna (`ClubCrestBanner`), Majakka (`FramedLighthouse`), Seinäkalenteri (`WallCalendar`).
 - Länsiovi (`+` vasemmalla) → **Jäsentila** (`./members.tmj#from-hall`)
 - Itäovi (`+` oikealla) → **Pelisali** (`./arcade.tmj#from-hall`)
 
 ```ascii room:main-hall
 ############################
-##Y#PW#P#W##YP#Y#OWP#P#W#R##
-#BB.....EE.......SS.....BB.#
-#BB.....EE.......SS.....BB.#
-#...DD.......DD......DD....#
-#...DD.......DD......DD....#
-#...11.......22......33....#
+##Y#PW#P#W#Y#PO#Y#W#P#WP#R##
+#BB....SS....EE....SS....BB#
+#BB....SS...cEEc...SS....BB#
 #..........................#
-#,,,......L......L......,,,#
-+,<,......::::::::......,>,+
-+,<,......::::::::......,>,+
-#,,,...c.[:::UU:::]c....,,,#
-#...dd....:o::::o:...dd....#
-#...dd...[:::nn:::]..dd....#
+#....DD......DD......DD....#
+#....DD......DD......DD....#
+#....11......22......33....#
+#,,,....................,,,#
++,<,....................,>,+
++,<,...L::::::::::::L...,>,+
+#,,,....:[:o:UU:o:]:....,,,#
+#...dd..:c:::CC:::c:..dd...#
+#...dd..:[:o:nn:o:]:..dd...#
+#...44..::::::::::::..55...#
 #..........,,,,,,..........#
-#...44.....,,@@,,....55....#
-#*.......*.,,,,,,.*.......*#
+#*.......*.,,@@,,.*.......*#
+#.......c..,,,,,,..c.......#
 #..........,,__,,..........#
-#..........................#
 ############################
 ```
 
@@ -98,33 +102,33 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 
 Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltävä liittymisalue pöydän **joka puolella** (`.... / .xx. / ....`):
 
-- `11` **Auton rakentelupöytä** (`racer-bench`, `BuildingTableDrawers`, `https://pienajot.palikkaharrastajat.fi/?embed=club#build`)
-- `22` **Mäkiautojen pienajot** (`brick-racer`, `https://pienajot.palikkaharrastajat.fi`)
+- `11` **Auton rakentelupöytä** (`racer-bench`, `BuildingTableRacer`, `https://pienajot.palikkaharrastajat.fi/?embed=club#build`)
+- `22` **Mäkiautojen pienajot** (`brick-racer`, `ArcadeRacer`, `https://pienajot.palikkaharrastajat.fi`)
 - `33` **Rakentelupöytä** (`brick-play`, `BuildingTableTrays`, `https://rakenna.palikkaharrastajat.fi`)
-- `44` **Tontin rakentelupöytä** (`city-bench`, `BuildingTableBins`, `https://kaupunki.palikkaharrastajat.fi/?embed=club#build`)
-- `55` **Palikkakaupunki** (`brick-city`, `https://kaupunki.palikkaharrastajat.fi`)
-- `66` **Laivan rakentelupöytä** (`sails-bench`, `BuildingTableCompact`, `https://ohoi.palikkaharrastajat.fi/?embed=club#build`)
-- `77` **Maata näkyvissä!** (`brick-sails`, `https://ohoi.palikkaharrastajat.fi`)
-- Seinäjulisteet `P` vasemmalta oikealle: Autopaja (`PosterCarWorkshop`), Mäkiautot (`PosterRacer`), Palikkakaupunki (`PosterCity`), Purjevene (`PosterSails`), Aallot (`PosterBoatWaves`), Rakentelu (`PosterSandbox`).
+- `44` **Tontin rakentelupöytä** (`city-bench`, `BuildingTableCity`, `https://kaupunki.palikkaharrastajat.fi/?embed=club#build`)
+- `55` **Palikkakaupunki** (`brick-city`, `ArcadeCity`, `https://kaupunki.palikkaharrastajat.fi`)
+- `66` **Laivan rakentelupöytä** (`sails-bench`, `BuildingTableSails`, `https://ohoi.palikkaharrastajat.fi/?embed=club#build`)
+- `77` **Maata näkyvissä!** (`brick-sails`, `ArcadeSails`, `https://ohoi.palikkaharrastajat.fi`)
+- Seinäjulisteet `P` vasemmalta oikealle: Työkalutaulu (`ToolPegboard`), Mäkiautot (`PosterRacer`), Palikkakaupunki (`PosterCity`), Vaakuna (`ClubCrestBanner`), Purjevene (`PosterSails`), Työkalutaulu (`ToolPegboard`).
 - Länsiovi (`+` vasemmalla) → **Pääsali** (`./main-hall.tmj#from-arcade`)
 
 ```ascii room:arcade
 ##############################
 ####P#W##P###PW##P##P#WP######
 #,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
-#.*......dd.G.BB.L..::::::.*.#
-#..------dd%..BB...::::::::..#
-#..--11--22%..UU...:::33:::..#
-#..................::::::::..#
-#,,...........nn....::::::...#
-+,<..........[.].............#
-+,<......DD...........DD.....#
-#,,......DD...........DD.....#
-#........55.....======77.~~~.#
-#...44......ooo.=66=====.~~~.#
-#..::::|::::.o..========.~~~.#
-#.*----X----c...===c==c=.~~~.#
-#..::::|::::.............~~~.#
+#.*k.......G.kBB...::::::::.*#
+#..----%.dd...BBL..:o::::o:..#
+#..-11-%.dd...UU...:::33:::..#
+#........22..[..]..:o::::o:..#
+#,,...........nn...c::::::c..#
++,<..........................#
++,<..........................#
+#,,.......DD....=====DD=I~~~~#
+#.:::::|:..DD...=====DD==~u~~#
+#.:::::|:..55...=====77==~~~~#
+#.::44:|:....ooo=66======~~~~#
+#.:::::|:.......=========~~u~#
+#*-----X-.....c.=c===c==I~~~~#
 #,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
 ##############################
 ```
@@ -138,26 +142,26 @@ Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltäv�
 - `3` **Yhdistyksen kirjoituskone** (`kirjoituskone`, `https://muistio.palikkaharrastajat.fi`)
 - `4` **Pöytäesitteet** (`poytaesitteet`, `https://esite.palikkaharrastajat.fi`)
 - `5` **Palikkahakemisto** (`club-directory`, sisäinen hakemistopaneeli)
-- Seinätaulut `P` vasemmalta oikealle: Ilmoitustaulu (`BulletinBoard`), Palikkakaupunki (`FramedCity`), Purjevene (`FramedBoat`), Kerhotalojuliste (`PosterClubhouse`).
+- Seinätaulut `P` vasemmalta oikealle: Ilmoitustaulu (`BulletinBoard`), Palikkakaupunki (`PosterCity`), Vaakuna (`ClubCrestBanner`), Purjevene (`PosterSails`).
 - Itäovi (`+` oikealla) → **Pääsali** (`./main-hall.tmj#from-members`)
 
 ```ascii room:members
 ##########################
-####PW##P###W#O##PW#P#####
-#BB......EE.HH.......BB..#
-#BB......EE.HH.......BB..#
-#...DD...........DD....*.#
-#...DD.L:[::UU:]LDD......#
-#...11..::::::::.22......#
-#.......:o:nn::o:.....,,,#
-#.......:o:::::o:.....@>,+
+###PW##P###W#O#W###P##WP##
+#BB...EE....HH....SS...BB#
+#BB..cEEc...HH....SS...BB#
+#........................#
+#..DD...::::::::::...DD..#
+#..DD..L:[::CC::]:L..DD..#
+#..11...:o::nn::o:...22..#
+#.......:[::oo::]:....,,,#
+#.......::::::::::....@>,+
 #.....................@>,+
 #.....................,,,#
-#........................#
-#...dd..c..DD..c.dd..c...#
-#...dd.....DD....dd......#
-#*..33.....44....55....*.#
-#........................#
+#...dd......DD......dd...#
+#...dd.c..c.DD.c..c.dd...#
+#*..33......44......55..*#
+#.......c........c.......#
 #........................#
 ##########################
 ```

@@ -44,19 +44,17 @@ test('findGridPath routes around walls using only 4-way steps', () => {
   }
 })
 
-test('findGridPath falls back to nearest walkable tile when clicking furniture', () => {
+test('findGridPath falls back to nearest walkable tile preferring south (front of desks)', () => {
   const grid = makeGrid([
     '.....',
     '..#..',
     '.....',
   ])
   const near = findNearestWalkable(grid, 2, 1)
-  assert.ok(near)
-  assert.equal(isWalkable(grid, near.col, near.row), true)
+  assert.deepEqual(near, { col: 2, row: 2 })
   const path = findGridPath(grid, 0, 1, 2, 1)
   assert.ok(path.length > 0)
-  const end = path[path.length - 1]
-  assert.equal(isWalkable(grid, end.col, end.row), true)
+  assert.deepEqual(path[path.length - 1], { col: 2, row: 2 })
 })
 
 test('findGridPath returns empty when completely walled off', () => {

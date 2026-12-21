@@ -87,9 +87,12 @@ const GID = {
   wallArcadeCorner: 48,
 
   archLeft: 49,
+  clubLintel: 49,
   archMid: 50,
+  arcadeLintel: 50,
   archRight: 51,
   welcomeMat: 52,
+  welcomeMatLeft: 52,
   arrowUp: 53,
   arrowRight: 54,
   arrowDown: 55,
@@ -97,6 +100,11 @@ const GID = {
   threshH: 57,
   threshV: 58,
   threshStoneH: 59,
+  welcomeMatRight: 60,
+  pierEastEdge: 61,
+  pierNorthTrim: 62,
+  rugRedGoldBottom: 63,
+  rugRedGoldLeft: 64,
 
   checkered: 65,
   roadH: 66,
@@ -108,6 +116,11 @@ const GID = {
   flowers: 72,
   pedestal: 73,
   roadCross: 74,
+  rugRedGoldRight: 75,
+  rugRedGoldCornerTL: 76,
+  rugRedGoldCornerTR: 77,
+  rugRedGoldCornerBL: 78,
+  rugRedGoldCornerBR: 79,
 
   padYellow: 81,
   padBlue: 82,
@@ -151,6 +164,25 @@ function stampFurniture(layerArr, w, spriteKey, tileX, tileY) {
   }
 }
 
+/**
+ * Splits a tall (>= 2 rows) sprite across `abovePlayer` (top row, `dy === 0`)
+ * and `furniture` (lower rows, `dy >= 1`) so avatars walking immediately behind
+ * building tables, lamps, monstera leaves, or trophies tuck naturally behind them.
+ */
+function stampFurnitureSplit(baseLayer, aboveLayer, w, spriteKey, tileX, tileY) {
+  const entry = FURN_META.sprites[spriteKey]
+  if (!entry) {
+    throw new Error(`Unknown furniture sprite key: ${spriteKey}`)
+  }
+  for (let dy = 0; dy < entry.tilesH; dy++) {
+    const target = entry.tilesH >= 2 && dy === 0 ? aboveLayer : baseLayer
+    for (let dx = 0; dx < entry.tilesW; dx++) {
+      const localId = (entry.tileRow + dy) * FURN_META.columns + (entry.tileCol + dx)
+      set(target, w, tileX + dx, tileY + dy, FURN_FIRSTGID + localId)
+    }
+  }
+}
+
 function tileLayer(id, name, w, h, data, properties = undefined) {
   const layer = {
     id,
@@ -176,6 +208,7 @@ function buildMap({
   w,
   h,
   startTiles,
+  startDir,
   namedSpawns,
   exitLayers,
   floor,
@@ -196,7 +229,8 @@ function buildMap({
   for (const [tx, ty] of startTiles) {
     set(startData, w, tx, ty, GID.woodA)
   }
-  layers.push(tileLayer(nextLayerId++, 'start', w, h, startData))
+  const startProps = startDir ? [{ name: 'direction', type: 'string', value: startDir }] : undefined
+  layers.push(tileLayer(nextLayerId++, 'start', w, h, startData, startProps))
 
   // 2. Named entry-point tilelayers (`startLayer: true`)
   for (const sp of namedSpawns) {
@@ -377,6 +411,8 @@ const ROOM_SPECS = {
     wallMain: GID.wallClub,
     wallWindow: GID.windowClub,
     wallCorner: GID.wallCorner,
+    doorwayLintel: GID.clubLintel,
+    startDir: 'up',
     carpetTile: (x, y, rugBounds) => {
       if (
         rugBounds &&
@@ -387,10 +423,13 @@ const ROOM_SPECS = {
       ) {
         return GID.studDark
       }
-      if (x >= 13 && x <= 14 && y >= 10 && y <= 11) return GID.studYellow
+      if (x >= 13 && x <= 14 && y === 12) return GID.studYellow
       return (x + y) % 2 === 0 ? GID.studBlue : GID.studLightGrey
     },
     couchDownSprite: 'CouchV2BlueDown',
+    couchUpSprite: 'CouchV3BlueUp',
+    armchairRightSprite: 'ArmchairV3BlueRight',
+    armchairLeftSprite: 'ArmchairV3BlueLeft',
     wallArt: [
       'FramedCastle',
       'BulletinBoard',
@@ -480,6 +519,8 @@ const ROOM_SPECS = {
     wallMain: GID.wallArcade,
     wallWindow: GID.wallArcadePanel,
     wallCorner: GID.wallArcadeCorner,
+    doorwayLintel: GID.arcadeLintel,
+    startDir: 'right',
     carpetTile: (x, y) =>
       y <= 7
         ? (x + y) % 2 === 0
@@ -489,6 +530,9 @@ const ROOM_SPECS = {
           ? GID.studGreen
           : GID.studLightGrey,
     couchDownSprite: 'CouchV2RedDown',
+    couchUpSprite: 'CouchV3RedUp',
+    armchairRightSprite: 'ArmchairV3RedRight',
+    armchairLeftSprite: 'ArmchairV3RedLeft',
     wallArt: [
       'ToolPegboard',
       'PosterRacer',
@@ -513,7 +557,7 @@ const ROOM_SPECS = {
         label: 'Pääsali',
         spawnName: 'from-hall',
         spawnDir: 'right',
-        spawnOffsetX: 1,
+        spawnGlyph: '<',
       },
     },
     stations: {
@@ -584,11 +628,28 @@ const ROOM_SPECS = {
     wallMain: GID.wallWainscot,
     wallWindow: GID.windowClub,
     wallCorner: GID.wallCorner,
-    carpetTile: (_x, y, rugBounds) =>
-      rugBounds && (y === rugBounds.minY || y === rugBounds.maxY)
-        ? GID.carpetGold
-        : GID.carpetRed,
+    doorwayLintel: GID.clubLintel,
+    startDir: 'left',
+    carpetTile: (x, y, rugBounds) => {
+      if (!rugBounds) return GID.carpetRed
+      const isLeft = x === rugBounds.minX
+      const isRight = x === rugBounds.maxX
+      const isTop = y === rugBounds.minY
+      const isBottom = y === rugBounds.maxY
+      if (isTop && isLeft) return GID.rugRedGoldCornerTL
+      if (isTop && isRight) return GID.rugRedGoldCornerTR
+      if (isBottom && isLeft) return GID.rugRedGoldCornerBL
+      if (isBottom && isRight) return GID.rugRedGoldCornerBR
+      if (isTop) return GID.carpetGold
+      if (isBottom) return GID.rugRedGoldBottom
+      if (isLeft) return GID.rugRedGoldLeft
+      if (isRight) return GID.rugRedGoldRight
+      return GID.carpetRed
+    },
     couchDownSprite: 'CouchV2GreenDown',
+    couchUpSprite: 'CouchV5GreenUp',
+    armchairRightSprite: 'ArmchairV5GreenRight',
+    armchairLeftSprite: 'ArmchairV5GreenLeft',
     wallArt: ['BulletinBoard', 'PosterCity', 'ClubCrestBanner', 'PosterSails'],
     stationSprites: {
       1: 'RetroComputerDesk',
@@ -598,6 +659,7 @@ const ROOM_SPECS = {
       5: 'StudioDualDesk',
     },
     shelfSprite: 'LegoBookshelf',
+    showcaseSprites: ['ShowcaseTrain', 'ShowcaseCastle'],
     deskProps: {},
     exits: {
       east: {
@@ -670,6 +732,9 @@ const SURFACE_INHERIT_GLYPHS = new Set([
   'E',
   'H',
   'S',
+  'C',
+  'I',
+  'k',
 ])
 const SURFACE_MARKERS = [':', '=', '-', '|', ',']
 
@@ -767,7 +832,21 @@ function compileAsciiRoom(asciiGrid, spec) {
       if (ch === ':' || inherited === ':') {
         set(accents, w, x, y, spec.carpetTile(x, y, rugBounds))
       } else if (ch === '=' || inherited === '=') {
-        set(accents, w, x, y, GID.pier)
+        const eastCh = x + 1 < w ? rows[y][x + 1] : ''
+        const northCh = y > 0 ? rows[y - 1][x] : ''
+        const northInherited =
+          y > 0 &&
+          (SURFACE_INHERIT_GLYPHS.has(northCh) || (northCh >= '1' && northCh <= '9'))
+            ? inferInheritedSurface(asciiGrid, x, y - 1)
+            : null
+        const hasPierNorth = northCh === '=' || northInherited === '='
+        if (eastCh === '~' || eastCh === 'u') {
+          set(accents, w, x, y, GID.pierEastEdge)
+        } else if (!hasPierNorth) {
+          set(accents, w, x, y, GID.pierNorthTrim)
+        } else {
+          set(accents, w, x, y, GID.pier)
+        }
       } else if (ch === '-' || inherited === '-') {
         set(accents, w, x, y, GID.roadH)
       } else if (ch === '|' || inherited === '|') {
@@ -777,12 +856,13 @@ function compileAsciiRoom(asciiGrid, spec) {
       } else if (ch === '%') {
         set(accents, w, x, y, GID.checkered)
       } else if (ch === '_') {
-        set(accents, w, x, y, GID.welcomeMat)
+        const leftIsMat = x > 0 && rows[y][x - 1] === '_'
+        set(accents, w, x, y, leftIsMat ? GID.welcomeMatRight : GID.welcomeMatLeft)
       } else if (ch === '<') {
         set(accents, w, x, y, GID.arrowLeft)
       } else if (ch === '>') {
         set(accents, w, x, y, GID.arrowRight)
-      } else if (ch === '~') {
+      } else if (ch === '~' || ch === 'u') {
         set(accents, w, x, y, (x + y) % 2 === 0 ? GID.waterA : GID.waterB)
         set(collisions, w, x, y, COLLIDE_GID)
       }
@@ -798,7 +878,7 @@ function compileAsciiRoom(asciiGrid, spec) {
           else if (ch === 'R') set(walls, w, x, y, GID.wallRed)
           else {
             set(walls, w, x, y, spec.wallMain)
-            if (ch === 'O') stampFurniture(furnitureTop, w, 'Clock', x, y)
+            if (ch === 'O') stampFurniture(furnitureTop, w, 'ClubClock', x, y)
           }
         } else {
           set(walls, w, x, y, spec.wallCorner)
@@ -839,10 +919,13 @@ function compileAsciiRoom(asciiGrid, spec) {
       targetSpawn: exCfg.targetSpawn,
       label: exCfg.label,
     })
-    // Paint vertical doorway threshold 1 tile inside the opening
+    // Paint vertical doorway threshold 1 tile inside the opening + overhead lintel on the wall frame (`abovePlayer`)
     const threshX = side === 'west' ? 1 : w - 2
     for (let dy = 0; dy < block.h; dy++) {
       set(accents, w, threshX, block.y + dy, GID.threshV)
+    }
+    if (spec.doorwayLintel && block.y > 0) {
+      set(above, w, block.x, block.y - 1, spec.doorwayLintel)
     }
 
     const spawnTiles = exCfg.spawnGlyph
@@ -912,13 +995,33 @@ function compileAsciiRoom(asciiGrid, spec) {
     showcaseIdx++
   }
 
+  for (const block of findGlyphBlocks(asciiGrid, 'C')) {
+    stampFurniture(furniture, w, 'CoffeeTableMugs', block.x, block.y)
+    fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
+  }
+
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'I')) {
+    stampFurniture(furniture, w, 'HarborBollard', x, y)
+    set(collisions, w, x, y, COLLIDE_GID)
+  }
+
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'u')) {
+    stampFurniture(furniture, w, 'HarborBuoy', x, y)
+    set(collisions, w, x, y, COLLIDE_GID)
+  }
+
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'k')) {
+    stampFurniture(furniture, w, 'BrickCrates', x, y)
+    set(collisions, w, x, y, COLLIDE_GID)
+  }
+
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'K')) {
     stampFurniture(furniture, w, 'CoffeeDispenser', x, y)
     set(collisions, w, x, y, COLLIDE_GID)
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'G')) {
-    stampFurniture(furniture, w, 'TrophyPedestal', x, y - 1)
+    stampFurnitureSplit(furniture, above, w, 'TrophyPedestal', x, y - 1)
     set(collisions, w, x, y, COLLIDE_GID)
   }
 
@@ -933,7 +1036,7 @@ function compileAsciiRoom(asciiGrid, spec) {
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'L')) {
-    stampFurniture(furniture, w, 'FloorLamp', x, y - 1)
+    stampFurnitureSplit(furniture, above, w, 'FloorLamp', x, y - 1)
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'm')) {
@@ -952,31 +1055,24 @@ function compileAsciiRoom(asciiGrid, spec) {
     stampFurniture(furniture, w, 'PlantLarge', block.x, block.y)
   }
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === '*')) {
-    stampFurniture(furniture, w, 'PlantMonstera', x, y - 1)
+    stampFurnitureSplit(furniture, above, w, 'PlantMonstera', x, y - 1)
   }
   for (const block of findGlyphBlocks(asciiGrid, 'U')) {
     stampFurniture(furniture, w, spec.couchDownSprite, block.x, block.y)
   }
   for (const block of findGlyphBlocks(asciiGrid, 'n')) {
-    const upSprite = asciiGrid.roomId === 'arcade' ? 'CouchV3RedUp' : 'CouchV3BlueUp'
+    const upSprite = spec.couchUpSprite || 'CouchV3BlueUp'
     stampFurniture(furniture, w, upSprite, block.x, block.y)
   }
 
-  let leftArmchairIdx = 0
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === '[')) {
-    const sprite = leftArmchairIdx % 2 === 0 ? 'ArmchairV3RedRight' : 'ArmchairV3BlueRight'
+    const sprite = spec.armchairRightSprite || 'ArmchairV3BlueRight'
     stampFurniture(furniture, w, sprite, x, y)
-    leftArmchairIdx++
   }
 
-  let rightArmchairIdx = 0
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === ']')) {
-    const sprite =
-      asciiGrid.roomId === 'main-hall' && rightArmchairIdx === 0
-        ? 'ArmchairV3RedLeft'
-        : 'ArmchairV3BlueLeft'
+    const sprite = spec.armchairLeftSprite || 'ArmchairV3BlueLeft'
     stampFurniture(furniture, w, sprite, x, y)
-    rightArmchairIdx++
   }
 
   const chairSprites = ['ChairStool', 'ChairBeanbag']
@@ -1000,21 +1096,22 @@ function compileAsciiRoom(asciiGrid, spec) {
     const derived = deriveStationZone(asciiGrid, digitStr, { surround: isSurround })
 
     if (isSurround) {
-      // Building table sits in the center (`xx`) with walkable joining spots all around (`.... / .xx. / ....`)
-      stampFurniture(furniture, w, st.surroundTable, derived.tableMinX, derived.tableMinY - 1)
+      // Building table sits in the center (`xx`) with walkable joining spots all around (`.... / .xx. / ....`).
+      // Top row (`dy === 0`) draws on `abovePlayer` so avatars standing behind the table tuck naturally behind it.
+      stampFurnitureSplit(furniture, above, w, st.surroundTable, derived.tableMinX, derived.tableMinY - 1)
       for (const [px, py] of derived.padCells) {
         set(collisions, w, px, py, COLLIDE_GID)
       }
-      // Subtle joining-spot glow pads on the 4 walkable sides around the table
+      // Subtle joining-spot corner inlays on `furnitureTop` so underlying pier/road/stud surfaces stay intact!
       for (let x = derived.tableMinX; x <= derived.tableMaxX; x++) {
-        set(accents, w, x, derived.tableMinY - 1, st.padGid)
-        set(accents, w, x, derived.tableMaxY + 1, st.padGid)
+        set(furnitureTop, w, x, derived.tableMinY - 1, st.padGid)
+        set(furnitureTop, w, x, derived.tableMaxY + 1, st.padGid)
       }
-      set(accents, w, derived.tableMinX - 1, derived.tableMinY, st.padGid)
-      set(accents, w, derived.tableMaxX + 1, derived.tableMinY, st.padGid)
+      set(furnitureTop, w, derived.tableMinX - 1, derived.tableMinY, st.padGid)
+      set(furnitureTop, w, derived.tableMaxX + 1, derived.tableMinY, st.padGid)
     } else {
       for (const [px, py] of derived.padCells) {
-        set(accents, w, px, py, st.padGid)
+        set(furnitureTop, w, px, py, st.padGid)
       }
     }
 
@@ -1043,6 +1140,7 @@ function compileAsciiRoom(asciiGrid, spec) {
     w,
     h,
     startTiles,
+    startDir: spec.startDir,
     namedSpawns,
     exitLayers,
     floor,

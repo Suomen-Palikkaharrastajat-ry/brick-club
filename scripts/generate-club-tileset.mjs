@@ -379,42 +379,27 @@ rect(73, 30, 0, 2, 2, '#94a3b8')
 rect(73, 0, 30, 2, 2, '#94a3b8')
 rect(73, 30, 30, 2, 2, '#94a3b8')
 
-// ── Row 5: Portal pads & collision ───────────────────────────────────────────
-// 80: Generic translucent golden portal pad
-fillTile(80, '#000000', 0)
-rect(80, 2, 2, 28, 28, '#fac80a', 55)
-rect(80, 2, 2, 28, 2, '#fac80a', 210)
-rect(80, 2, 28, 28, 2, '#fac80a', 210)
-rect(80, 2, 2, 2, 28, '#fac80a', 210)
-rect(80, 28, 2, 2, 28, '#fac80a', 210)
-// 81: Blue portal pad
-fillTile(81, '#000000', 0)
-rect(81, 2, 2, 28, 28, '#38bdf8', 55)
-rect(81, 2, 2, 28, 2, '#38bdf8', 210)
-rect(81, 2, 28, 28, 2, '#38bdf8', 210)
-rect(81, 2, 2, 2, 28, '#38bdf8', 210)
-rect(81, 28, 2, 2, 28, '#38bdf8', 210)
-// 82: Red portal pad
-fillTile(82, '#000000', 0)
-rect(82, 2, 2, 28, 28, '#ef4444', 55)
-rect(82, 2, 2, 28, 2, '#ef4444', 210)
-rect(82, 2, 28, 28, 2, '#ef4444', 210)
-rect(82, 2, 2, 2, 28, '#ef4444', 210)
-rect(82, 28, 2, 2, 28, '#ef4444', 210)
-// 83: Green portal pad
-fillTile(83, '#000000', 0)
-rect(83, 2, 2, 28, 28, '#22c55e', 55)
-rect(83, 2, 2, 28, 2, '#22c55e', 210)
-rect(83, 2, 28, 28, 2, '#22c55e', 210)
-rect(83, 2, 2, 2, 28, '#22c55e', 210)
-rect(83, 28, 2, 2, 28, '#22c55e', 210)
-// 84: Purple portal pad
-fillTile(84, '#000000', 0)
-rect(84, 2, 2, 28, 28, '#a855f7', 55)
-rect(84, 2, 2, 28, 2, '#a855f7', 210)
-rect(84, 2, 28, 28, 2, '#a855f7', 210)
-rect(84, 2, 2, 2, 28, '#a855f7', 210)
-rect(84, 28, 2, 2, 28, '#a855f7', 210)
+// ── Row 5: Subtle corner-inlay portal pads & collision ───────────────────────
+// Soft corner ticks + faint tint so pads read cleanly on real WorkAdventure
+// without clashing against brick-club's pulsing rounded-rect zone highlight.
+function drawSubtlePad(id, hex) {
+  fillTile(id, '#000000', 0)
+  rect(id, 3, 3, 26, 26, hex, 26)
+  // 4 crisp 6px corner brackets
+  rect(id, 2, 2, 6, 2, hex, 165)
+  rect(id, 2, 2, 2, 6, hex, 165)
+  rect(id, 24, 2, 6, 2, hex, 165)
+  rect(id, 28, 2, 2, 6, hex, 165)
+  rect(id, 2, 28, 6, 2, hex, 165)
+  rect(id, 2, 24, 2, 6, hex, 165)
+  rect(id, 24, 28, 6, 2, hex, 165)
+  rect(id, 28, 24, 2, 6, hex, 165)
+}
+drawSubtlePad(80, '#fac80a') // Golden portal pad
+drawSubtlePad(81, '#38bdf8') // Blue portal pad
+drawSubtlePad(82, '#ef4444') // Red portal pad
+drawSubtlePad(83, '#22c55e') // Green portal pad
+drawSubtlePad(84, '#a855f7') // Purple portal pad
 // 85: Top-down wall shadow overlay
 fillTile(85, '#000000', 0)
 for (let y = 0; y < 12; y++) {
@@ -503,28 +488,66 @@ function blitTilePng(tileId, filename, { compositeOver = false } = {}) {
 }
 
 const TILE_OVERRIDES = [
+  // Row 0: Bright Nordic floors & crimson-gold rug
   [0, 'birchPlank.png'],
-  [1, 'birchPlank.png'],
-  [2, 'honeyParquet.png'],
-  [12, 'limestoneFoyer.png'],
-  [13, 'honeyParquet.png'],
+  [1, 'birchPlankAlt.png'],
+  [2, 'oakParquet.png'],
   [5, 'slateArcade.png'],
   [6, 'slateArcade.png'],
-  [14, 'arcadeTrim.png'],
   [7, 'rugRedGold.png'],
+  [8, 'rugRedGoldTop.png'],
+  [12, 'limestoneFoyer.png'],
+  [13, 'honeyParquet.png'],
+  [14, 'arcadeTrim.png'],
+
+  // Row 1: Unified 8x8 fine-stud baseplates
+  [16, 'studYellow.png'],
+  [17, 'studRed.png'],
+  [18, 'studBlue.png'],
   [19, 'studGreen.png'],
   [21, 'studCoolGrey.png'],
+  [25, 'studLightGrey.png'],
+
+  // Row 2: Bright Nordic clubhouse & slate-blue arcade walls
   [32, 'wallClub.png'],
-  [44, 'wallClub.png'],
   [34, 'wallArcade.png'],
-  [40, 'wallArcade.png'],
+  [37, 'wallArcadeCornice.png'],
   [38, 'wallCap.png'],
+  [40, 'wallArcadePanel.png'],
+  [41, 'wallYellow.png'],
+  [42, 'wallRed.png'],
+  [44, 'wallClub.png'],
   [46, 'wallCap.png'],
+  [47, 'wallArcadeCorner.png'],
+
+  // Row 3: Transparent doorway lintels, 2-tile welcome mat, golden arrows, threshold, pier & rug trims
+  [48, 'clubDoorwayLintel.png'],
+  [49, 'arcadeDoorwayLintel.png'],
+  [51, 'welcomeMatLeft.png'],
+  [52, 'arrowUp.png'],
+  [53, 'arrowRight.png'],
+  [54, 'arrowDown.png'],
+  [55, 'arrowLeft.png'],
+  [57, 'threshV.png'],
+  [59, 'welcomeMatRight.png'],
+  [60, 'pierEastEdge.png'],
+  [61, 'pierNorthTrim.png'],
+  [62, 'rugRedGoldBottom.png'],
+  [63, 'rugRedGoldLeft.png'],
+
+  // Row 4: Asphalt finish line, roads, harbor water, pier & rug corner/right borders
+  [64, 'checkered.png'],
   [65, 'roadH.png'],
   [66, 'roadV.png'],
   [67, 'waterA.png'],
   [68, 'waterB.png'],
   [69, 'pier.png'],
+  [73, 'roadCross.png'],
+  [74, 'rugRedGoldRight.png'],
+  [75, 'rugRedGoldCornerTL.png'],
+  [76, 'rugRedGoldCornerTR.png'],
+  [77, 'rugRedGoldCornerBL.png'],
+  [78, 'rugRedGoldCornerBR.png'],
 ]
 
 for (const [id, file] of TILE_OVERRIDES) {
