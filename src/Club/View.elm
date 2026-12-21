@@ -271,7 +271,7 @@ viewTopHud actions state strings isCompact =
         div
             [ Attr.attribute "data-top-hud" "mobile"
             , Attr.style "position" "absolute"
-            , Attr.style "top" "10px"
+            , Attr.style "top" "calc(10px + env(safe-area-inset-top, 0px))"
             , Attr.style "left" "10px"
             , Attr.style "right" "10px"
             , Attr.style "display" "flex"
@@ -342,7 +342,7 @@ viewTopHud actions state strings isCompact =
         div
             [ Attr.attribute "data-top-hud" "desktop"
             , Attr.style "position" "absolute"
-            , Attr.style "top" "12px"
+            , Attr.style "top" "calc(12px + env(safe-area-inset-top, 0px))"
             , Attr.style "left" "12px"
             , Attr.style "right" "12px"
             , Attr.style "display" "flex"
@@ -536,10 +536,10 @@ viewTogetherTip actions state strings isCompact =
             , Attr.style "position" "absolute"
             , Attr.style "top"
                 (if isCompact then
-                    "58px"
+                    "calc(58px + env(safe-area-inset-top, 0px))"
 
                  else
-                    "62px"
+                    "calc(62px + env(safe-area-inset-top, 0px))"
                 )
             , Attr.style "right"
                 (if isCompact then
@@ -612,10 +612,10 @@ viewCarriedPill actions maybeCarried strings isCompact =
                 , Attr.style "position" "absolute"
                 , Attr.style "top"
                     (if isCompact then
-                        "58px"
+                        "calc(58px + env(safe-area-inset-top, 0px))"
 
                      else
-                        "68px"
+                        "calc(68px + env(safe-area-inset-top, 0px))"
                     )
                 , Attr.style "left" "50%"
                 , Attr.style "transform" "translateX(-50%)"
@@ -786,7 +786,7 @@ viewInviteBanner actions maybeInvite strings =
                 [ Attr.attribute "role" "status"
                 , Attr.attribute "data-invite-banner" "true"
                 , Attr.style "position" "absolute"
-                , Attr.style "top" "68px"
+                , Attr.style "top" "calc(68px + env(safe-area-inset-top, 0px))"
                 , Attr.style "left" "50%"
                 , Attr.style "transform" "translateX(-50%)"
                 , Attr.style "display" "flex"
