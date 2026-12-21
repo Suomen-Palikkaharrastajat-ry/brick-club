@@ -158,6 +158,7 @@ export function createClubEngine({
   canEnterRoom = () => true,
   onNearbyZoneChanged = () => {},
   onActivateZone = () => {},
+  onStationTapGesture = () => {},
   onLocalState = () => {},
 }) {
   const canvas = document.createElement('canvas')
@@ -965,6 +966,10 @@ export function createClubEngine({
         clickedStationId = z.stationId
         break
       }
+    }
+
+    if (clickedStationId) {
+      onStationTapGesture(clickedStationId)
     }
 
     const nearby = findNearbyZone()

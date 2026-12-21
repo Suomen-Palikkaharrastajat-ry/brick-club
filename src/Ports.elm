@@ -21,6 +21,7 @@ port module Ports exposing
     , onRoomAccessDenied
     , onRoomChanged
     , onStationInvite
+    , onTiltRelayState
     , onToast
     , openExternalUrl
     , saveAuthToken
@@ -222,3 +223,8 @@ port saveTogetherPref : String -> Cmd msg
 {-| Persist the local date (`YYYY-MM-DD`) when the daily Together toolbar tip was shown.
 -}
 port saveTogetherHintDate : String -> Cmd msg
+
+
+{-| Fired when the top-level iOS motion-sensor relay state changes (`"prompt"`, `"granted"`, `"denied"`, `"not-needed"`).
+-}
+port onTiltRelayState : (String -> msg) -> Sub msg

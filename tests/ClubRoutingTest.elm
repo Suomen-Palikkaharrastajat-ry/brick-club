@@ -30,6 +30,7 @@ baseFlags : Flags
 baseFlags =
     { coarsePointer = False
     , viewportWidth = 1280
+    , tiltRelayNeedsPrompt = False
     , initialRoomId = "main-hall"
     , kickedUntil = 0
     , nowMs = 10000

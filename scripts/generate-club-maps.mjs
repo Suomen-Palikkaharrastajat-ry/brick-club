@@ -253,7 +253,8 @@ function buildMap({
             {
               name: 'openWebsitePolicy',
               type: 'string',
-              value: 'fullscreen; clipboard-read; clipboard-write',
+              value:
+                'fullscreen; clipboard-read; clipboard-write; accelerometer; gyroscope; magnetometer; gamepad; camera',
             },
             { name: 'accentColor', type: 'string', value: z.accentColor },
           ]

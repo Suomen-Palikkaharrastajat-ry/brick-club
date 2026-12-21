@@ -6,6 +6,8 @@ import {
   saveMemberClubProfile,
 } from './club-pocketbase.js'
 import { createClubSyncManager } from './club-sync.js'
+import { createClubTiltRelay } from './club-tilt-relay.js'
+import { setupClubVirtualJoystick } from './club-virtual-joystick.js'
 import {
   getInitAuth,
   triggerBackgroundAuthRefresh,
@@ -147,6 +149,20 @@ let latestProfile = savedProfile
   : null
 let app = null
 
+const TILT_STATION_IDS = new Set(['brick-racer', 'brick-sails'])
+
+const tiltRelay = createClubTiltRelay({
+  onStateChange: (state) => {
+    app?.ports.onTiltRelayState?.send(state)
+  },
+})
+
+const virtualJoystick = setupClubVirtualJoystick({
+  onVector: (x, y) => {
+    engine?.setTouchVector(x, y)
+  },
+})
+
 const sync = createClubSyncManager({
   signalingUrl,
   onPresence: (payload) => {
@@ -179,6 +195,7 @@ app = Elm.Main.init({
   flags: {
     coarsePointer,
     viewportWidth: window.innerWidth || 1280,
+    tiltRelayNeedsPrompt: tiltRelay.getState() === 'prompt',
     initialRoomId,
     kickedUntil: sync.getState().kickedUntil,
     nowMs: Date.now(),
@@ -293,7 +310,15 @@ function mountEngine() {
     onRoomChanged: (roomId) => app.ports.onRoomChanged?.send(roomId),
     onRoomAccessDenied: (targetRoom) => app.ports.onRoomAccessDenied?.send(targetRoom),
     onNearbyZoneChanged: (stationId) => app.ports.onNearbyZoneChanged?.send(stationId),
-    onActivateZone: (stationId) => app.ports.onActivateZone?.send(stationId),
+    onActivateZone: (stationId) => {
+      virtualJoystick.reset()
+      app.ports.onActivateZone?.send(stationId)
+    },
+    onStationTapGesture: (stationId) => {
+      if (TILT_STATION_IDS.has(stationId)) {
+        tiltRelay.requestPermissionFromGesture()
+      }
+    },
     onLocalState: (state) => sync.pushLocalState(state),
   })
   if (latestCarriedBuild) {

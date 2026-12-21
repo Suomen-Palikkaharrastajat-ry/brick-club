@@ -35,6 +35,7 @@ import Club.Types
         , allCategories
         , allRooms
         , buildGameColor
+        , gameStationIdFor
         , roomFromString
         , roomRequiresLogin
         , sharedClubRoom
@@ -52,6 +53,7 @@ import Json.Decode as Decode
 type alias ViewState =
     { coarsePointer : Bool
     , viewportWidth : Int
+    , tiltRelayNeedsPrompt : Bool
     , baseUrl : String
     , currentRoom : RoomId
     , nearbyStationId : String
@@ -168,12 +170,17 @@ view actions state =
             , viewTogetherTip actions state strings isCompact
             , viewCarriedPill actions state.carriedBuild strings isCompact
             , viewInviteBanner actions state.activeInvite strings
-            , viewBottomPrompt actions state strings
+            , viewBottomPrompt actions state strings isCompact drawerOpen
             , if isCompact && drawerOpen then
                 text ""
 
               else
                 viewChatBar actions state strings isCompact
+            , if (state.coarsePointer || isCompact) && not drawerOpen && state.modal == NoModal && not state.chatOpen then
+                viewVirtualJoystick strings isCompact
+
+              else
+                text ""
             , if isCompact then
                 text ""
 
@@ -637,18 +644,20 @@ viewCarriedPill actions maybeCarried strings isCompact =
                     ]
                     [ text labelText ]
                 , button
-                    [ Events.onClick actions.onTakeCarriedToGame
-                    , Attr.attribute "data-carried-go-btn" "true"
-                    , Attr.style "padding" "4px 10px"
-                    , Attr.style "border-radius" "9999px"
-                    , Attr.style "border" "0"
-                    , Attr.style "background" Brand.legoYellow
-                    , Attr.style "color" Brand.legoBlack
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "11px"
-                    , Attr.style "cursor" "pointer"
-                    , Attr.style "white-space" "nowrap"
-                    ]
+                    ([ Events.onClick actions.onTakeCarriedToGame
+                     , Attr.attribute "data-carried-go-btn" "true"
+                     , Attr.style "padding" "4px 10px"
+                     , Attr.style "border-radius" "9999px"
+                     , Attr.style "border" "0"
+                     , Attr.style "background" Brand.legoYellow
+                     , Attr.style "color" Brand.legoBlack
+                     , Attr.style "font-weight" "700"
+                     , Attr.style "font-size" "11px"
+                     , Attr.style "cursor" "pointer"
+                     , Attr.style "white-space" "nowrap"
+                     ]
+                        ++ tiltTriggerAttrs (gameStationIdFor carried.game)
+                    )
                     [ text strings.takeToGameBtn ]
                 , hudIconButton actions.onDropCarriedBuild strings.dropCarriedBtn (icon FeatherIcons.x 13)
                 ]
@@ -676,38 +685,57 @@ viewRoomTab actions state room =
     hudButton (actions.onSwitchRoom room) isActive tabContent
 
 
-viewBottomPrompt : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
-viewBottomPrompt actions state strings =
+viewBottomPrompt : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Bool -> Html msg
+viewBottomPrompt actions state strings isCompact drawerOpen =
     case Catalog.findStation state.nearbyStationId of
         Nothing ->
             text ""
 
         Just station ->
+            let
+                joystickVisible : Bool
+                joystickVisible =
+                    (state.coarsePointer || isCompact)
+                        && not drawerOpen
+                        && state.modal
+                        == NoModal
+                        && not state.chatOpen
+
+                bottomOffset : String
+                bottomOffset =
+                    if isCompact && joystickVisible then
+                        "126px"
+
+                    else
+                        "22px"
+            in
             div
                 [ Attr.style "position" "absolute"
-                , Attr.style "bottom" "22px"
+                , Attr.style "bottom" bottomOffset
                 , Attr.style "left" "50%"
                 , Attr.style "transform" "translateX(-50%)"
                 , Attr.style "z-index" "20"
                 , Attr.style "pointer-events" "auto"
                 ]
                 [ button
-                    [ Events.onClick (actions.onOpenStation station)
-                    , Attr.style "display" "flex"
-                    , Attr.style "align-items" "center"
-                    , Attr.style "gap" "10px"
-                    , Attr.style "padding" "10px 18px"
-                    , Attr.style "border-radius" "9999px"
-                    , Attr.style "border" ("2px solid " ++ station.accentColor)
-                    , Attr.style "background" "rgba(5, 19, 29, 0.90)"
-                    , Attr.style "backdrop-filter" "blur(12px)"
-                    , Attr.style "color" Brand.textOnDark
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "14px"
-                    , Attr.style "cursor" "pointer"
-                    , Attr.style "box-shadow" "0 10px 28px rgba(0, 0, 0, 0.45)"
-                    , Attr.style "white-space" "nowrap"
-                    ]
+                    ([ Events.onClick (actions.onOpenStation station)
+                     , Attr.style "display" "flex"
+                     , Attr.style "align-items" "center"
+                     , Attr.style "gap" "10px"
+                     , Attr.style "padding" "10px 18px"
+                     , Attr.style "border-radius" "9999px"
+                     , Attr.style "border" ("2px solid " ++ station.accentColor)
+                     , Attr.style "background" "rgba(5, 19, 29, 0.90)"
+                     , Attr.style "backdrop-filter" "blur(12px)"
+                     , Attr.style "color" Brand.textOnDark
+                     , Attr.style "font-weight" "700"
+                     , Attr.style "font-size" "14px"
+                     , Attr.style "cursor" "pointer"
+                     , Attr.style "box-shadow" "0 10px 28px rgba(0, 0, 0, 0.45)"
+                     , Attr.style "white-space" "nowrap"
+                     ]
+                        ++ tiltTriggerAttrs station.id
+                    )
                     [ span
                         [ Attr.style "padding" "2px 7px"
                         , Attr.style "border-radius" "6px"
@@ -776,17 +804,19 @@ viewInviteBanner actions maybeInvite strings =
                     ]
                     [ text (invite.fromName ++ strings.inviteBannerSuffix ++ stationLabel) ]
                 , button
-                    [ Events.onClick (actions.onAcceptInvite invite)
-                    , Attr.style "padding" "5px 12px"
-                    , Attr.style "border-radius" "8px"
-                    , Attr.style "border" "0"
-                    , Attr.style "background" Brand.legoYellow
-                    , Attr.style "color" Brand.legoBlack
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "12px"
-                    , Attr.style "cursor" "pointer"
-                    , Attr.style "white-space" "nowrap"
-                    ]
+                    ([ Events.onClick (actions.onAcceptInvite invite)
+                     , Attr.style "padding" "5px 12px"
+                     , Attr.style "border-radius" "8px"
+                     , Attr.style "border" "0"
+                     , Attr.style "background" Brand.legoYellow
+                     , Attr.style "color" Brand.legoBlack
+                     , Attr.style "font-weight" "700"
+                     , Attr.style "font-size" "12px"
+                     , Attr.style "cursor" "pointer"
+                     , Attr.style "white-space" "nowrap"
+                     ]
+                        ++ tiltTriggerAttrs invite.stationId
+                    )
                     [ text strings.inviteOpenBtn ]
                 , hudIconButton actions.onDismissInvite strings.inviteDismissBtn (icon FeatherIcons.x 14)
                 ]
@@ -1037,6 +1067,82 @@ viewChatRow msg =
         ]
 
 
+viewVirtualJoystick : I18n.Strings -> Bool -> Html msg
+viewVirtualJoystick strings isCompact =
+    let
+        bottomOffset : String
+        bottomOffset =
+            if isCompact then
+                "18px"
+
+            else
+                "66px"
+
+        tick : String -> String -> String -> String -> Html msg
+        tick topVal leftVal widthVal heightVal =
+            span
+                [ Attr.style "position" "absolute"
+                , Attr.style "top" topVal
+                , Attr.style "left" leftVal
+                , Attr.style "width" widthVal
+                , Attr.style "height" heightVal
+                , Attr.style "border-radius" "9999px"
+                , Attr.style "background" "rgba(255,255,255,0.28)"
+                , Attr.style "pointer-events" "none"
+                ]
+                []
+    in
+    div
+        [ Attr.attribute "data-club-joystick" "true"
+        , Attr.attribute "role" "application"
+        , Attr.attribute "aria-label" strings.joystickLabel
+        , Attr.style "position" "absolute"
+        , Attr.style "right" "18px"
+        , Attr.style "bottom" bottomOffset
+        , Attr.style "width" "96px"
+        , Attr.style "height" "96px"
+        , Attr.style "border-radius" "9999px"
+        , Attr.style "background" "rgba(5, 19, 29, 0.46)"
+        , Attr.style "backdrop-filter" "blur(10px)"
+        , Attr.style "border" "2px solid rgba(255, 255, 255, 0.26)"
+        , Attr.style "box-shadow" "0 10px 26px rgba(0, 0, 0, 0.35)"
+        , Attr.style "display" "flex"
+        , Attr.style "align-items" "center"
+        , Attr.style "justify-content" "center"
+        , Attr.style "z-index" "21"
+        , Attr.style "touch-action" "none"
+        , Attr.style "user-select" "none"
+        , Attr.style "-webkit-user-select" "none"
+        , Attr.style "pointer-events" "auto"
+        ]
+        [ div
+            [ Attr.style "position" "absolute"
+            , Attr.style "width" "56px"
+            , Attr.style "height" "56px"
+            , Attr.style "border-radius" "9999px"
+            , Attr.style "border" "1px dashed rgba(255,255,255,0.18)"
+            , Attr.style "pointer-events" "none"
+            ]
+            []
+        , tick "8px" "calc(50% - 2px)" "4px" "6px"
+        , tick "calc(100% - 14px)" "calc(50% - 2px)" "4px" "6px"
+        , tick "calc(50% - 2px)" "8px" "6px" "4px"
+        , tick "calc(50% - 2px)" "calc(100% - 14px)" "6px" "4px"
+        , div
+            [ Attr.attribute "data-club-joystick-knob" "true"
+            , Attr.style "width" "38px"
+            , Attr.style "height" "38px"
+            , Attr.style "border-radius" "9999px"
+            , Attr.style "background" "rgba(255, 255, 255, 0.78)"
+            , Attr.style "border" ("2px solid " ++ Brand.legoYellow)
+            , Attr.style "box-shadow" "0 4px 12px rgba(0, 0, 0, 0.35)"
+            , Attr.style "pointer-events" "none"
+            , Attr.style "will-change" "transform"
+            ]
+            []
+        ]
+
+
 viewCornerControls : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Html msg
 viewCornerControls actions _ strings _ =
     div
@@ -1203,7 +1309,37 @@ viewStationDrawer actions state strings isCompact station expanded reloadNonce =
                 , Attr.style "gap" "6px"
                 , Attr.style "flex-shrink" "0"
                 ]
-                [ if isConnectedToClub state.presence && not state.isMuted then
+                [ if state.tiltRelayNeedsPrompt && isTiltStationId station.id then
+                    button
+                        [ Attr.type_ "button"
+                        , Attr.attribute "data-tilt-permission-trigger" "true"
+                        , Attr.attribute "aria-label" strings.enableTiltBtn
+                        , Attr.style "display" "inline-flex"
+                        , Attr.style "align-items" "center"
+                        , Attr.style "gap" "5px"
+                        , Attr.style "padding" "6px 10px"
+                        , Attr.style "border-radius" "8px"
+                        , Attr.style "border" "1px solid rgba(250,200,10,0.65)"
+                        , Attr.style "background" "rgba(250,200,10,0.20)"
+                        , Attr.style "color" Brand.legoYellow
+                        , Attr.style "font-weight" "700"
+                        , Attr.style "font-size" "12px"
+                        , Attr.style "cursor" "pointer"
+                        , Attr.style "white-space" "nowrap"
+                        ]
+                        [ icon FeatherIcons.smartphone 14
+                        , text
+                            (if fullScreenDrawer then
+                                strings.enableTiltShort
+
+                             else
+                                strings.enableTiltBtn
+                            )
+                        ]
+
+                  else
+                    text ""
+                , if isConnectedToClub state.presence && not state.isMuted then
                     if fullScreenDrawer then
                         hudIconButton (actions.onInviteStation station.id) strings.inviteOthersBtn (icon FeatherIcons.send 15)
 
@@ -1286,7 +1422,8 @@ viewStationDrawer actions state strings isCompact station expanded reloadNonce =
         , iframe
             [ Attr.src iframeSrc
             , Attr.title (I18n.stationTitle station.id)
-            , Attr.attribute "allow" "fullscreen; clipboard-read; clipboard-write"
+            , Attr.attribute "data-station-iframe" "true"
+            , Attr.attribute "allow" "fullscreen; clipboard-read; clipboard-write; accelerometer; gyroscope; magnetometer; gamepad; camera"
             , Attr.style "flex" "1 1 auto"
             , Attr.style "width" "100%"
             , Attr.style "border" "0"
@@ -1898,16 +2035,18 @@ viewStationCard actions isMember strings station =
         , div [ Attr.style "display" "flex", Attr.style "gap" "6px", Attr.style "flex-wrap" "wrap" ]
             [ hudButton (actions.onTeleportToStation station) False [ text strings.goToStationBtn ]
             , button
-                [ Events.onClick (actions.onOpenStation station)
-                , Attr.style "padding" "6px 10px"
-                , Attr.style "border-radius" "8px"
-                , Attr.style "border" "0"
-                , Attr.style "background" station.accentColor
-                , Attr.style "color" (contrastText station.accentColor)
-                , Attr.style "font-weight" "700"
-                , Attr.style "font-size" "12px"
-                , Attr.style "cursor" "pointer"
-                ]
+                ([ Events.onClick (actions.onOpenStation station)
+                 , Attr.style "padding" "6px 10px"
+                 , Attr.style "border-radius" "8px"
+                 , Attr.style "border" "0"
+                 , Attr.style "background" station.accentColor
+                 , Attr.style "color" (contrastText station.accentColor)
+                 , Attr.style "font-weight" "700"
+                 , Attr.style "font-size" "12px"
+                 , Attr.style "cursor" "pointer"
+                 ]
+                    ++ tiltTriggerAttrs station.id
+                )
                 [ text strings.openHereBtn ]
             ]
         ]
@@ -2633,3 +2772,17 @@ contrastText hex =
 
     else
         Brand.textOnDark
+
+
+isTiltStationId : String -> Bool
+isTiltStationId stationId =
+    stationId == "brick-racer" || stationId == "brick-sails"
+
+
+tiltTriggerAttrs : String -> List (Html.Attribute msg)
+tiltTriggerAttrs stationId =
+    if isTiltStationId stationId then
+        [ Attr.attribute "data-tilt-permission-trigger" "true" ]
+
+    else
+        []

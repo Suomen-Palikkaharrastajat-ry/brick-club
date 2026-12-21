@@ -70,6 +70,7 @@ maxChatHistory =
 type alias Flags =
     { coarsePointer : Bool
     , viewportWidth : Int
+    , tiltRelayNeedsPrompt : Bool
     , initialRoomId : String
     , kickedUntil : Float
     , nowMs : Float
@@ -99,6 +100,7 @@ type alias PendingMemberTarget =
 type alias Model =
     { coarsePointer : Bool
     , viewportWidth : Int
+    , tiltRelayNeedsPrompt : Bool
     , baseUrl : String
     , pbBaseUrl : String
     , currentRoom : RoomId
@@ -183,6 +185,7 @@ type Msg
     | TickNow Time.Posix
     | ToastReceived String
     | ClearToast
+    | TiltRelayStateChanged String
     | KeyDown String Bool
     | NoOp
 
@@ -342,6 +345,7 @@ init flags =
 
             else
                 1280
+      , tiltRelayNeedsPrompt = flags.tiltRelayNeedsPrompt
       , baseUrl = flags.baseUrl
       , pbBaseUrl = flags.pbBaseUrl
       , currentRoom = initialRoom
@@ -1250,6 +1254,9 @@ update msg model =
         ClearToast ->
             ( { model | toast = Nothing }, Cmd.none )
 
+        TiltRelayStateChanged nextState ->
+            ( { model | tiltRelayNeedsPrompt = nextState == "prompt" }, Cmd.none )
+
         KeyDown key inInput ->
             if key == "Escape" then
                 if model.modal == TogetherWelcomeModal then
@@ -1367,6 +1374,7 @@ view model =
         }
         { coarsePointer = model.coarsePointer
         , viewportWidth = model.viewportWidth
+        , tiltRelayNeedsPrompt = model.tiltRelayNeedsPrompt
         , baseUrl = model.baseUrl
         , currentRoom = model.currentRoom
         , nearbyStationId = model.nearbyStationId
@@ -1450,6 +1458,7 @@ subscriptions model =
         , Ports.onCloudProfileLoaded CloudProfileLoaded
         , Ports.onCloudSaveStatus CloudSaveStatusReceived
         , Ports.onBuildCarried BuildCarriedFromIframe
+        , Ports.onTiltRelayState TiltRelayStateChanged
         , Browser.Events.onKeyDown keyDownDecoder
         , Browser.Events.onResize (\w _ -> ViewportResized w)
         , if model.kickedUntil > 0 then

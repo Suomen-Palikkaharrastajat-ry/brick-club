@@ -131,6 +131,9 @@ type alias Strings =
     , staySoloBtn : String
     , togetherTipSolo : String
     , togetherTipConnected : String
+    , enableTiltBtn : String
+    , enableTiltShort : String
+    , joystickLabel : String
     }
 
 
@@ -253,6 +256,9 @@ strings =
     , staySoloBtn = "Jatka yksin"
     , togetherTipSolo = "Tapaa muut kävijät — klikkaa Yhdessä milloin tahansa!"
     , togetherTipConnected = "Olet mukana yhteisessä kerhotilassa — hallitse täältä."
+    , enableTiltBtn = "Salli kallistus"
+    , enableTiltShort = "Kallistus"
+    , joystickLabel = "Liikkumisohjain"
     }
 
 
