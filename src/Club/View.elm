@@ -4,9 +4,9 @@ module Club.View exposing
     , view
     )
 
-{-| Top-level view for Palikkakerho (`brick-club`): full-screen clubhouse canvas,
+{-| Top-level view for Kerhohuone (`brick-club`): full-screen clubhouse canvas,
 frosted top HUD, right-hand co-website iframe drawer, bottom station prompt,
-touch D-pad, and Avatar / Directory / Together / Help modals.
+mobile virtual joystick, and Avatar / Directory / Together / Help modals.
 -}
 
 import Club.Catalog as Catalog
@@ -2244,43 +2244,86 @@ viewTogetherModal actions state strings =
                             span [ Attr.style "color" Brand.legoYellow, Attr.style "font-weight" "700" ]
                                 [ text strings.connectingLabel ]
 
+                        NoMemberOnline ->
+                            div
+                                [ Attr.attribute "data-together-no-member" "true"
+                                , Attr.style "padding" "10px 12px"
+                                , Attr.style "border-radius" "10px"
+                                , Attr.style "background" "rgba(250, 200, 10, 0.12)"
+                                , Attr.style "border" "1px solid rgba(250, 200, 10, 0.45)"
+                                , Attr.style "color" "#FDE68A"
+                                , Attr.style "font-size" "13px"
+                                , Attr.style "line-height" "1.45"
+                                ]
+                                [ text strings.noMemberOnlineNotice ]
+
                         SyncError err ->
                             span [ Attr.style "color" "#F87171", Attr.style "font-size" "13px" ]
                                 [ text err ]
 
                         _ ->
                             text ""
-                , button
-                    [ Events.onClick actions.onJoinSharedClub
-                    , Attr.disabled (isKickedCooldown || state.presence == Connecting)
-                    , Attr.style "padding" "11px 18px"
-                    , Attr.style "border-radius" "10px"
-                    , Attr.style "border" "0"
-                    , Attr.style "background"
-                        (if isKickedCooldown || state.presence == Connecting then
-                            "rgba(255,255,255,0.16)"
+                , div [ Attr.style "display" "flex", Attr.style "gap" "8px", Attr.style "flex-wrap" "wrap" ]
+                    [ button
+                        [ Events.onClick actions.onJoinSharedClub
+                        , Attr.disabled (isKickedCooldown || state.presence == Connecting)
+                        , Attr.style "flex" "1 1 180px"
+                        , Attr.style "padding" "11px 18px"
+                        , Attr.style "border-radius" "10px"
+                        , Attr.style "border" "0"
+                        , Attr.style "background"
+                            (if isKickedCooldown || state.presence == Connecting then
+                                "rgba(255,255,255,0.16)"
 
-                         else
-                            Brand.legoYellow
-                        )
-                    , Attr.style "color"
-                        (if isKickedCooldown || state.presence == Connecting then
-                            "#94A3B8"
+                             else
+                                Brand.legoYellow
+                            )
+                        , Attr.style "color"
+                            (if isKickedCooldown || state.presence == Connecting then
+                                "#94A3B8"
 
-                         else
-                            Brand.legoBlack
-                        )
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "14px"
-                    , Attr.style "cursor"
-                        (if isKickedCooldown || state.presence == Connecting then
-                            "not-allowed"
+                             else
+                                Brand.legoBlack
+                            )
+                        , Attr.style "font-weight" "700"
+                        , Attr.style "font-size" "14px"
+                        , Attr.style "cursor"
+                            (if isKickedCooldown || state.presence == Connecting then
+                                "not-allowed"
 
-                         else
-                            "pointer"
-                        )
+                             else
+                                "pointer"
+                            )
+                        ]
+                        [ text
+                            (if state.presence == NoMemberOnline && not state.isMember then
+                                strings.retryTogetherBtn
+
+                             else
+                                strings.joinSharedBtn
+                            )
+                        ]
+                    , if not state.isMember then
+                        button
+                            [ Events.onClick actions.onLogin
+                            , Attr.style "display" "inline-flex"
+                            , Attr.style "align-items" "center"
+                            , Attr.style "justify-content" "center"
+                            , Attr.style "gap" "6px"
+                            , Attr.style "padding" "11px 16px"
+                            , Attr.style "border-radius" "10px"
+                            , Attr.style "border" "1px solid rgba(250,200,10,0.45)"
+                            , Attr.style "background" "rgba(250,200,10,0.12)"
+                            , Attr.style "color" Brand.legoYellow
+                            , Attr.style "font-weight" "700"
+                            , Attr.style "font-size" "14px"
+                            , Attr.style "cursor" "pointer"
+                            ]
+                            [ icon FeatherIcons.logIn 15, text strings.loginBtn ]
+
+                      else
+                        text ""
                     ]
-                    [ text strings.joinSharedBtn ]
                 ]
 
           else
@@ -2627,6 +2670,9 @@ viewToast maybeToast strings =
 
                         "build-carried" ->
                             strings.buildCarriedToast
+
+                        "together-last-member-left" ->
+                            strings.togetherClosedNoMemberToast
 
                         "build-dropped" ->
                             strings.buildDroppedToast

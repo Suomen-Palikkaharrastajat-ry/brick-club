@@ -152,7 +152,7 @@ test('createClubSyncManager uses share.js Broadcaster API and enforces mute/kick
       assert.equal(this.opts.roomId, SHARED_CLUB_ROOM)
       assert.equal(this.opts.takeover, true)
       assert.equal(this.opts.reconnect, true)
-      assert.equal(this.opts.closeOnUnload, false)
+      assert.equal(this.opts.closeOnUnload, true)
       this.opts.onStatus('live')
     }
     broadcast(msg) {
@@ -227,7 +227,182 @@ test('createClubSyncManager uses share.js Broadcaster API and enforces mute/kick
   // Clean up timers
   manager.leaveRoom()
   assert.ok(broadcasted.some((m) => m.type === 'club_visitors' && Array.isArray(m.mutedIds)))
+  assert.ok(broadcasted.some((m) => m.type === 'club_closed_no_members'))
   assert.equal(droppedPeers.length, 0) // delayed drop cancelled on leaveRoom
+})
+
+test('non-member guest never starts Broadcaster and disconnects to no-member when no member is online', async () => {
+  let broadcasterCreated = false
+  let viewerStopped = false
+  const presences = []
+
+  class ForbiddenBroadcaster {
+    constructor() {
+      broadcasterCreated = true
+      throw new Error('Guest must never create Broadcaster')
+    }
+  }
+
+  class SilentViewer {
+    async start() {
+      // No broadcaster in room -> never receives an offer or goes live
+    }
+    stop() {
+      viewerStopped = true
+    }
+  }
+
+  const manager = createClubSyncManager({
+    storage: createMemoryStorage(),
+    initialIsMember: false,
+    memberConnectTimeoutMs: 25,
+    BroadcasterClass: ForbiddenBroadcaster,
+    ViewerClass: SilentViewer,
+    onPresence: (p) => presences.push(p),
+  })
+
+  await manager.joinSharedClub()
+  await new Promise((r) => setTimeout(r, 60))
+
+  assert.equal(broadcasterCreated, false)
+  assert.equal(viewerStopped, true)
+  assert.equal(manager.getState().role, 'solo')
+  const last = presences[presences.length - 1]
+  assert.equal(last.status, 'no-member')
+  assert.equal(last.detail, 'no-member-online')
+})
+
+test('guest disconnects immediately when last member leaves or club_visitors has zero members', async () => {
+  let viewerOpts = null
+  let viewerStopped = false
+  const presences = []
+
+  class LiveViewer {
+    constructor(opts) {
+      viewerOpts = opts
+    }
+    async start() {
+      viewerOpts.onStatus('live')
+    }
+    sendMessage() {
+      return true
+    }
+    stop() {
+      viewerStopped = true
+    }
+  }
+
+  const manager = createClubSyncManager({
+    storage: createMemoryStorage(),
+    initialIsMember: false,
+    memberConnectTimeoutMs: 50,
+    memberHandoffGraceMs: 30,
+    ViewerClass: LiveViewer,
+    onPresence: (p) => presences.push(p),
+  })
+
+  const role = await manager.joinSharedClub()
+  assert.equal(role, 'viewer')
+
+  // Host announces last member left -> instant disconnect
+  viewerOpts.onSnapshot({ type: 'club_closed_no_members' })
+  assert.equal(viewerStopped, true)
+  assert.equal(manager.getState().role, 'solo')
+  assert.equal(presences[presences.length - 1].status, 'no-member')
+  assert.equal(presences[presences.length - 1].detail, 'last-member-left')
+
+  // Rejoin and simulate abrupt channel close with no remaining member taking over
+  viewerStopped = false
+  await manager.joinSharedClub()
+  viewerOpts.onStatus('closed')
+  await new Promise((r) => setTimeout(r, 60))
+  assert.equal(viewerStopped, true)
+  assert.equal(manager.getState().role, 'solo')
+  assert.equal(presences[presences.length - 1].status, 'no-member')
+
+  // Rejoin and receive visitor snapshot containing zero members -> instant disconnect
+  viewerStopped = false
+  await manager.joinSharedClub()
+  viewerOpts.onSnapshot({
+    type: 'club_visitors',
+    visitors: [{ id: 'other-guest', name: 'Vieras', room: 'main-hall', isMember: false }],
+  })
+  assert.equal(viewerStopped, true)
+  assert.equal(manager.getState().role, 'solo')
+})
+
+test('signing out as the last member host broadcasts club_closed_no_members and disconnects', async () => {
+  const broadcasted = []
+  const presences = []
+  let stoppedWithNotify = false
+
+  class FakeBroadcaster {
+    constructor(opts) {
+      this.opts = opts
+    }
+    async start() {
+      this.opts.onStatus('live')
+    }
+    broadcast(msg) {
+      broadcasted.push(msg)
+    }
+    stop(opts) {
+      stoppedWithNotify = Boolean(opts?.notifyRoom)
+    }
+  }
+
+  const manager = createClubSyncManager({
+    storage: createMemoryStorage(),
+    initialIsMember: true,
+    BroadcasterClass: FakeBroadcaster,
+    onPresence: (p) => presences.push(p),
+  })
+
+  assert.equal(await manager.joinSharedClub(), 'host')
+  manager.setMemberStatus(false)
+
+  assert.equal(stoppedWithNotify, true)
+  assert.ok(broadcasted.some((m) => m.type === 'club_closed_no_members'))
+  assert.equal(manager.getState().role, 'solo')
+  assert.equal(presences[presences.length - 1].status, 'no-member')
+})
+
+test('leaving host does NOT close room for guests when another logged-in member is online', async () => {
+  let activeBroadcaster = null
+  const broadcasted = []
+
+  class FakeBroadcaster {
+    constructor(opts) {
+      this.opts = opts
+      activeBroadcaster = this
+    }
+    async start() {
+      this.opts.onStatus('live')
+    }
+    broadcast(msg) {
+      broadcasted.push(msg)
+    }
+    stop() {}
+  }
+
+  const manager = createClubSyncManager({
+    storage: createMemoryStorage(),
+    initialIsMember: true,
+    BroadcasterClass: FakeBroadcaster,
+    nowFn: () => 100_000,
+  })
+
+  assert.equal(await manager.joinSharedClub(), 'host')
+  activeBroadcaster.opts.onParticipantMessage('peer-m2', {
+    type: 'club_state',
+    state: { id: 'member-2', name: 'Toinen jäsen', room: 'main-hall', isMember: true },
+  })
+
+  manager.leaveRoom()
+  assert.equal(
+    broadcasted.some((m) => m.type === 'club_closed_no_members'),
+    false,
+  )
 })
 
 test('createClubSyncManager falls back to Viewer when Broadcaster rejects and persists kick cooldown', async () => {

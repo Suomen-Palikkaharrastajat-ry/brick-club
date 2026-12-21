@@ -484,4 +484,36 @@ suite =
                     , openedGameId = openedGameId
                     , carriedAfterDrop = afterDrop.carriedBuild
                     }
+        , test "PresenceUpdated with no-member disconnects cleanly and shows toast when last member leaves" <|
+            \_ ->
+                let
+                    joinedPayload : Encode.Value
+                    joinedPayload =
+                        Encode.object
+                            [ ( "status", Encode.string "joined" )
+                            , ( "roomCode", Encode.string "KERHOTILA" )
+                            , ( "visitors", Encode.list identity [] )
+                            ]
+
+                    noMemberPayload : Encode.Value
+                    noMemberPayload =
+                        Encode.object
+                            [ ( "status", Encode.string "no-member" )
+                            , ( "detail", Encode.string "last-member-left" )
+                            , ( "visitors", Encode.list identity [] )
+                            ]
+
+                    ( joinedModel, _ ) =
+                        update (PresenceUpdated joinedPayload) sampleModel
+
+                    ( closedModel, _ ) =
+                        update (PresenceUpdated noMemberPayload) joinedModel
+                in
+                Expect.equal
+                    { presence = NoMemberOnline
+                    , toast = Just "together-last-member-left"
+                    }
+                    { presence = closedModel.presence
+                    , toast = closedModel.toast
+                    }
         ]

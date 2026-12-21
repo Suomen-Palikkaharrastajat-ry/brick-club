@@ -1,6 +1,6 @@
 module ClubCatalogTest exposing (suite)
 
-{-| Unit tests for the Palikkakerho station catalog and Finnish copy.
+{-| Unit tests for the Kerhohuone station catalog and Finnish copy.
 -}
 
 import Club.Catalog as Catalog

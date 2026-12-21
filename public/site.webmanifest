@@ -1,6 +1,6 @@
 {
-  "name": "Palikkakerho — Suomen Palikkaharrastajat ry",
-  "short_name": "Palikkakerho",
+  "name": "Kerhohuone — Suomen Palikkaharrastajat ry",
+  "short_name": "Kerhohuone",
   "description": "Suomen Palikkaharrastajat ry:n virtuaalinen kerhotalo",
   "start_url": "./",
   "display": "standalone",

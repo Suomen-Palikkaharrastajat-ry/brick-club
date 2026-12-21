@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Palikkakerho (`brick-club`) incorporates and adapts assets and tooling from the following projects:
+Kerhohuone (`brick-club`) incorporates and adapts assets and tooling from the following projects:
 
 ## WorkAdventure Assets & License
 

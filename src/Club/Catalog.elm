@@ -7,7 +7,7 @@ module Club.Catalog exposing
     )
 
 {-| Authoritative portal catalog for all Suomen Palikkaharrastajat ry services,
-games, and game-specific building workbenches inside Palikkakerho.
+games, and game-specific building workbenches inside Kerhohuone.
 -}
 
 import Club.Types exposing (BuildGame(..), CarriedBuild, RoomId(..), Station, StationAction(..), StationCategory(..))

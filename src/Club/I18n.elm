@@ -7,13 +7,13 @@ module Club.I18n exposing
     , strings
     )
 
-{-| Finnish-only UI copy for Palikkakerho (`brick-club`).
+{-| Finnish-only UI copy for Kerhohuone (`brick-club`).
 -}
 
 import Club.Types exposing (RoomId(..), StationCategory(..))
 
 
-{-| UI string table for Palikkakerho.
+{-| UI string table for Kerhohuone.
 -}
 type alias Strings =
     { brandName : String
@@ -134,6 +134,9 @@ type alias Strings =
     , enableTiltBtn : String
     , enableTiltShort : String
     , joystickLabel : String
+    , noMemberOnlineNotice : String
+    , togetherClosedNoMemberToast : String
+    , retryTogetherBtn : String
     }
 
 
@@ -141,7 +144,7 @@ type alias Strings =
 -}
 strings : Strings
 strings =
-    { brandName = "Palikkakerho"
+    { brandName = "Kerhohuone"
     , directoryBtn = "Hakemisto"
     , togetherBtn = "Yhdessä"
     , avatarBtn = "Hahmo"
@@ -185,7 +188,7 @@ strings =
     , joinSharedBtn = "Liity kerhotilaan"
     , leaveSharedBtn = "Poistu yhteistilasta"
     , visitorsLabel = "Kävijät"
-    , soloSharedHint = "Liity kaikkien yhteiseen kerhotilaan nähdäksesi muut kävijät."
+    , soloSharedHint = "Yhdessä-tila on avoinna aina, kun vähintään yksi kirjautunut jäsen on paikalla."
     , connectingLabel = "Yhdistetään…"
     , hostingLabel = "Isännöit kerhotilaa"
     , joinedLabel = "Kerhotilassa"
@@ -243,22 +246,25 @@ strings =
     , cancelBtn = "Peruuta"
     , logoutFromMembersToast = "Kirjauduit ulos — siirryttiin Pääsaliin."
     , menuBtn = "Valikko"
-    , mobileMenuTitle = "Palikkakerho"
+    , mobileMenuTitle = "Kerhohuone"
     , carriedLabel = "Kannossa"
     , takeToGameBtn = "Vie peliin"
     , dropCarriedBtn = "Laske pois"
     , carriedLoadedBadge = "Kannossa oleva rakennelma mukana"
     , buildCarriedToast = "Rakennelma otettu mukaan! Vie se peliasemalle."
     , buildDroppedToast = "Rakennelma laskettu pois."
-    , togetherWelcomeTitle = "Tervetuloa Palikkakerhoon!"
+    , togetherWelcomeTitle = "Tervetuloa Kerhohuoneeseen!"
     , togetherWelcomeBody = "Haluatko liittyä yhteiseen kerhotilaan, jossa näet muut kävijät, voit jutella ja kutsua kavereita peliasemille?"
-    , togetherWelcomeHint = "Valintasi tallennetaan — voit vaihtaa tilaa milloin tahansa Yhdessä-painikkeesta."
+    , togetherWelcomeHint = "Yhdessä-tila on avoinna aina, kun vähintään yksi kirjautunut jäsen on paikalla. Valintasi tallennetaan — voit vaihtaa tilaa milloin tahansa Yhdessä-painikkeesta."
     , staySoloBtn = "Jatka yksin"
     , togetherTipSolo = "Tapaa muut kävijät — klikkaa Yhdessä milloin tahansa!"
     , togetherTipConnected = "Olet mukana yhteisessä kerhotilassa — hallitse täältä."
     , enableTiltBtn = "Salli kallistus"
     , enableTiltShort = "Kallistus"
     , joystickLabel = "Liikkumisohjain"
+    , noMemberOnlineNotice = "Yhdessä-tila ei ole juuri nyt auki, koska yhtään kirjautunutta jäsentä ei ole paikalla. Kirjaudu jäsenenä avataksesi kerhohuoneen muille tai yritä myöhemmin uudelleen."
+    , togetherClosedNoMemberToast = "Viimeinen jäsen poistui — Yhdessä-tila suljettiin."
+    , retryTogetherBtn = "Tarkista uudelleen"
     }
 
 

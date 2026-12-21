@@ -165,6 +165,7 @@ const virtualJoystick = setupClubVirtualJoystick({
 
 const sync = createClubSyncManager({
   signalingUrl,
+  initialIsMember: Boolean(activeAuth.token),
   onPresence: (payload) => {
     app?.ports.onPresenceChanged?.send(payload)
   },
@@ -252,11 +253,13 @@ app.ports.saveAuthToken?.subscribe(({ token, model }) => {
     model: model || '',
     userId: parseAuthUserId(model),
   }
+  sync.setMemberStatus(Boolean(activeAuth.token))
   void syncCloudProfileOnSignIn(activeAuth.token, activeAuth.model)
 })
 
 app.ports.clearAuthToken?.subscribe(() => {
   activeAuth = { token: '', model: '', userId: '' }
+  sync.setMemberStatus(false)
 })
 
 app.ports.saveProfileToCloud?.subscribe(async (profile) => {
@@ -351,6 +354,9 @@ app.ports.switchRoom?.subscribe((roomId) => {
 
 app.ports.updateProfile?.subscribe((profile) => {
   latestProfile = profile
+  if (typeof profile?.isMember === 'boolean') {
+    sync.setMemberStatus(profile.isMember)
+  }
   engine?.setProfile(profile)
   saveProfile(profile)
 })

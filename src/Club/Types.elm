@@ -51,7 +51,7 @@ module Club.Types exposing
     , togetherPrefToString
     )
 
-{-| Core domain types and JSON codecs for Palikkakerho (`brick-club`).
+{-| Core domain types and JSON codecs for Kerhohuone (`brick-club`).
 -}
 
 import Json.Decode as Decode exposing (Decoder)
@@ -289,7 +289,7 @@ togetherPrefToString pref =
             "solo"
 
 
-{-| Metadata for an interactive Palikkakerho portal station.
+{-| Metadata for an interactive Kerhohuone portal station.
 -}
 type alias Station =
     { id : String
@@ -474,6 +474,7 @@ type PresenceStatus
     | Connecting
     | Hosting String
     | Joined String
+    | NoMemberOnline
     | Kicked Float
     | SyncError String
 
@@ -708,6 +709,9 @@ decodePresencePayload =
 
                         "joined" ->
                             Joined code
+
+                        "no-member" ->
+                            NoMemberOnline
 
                         "kicked" ->
                             Kicked kickedUntil

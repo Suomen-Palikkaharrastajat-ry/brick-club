@@ -1,9 +1,14 @@
 /**
  * Single shared room multiplayer presence, chat, station invites, and member
- * moderation for Palikkakerho (`brick-club`).
+ * moderation for Kerhohuone (`brick-club`).
  *
  * Uses the Brick Family Cloudflare signaling Worker (`notes/signaling`) via
  * `Broadcaster` / `Viewer` from `brick-frame-game/runtime/share.js`.
+ *
+ * Member-presence rule: Together is only available while at least one signed-in
+ * association member is online. Only logged-in members may host (`Broadcaster`)
+ * the shared room; non-member guests join strictly as `Viewer` and disconnect
+ * automatically when the last logged-in member leaves or signs out.
  */
 import {
   Broadcaster,
@@ -20,6 +25,8 @@ export const KICK_COOLDOWN_MS = 5 * 60 * 1000
 export const KICK_STORAGE_KEY = 'palikkakehys.club.kickedUntil'
 export const HOST_ELECTION_MIN_MS = 500
 export const HOST_ELECTION_MAX_MS = 1400
+export const MEMBER_CONNECT_TIMEOUT_MS = 3500
+export const MEMBER_HANDOFF_GRACE_MS = 3500
 
 const STATION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/i
 const ROOM_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i
@@ -166,6 +173,9 @@ function makeMessageId(nowMs) {
 
 export function createClubSyncManager({
   signalingUrl = DEFAULT_SIGNALING_URL,
+  initialIsMember = false,
+  memberConnectTimeoutMs = MEMBER_CONNECT_TIMEOUT_MS,
+  memberHandoffGraceMs = MEMBER_HANDOFF_GRACE_MS,
   onPresence = () => {},
   onVisitors = () => {},
   onChatMessage = () => {},
@@ -179,12 +189,14 @@ export function createClubSyncManager({
   nowFn = Date.now,
 } = {}) {
   const selfId = makeSelfId()
+  let isLocalMember = Boolean(initialIsMember)
   let role = 'solo'
   let roomCode = ''
   let broadcaster = null
   let viewer = null
   let tickTimer = null
   let retryTimer = null
+  let memberWaitTimer = null
   let kickTimers = new Set()
   let sessionToken = 0
   let lastLocalState = null
@@ -281,6 +293,13 @@ export function createClubSyncManager({
     }
   }
 
+  function clearMemberWaitTimer() {
+    if (memberWaitTimer) {
+      clearTimeout(memberWaitTimer)
+      memberWaitTimer = null
+    }
+  }
+
   function clearKickTimers() {
     for (const id of kickTimers) {
       clearTimeout(id)
@@ -288,7 +307,15 @@ export function createClubSyncManager({
     kickTimers.clear()
   }
 
+  function hasAnyOtherMember() {
+    for (const entry of visitors.values()) {
+      if (entry && entry.isMember) return true
+    }
+    return false
+  }
+
   function cleanup({ notifyRoom = false } = {}) {
+    clearMemberWaitTimer()
     if (tickTimer) {
       clearInterval(tickTimer)
       tickTimer = null
@@ -318,8 +345,34 @@ export function createClubSyncManager({
     onVisitors([])
   }
 
+  function disconnectNoMember(reason = 'no-member-online', { notifyRoom = false } = {}) {
+    sessionToken++
+    clearRetryTimer()
+    clearMemberWaitTimer()
+    cleanup({ notifyRoom })
+    mutedIds = new Set()
+    role = 'solo'
+    roomCode = ''
+    emitPresence('no-member', reason)
+  }
+
+  function startMemberWaitTimer(expectedToken, timeoutMs, reason) {
+    clearMemberWaitTimer()
+    const waitMs = Math.max(10, Number(timeoutMs) || MEMBER_CONNECT_TIMEOUT_MS)
+    memberWaitTimer = setTimeout(() => {
+      memberWaitTimer = null
+      if (sessionToken === expectedToken && !isLocalMember) {
+        disconnectNoMember(reason)
+      }
+    }, waitMs)
+  }
+
   function broadcastHostSnapshot() {
     if (!broadcaster || role !== 'host') return
+    if (!isLocalMember) {
+      setMemberStatus(false)
+      return
+    }
     const now = nowFn()
     visitors = pruneStaleVisitors(visitors, now)
     for (const [vid, pid] of Array.from(peerByVisitorId.entries())) {
@@ -332,8 +385,16 @@ export function createClubSyncManager({
     if (lastLocalState) {
       list.push({
         ...lastLocalState,
-        isMember: Boolean(lastLocalState.isMember),
+        isMember: true,
         isMuted: mutedIds.has(selfId),
+      })
+    } else {
+      list.push({
+        id: selfId,
+        name: 'Jäsen',
+        room: 'main-hall',
+        isMember: true,
+        isMuted: false,
       })
     }
     broadcaster.broadcast({
@@ -484,21 +545,30 @@ export function createClubSyncManager({
   }
 
   function scheduleHostElectionRetry(expectedToken) {
-    if (retryTimer || sessionToken !== expectedToken || activeKickedUntil() > 0) return
+    if (!isLocalMember || retryTimer || sessionToken !== expectedToken || activeKickedUntil() > 0) {
+      return
+    }
     const span = HOST_ELECTION_MAX_MS - HOST_ELECTION_MIN_MS + 1
     const delay = HOST_ELECTION_MIN_MS + Math.floor(Math.max(0, Math.min(0.9999, randomFn())) * span)
     retryTimer = setTimeout(() => {
       retryTimer = null
-      if (sessionToken === expectedToken && activeKickedUntil() === 0) {
+      if (sessionToken === expectedToken && isLocalMember && activeKickedUntil() === 0) {
         void joinSharedClub()
       }
     }, delay)
   }
 
-  async function connectAsViewer(token) {
+  async function connectAsViewer(
+    token,
+    { waitReason = null, waitTimeoutMs = memberConnectTimeoutMs } = {},
+  ) {
     if (sessionToken !== token) return 'cancelled'
     role = 'connecting'
     let sawLive = false
+    if (!isLocalMember && waitReason) {
+      startMemberWaitTimer(token, waitTimeoutMs, waitReason)
+    }
+
     const candidateViewer = new ViewerClass({
       signalingUrl,
       roomId: SHARED_CLUB_ROOM,
@@ -506,20 +576,31 @@ export function createClubSyncManager({
       onStatus: (state) => {
         if (sessionToken !== token) return
         if (state === 'live' || state === 'connected' || state === 'open') {
+          clearMemberWaitTimer()
           sawLive = true
           role = 'viewer'
           emitPresence('joined')
         } else if (state === 'ended' || state === 'closed') {
-          scheduleHostElectionRetry(token)
+          if (isLocalMember) {
+            scheduleHostElectionRetry(token)
+          } else {
+            startMemberWaitTimer(token, memberHandoffGraceMs, 'last-member-left')
+          }
           emitPresence('connecting', 're-electing')
         } else if (state === 'connecting' || state === 'reconnecting') {
           if (!sawLive) emitPresence('connecting')
         } else if (state === 'error') {
-          emitPresence('error', 'connection-error')
+          if (!isLocalMember) {
+            disconnectNoMember(sawLive ? 'last-member-left' : 'no-member-online')
+          } else {
+            emitPresence('error', 'connection-error')
+          }
         }
       },
       onChannelOpen: () => {
         if (sessionToken !== token || !viewer) return
+        clearMemberWaitTimer()
+        sawLive = true
         role = 'viewer'
         if (lastLocalState) {
           viewer.sendMessage({ type: 'club_state', state: lastLocalState })
@@ -528,12 +609,33 @@ export function createClubSyncManager({
       },
       onChannelClose: () => {
         if (sessionToken !== token) return
+        if (isLocalMember) {
+          scheduleHostElectionRetry(token)
+        } else {
+          startMemberWaitTimer(token, memberHandoffGraceMs, 'last-member-left')
+        }
         emitPresence('connecting', 'channel-closed')
       },
       onSnapshot: (msg) => {
         if (sessionToken !== token || !msg || typeof msg !== 'object') return
 
+        if (msg.type === 'club_closed_no_members') {
+          if (isLocalMember) {
+            scheduleHostElectionRetry(token)
+          } else {
+            disconnectNoMember('last-member-left')
+          }
+          return
+        }
+
         if (msg.type === 'club_visitors' && Array.isArray(msg.visitors)) {
+          const roomHasMember =
+            isLocalMember || msg.visitors.some((v) => Boolean(v && v.isMember))
+          if (!roomHasMember) {
+            disconnectNoMember('last-member-left')
+            return
+          }
+          clearMemberWaitTimer()
           if (Array.isArray(msg.mutedIds)) {
             mutedIds = new Set(msg.mutedIds.filter((id) => typeof id === 'string'))
           }
@@ -586,7 +688,6 @@ export function createClubSyncManager({
     })
 
     viewer = candidateViewer
-    role = 'viewer'
     try {
       await candidateViewer.start()
       if (sessionToken !== token || viewer !== candidateViewer) {
@@ -598,19 +699,23 @@ export function createClubSyncManager({
         return 'cancelled'
       }
       tickTimer = setInterval(() => {
-        if (viewer === candidateViewer && lastLocalState) {
+        if (viewer === candidateViewer && lastLocalState && role === 'viewer') {
           viewer.sendMessage({ type: 'club_state', state: lastLocalState })
         }
       }, 100)
-      return 'viewer'
+      return sawLive ? 'viewer' : 'connecting'
     } catch (err) {
       if (sessionToken === token) {
-        cleanup({ notifyRoom: false })
-        role = 'solo'
-        roomCode = ''
-        emitPresence('error', String(err?.message || err))
+        if (!isLocalMember) {
+          disconnectNoMember('no-member-online')
+        } else {
+          cleanup({ notifyRoom: false })
+          role = 'solo'
+          roomCode = ''
+          emitPresence('error', String(err?.message || err))
+        }
       }
-      return 'error'
+      return !isLocalMember ? 'no-member' : 'error'
     }
   }
 
@@ -624,6 +729,7 @@ export function createClubSyncManager({
     }
 
     clearRetryTimer()
+    clearMemberWaitTimer()
     const token = ++sessionToken
     cleanup({ notifyRoom: false })
     mutedIds = new Set()
@@ -631,12 +737,21 @@ export function createClubSyncManager({
     role = 'connecting'
     emitPresence('connecting')
 
+    // Non-member guests can never open or host the Together room on their own;
+    // they only connect as viewers if a logged-in member is actively hosting.
+    if (!isLocalMember) {
+      return connectAsViewer(token, {
+        waitReason: 'no-member-online',
+        waitTimeoutMs: memberConnectTimeoutMs,
+      })
+    }
+
     const candidateBroadcaster = new BroadcasterClass({
       signalingUrl,
       roomId: SHARED_CLUB_ROOM,
       reconnect: true,
       takeover: true,
-      closeOnUnload: false,
+      closeOnUnload: true,
       onStatus: (state) => {
         if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
         if (state === 'live' || state === 'open' || state === 'connected' || state === 'waiting') {
@@ -690,8 +805,16 @@ export function createClubSyncManager({
   }
 
   function leaveRoom() {
+    if (role === 'host' && broadcaster && !hasAnyOtherMember()) {
+      try {
+        broadcaster.broadcast({ type: 'club_closed_no_members' })
+      } catch {
+        // ignore
+      }
+    }
     sessionToken++
     clearRetryTimer()
+    clearMemberWaitTimer()
     cleanup({ notifyRoom: true })
     mutedIds = new Set()
     role = 'solo'
@@ -699,11 +822,59 @@ export function createClubSyncManager({
     emitPresence('solo')
   }
 
+  function setMemberStatus(nextIsMember) {
+    const next = Boolean(nextIsMember)
+    const prev = isLocalMember
+    isLocalMember = next
+    if (lastLocalState) {
+      lastLocalState = { ...lastLocalState, isMember: next }
+    }
+    if (!prev || next) return
+
+    // Logged-in member signed out while in Together mode.
+    if (role === 'host' && broadcaster) {
+      if (!hasAnyOtherMember()) {
+        try {
+          broadcaster.broadcast({ type: 'club_closed_no_members' })
+        } catch {
+          // ignore
+        }
+        disconnectNoMember('last-member-left', { notifyRoom: true })
+      } else {
+        // Yield host so a remaining logged-in member takes over, and stay as guest viewer.
+        const token = ++sessionToken
+        clearRetryTimer()
+        clearMemberWaitTimer()
+        cleanup({ notifyRoom: true })
+        role = 'connecting'
+        emitPresence('connecting', 'yielding-host')
+        void connectAsViewer(token, {
+          waitReason: 'last-member-left',
+          waitTimeoutMs: memberHandoffGraceMs,
+        })
+      }
+      return
+    }
+
+    if (role === 'viewer') {
+      if (!hasAnyOtherMember()) {
+        disconnectNoMember('last-member-left')
+      } else if (viewer && lastLocalState) {
+        viewer.sendMessage({ type: 'club_state', state: lastLocalState })
+      }
+    }
+  }
+
   function pushLocalState(state) {
+    const memberFlag =
+      typeof state?.isMember === 'boolean' ? state.isMember : isLocalMember
     lastLocalState = {
       ...state,
       id: selfId,
-      isMember: Boolean(state?.isMember),
+      isMember: memberFlag,
+    }
+    if (memberFlag !== isLocalMember) {
+      setMemberStatus(memberFlag)
     }
   }
 
@@ -787,6 +958,7 @@ export function createClubSyncManager({
     selfId,
     joinSharedClub,
     leaveRoom,
+    setMemberStatus,
     pushLocalState,
     sendChat,
     sendInvite,
@@ -796,6 +968,7 @@ export function createClubSyncManager({
       role,
       roomCode,
       selfId,
+      isMember: isLocalMember,
       kickedUntil: activeKickedUntil(),
       isMuted: mutedIds.has(selfId),
       mutedIds: Array.from(mutedIds),

@@ -1,6 +1,6 @@
 module Main exposing (Flags, Model, Msg(..), init, main, update)
 
-{-| Entry point for Palikkakerho (`brick-club`) — the lightweight 2D Tiled
+{-| Entry point for Kerhohuone (`brick-club`) — the lightweight 2D Tiled
 clubhouse portal for the Brick Family ecosystem.
 -}
 
@@ -713,6 +713,28 @@ update msg model =
                                             model.modal
                                     , cmds = []
                                     }
+
+                        autoJoinAfterLogin : List (Cmd Msg)
+                        autoJoinAfterLogin =
+                            if
+                                (model.togetherPref == TogetherAuto || model.presence == NoMemberOnline)
+                                    && model.kickedUntil
+                                    == 0
+                                    && (case model.presence of
+                                            Hosting _ ->
+                                                False
+
+                                            Joined _ ->
+                                                False
+
+                                            _ ->
+                                                True
+                                       )
+                            then
+                                [ Ports.joinSharedClub () ]
+
+                            else
+                                []
                     in
                     ( { model
                         | session = nextSession
@@ -723,6 +745,12 @@ update msg model =
                         , drawer = oauthRedirect.drawer
                         , modal = oauthRedirect.modal
                         , pendingMemberTarget = Nothing
+                        , presence =
+                            if not (List.isEmpty autoJoinAfterLogin) then
+                                Connecting
+
+                            else
+                                model.presence
                         , toast = Just "login-success"
                       }
                     , Cmd.batch
@@ -733,6 +761,7 @@ update msg model =
                          , Ports.updateProfile (encodeProfileWithMember True nextProfile)
                          ]
                             ++ oauthRedirect.cmds
+                            ++ autoJoinAfterLogin
                             ++ [ clearToastAfterDelay ]
                         )
                     )
@@ -1200,14 +1229,42 @@ update msg model =
 
                             else
                                 model.kickedUntil
+
+                        wasConnected : Bool
+                        wasConnected =
+                            case model.presence of
+                                Hosting _ ->
+                                    True
+
+                                Joined _ ->
+                                    True
+
+                                _ ->
+                                    False
+
+                        closedByLastMember : Bool
+                        closedByLastMember =
+                            decoded.status
+                                == NoMemberOnline
+                                && (wasConnected || decoded.detail == "last-member-left")
                     in
                     ( { model
                         | presence = decoded.status
                         , visitors = decoded.visitors
                         , kickedUntil = nextKick
                         , isMuted = decoded.isMuted
+                        , toast =
+                            if closedByLastMember then
+                                Just "together-last-member-left"
+
+                            else
+                                model.toast
                       }
-                    , Cmd.none
+                    , if closedByLastMember then
+                        clearToastAfterDelay
+
+                      else
+                        Cmd.none
                     )
 
                 Err _ ->

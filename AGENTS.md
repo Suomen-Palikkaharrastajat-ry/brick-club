@@ -1,6 +1,6 @@
 # Brick Club (`brick-club`) — Developer & Agent Guide
 
-**Palikkakerho (`brick-club`)** is the 2D clubhouse portal for **Suomen Palikkaharrastajat ry**, deployed to `https://kerhotila.palikkaharrastajat.fi/`.
+**Kerhohuone (`brick-club`)** is the 2D clubhouse portal for **Suomen Palikkaharrastajat ry**, deployed to `https://kerhotila.palikkaharrastajat.fi/`.
 
 - **UI language:** Finnish-only (no language switcher).
 - **Stack:** Elm 0.19.1 UI shell (`src/`) + HTML5 Canvas 2D Tiled map engine (`club-engine.js`) + Vite (`vite.config.mjs`) + Nix `devenv` (`devenv.nix`).
