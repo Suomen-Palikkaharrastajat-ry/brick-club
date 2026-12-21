@@ -132,7 +132,7 @@ view actions state =
 
         isCompact : Bool
         isCompact =
-            state.viewportWidth < 768
+            isCompactViewport state.viewportWidth state.coarsePointer
 
         drawerOpen : Bool
         drawerOpen =
@@ -223,6 +223,16 @@ view actions state =
             TogetherWelcomeModal ->
                 viewModalShell actions strings strings.togetherWelcomeTitle (viewTogetherWelcomeModal actions strings)
         ]
+
+
+{-| Whether to use the compact (hamburger) layout. The full desktop top bar needs
+roughly 960px before it wraps onto two rows, and phones held in landscape
+(touch devices up to ~1100px wide) wrap just as much as portrait ones, so those
+fall back to the same hamburger menu as portrait.
+-}
+isCompactViewport : Int -> Bool -> Bool
+isCompactViewport viewportWidth coarsePointer =
+    viewportWidth < 960 || (coarsePointer && viewportWidth < 1100)
 
 
 viewTopHud : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Html msg
