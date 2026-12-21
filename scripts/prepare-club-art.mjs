@@ -177,9 +177,8 @@ const TILE_ITEMS = [
   ['wallRed', ART_V5, 'sheet7/15-wall-club-red-brick-pillar.png', []],
   ['birchPlankAlt', ART_V5, 'sheet7/16-birch-plank-floor-alt.png', []],
 
-  // v5 sheet8 — Transparent doorway overlays, welcome mat halves & golden floor arrows
-  ['welcomeMatLeft', ART_V5, 'sheet8/04-welcome-mat-left.png', []],
-  ['welcomeMatRight', ART_V5, 'sheet8/05-welcome-mat-right.png', []],
+  // v5 sheet8 — Transparent doorway overlays & golden floor arrows
+  // (2-tile welcome mat is composited separately below with our smiling brick-head logo!)
   ['threshV', ART_V5, 'sheet8/06-door-threshold-vertical.png', []],
   ['clubDoorwayLintel', ART_V5, 'sheet8/12-club-doorway-lintel.png', []],
   ['arcadeDoorwayLintel', ART_V5, 'sheet8/13-arcade-doorway-lintel.png', []],
@@ -239,6 +238,68 @@ for (const [name, deg] of [
   )
 }
 
+// 2-tile lobby welcome mat with Suomen Palikkaharrastajat smiling brick-head logo
+// printed cleanly onto the center of the woven crimson mat.
+const MAT_LEFT_SRC = path.join(ART_V5, 'sheet8/04-welcome-mat-left.png')
+const MAT_RIGHT_SRC = path.join(ART_V5, 'sheet8/05-welcome-mat-right.png')
+const CLUB_LOGO_SRC = path.join(ROOT, 'public/icon-192.png')
+const MAT_JOINED_TMP = path.join(OUT_TILES, '_welcomeMatJoined.png')
+
+execFileSync(
+  'magick',
+  [
+    // Join left + right halves (256x128) and replace center 2x2 brick with woven crimson patch
+    '(',
+    MAT_LEFT_SRC,
+    MAT_RIGHT_SRC,
+    '+append',
+    ')',
+    '(',
+    '+clone',
+    '-crop', '56x58+50+38',
+    '+repage',
+    ')',
+    '-geometry', '+100+38',
+    '-compose', 'Over',
+    '-composite',
+    // Downscale mat cleanly to exact 64x32 (2x1 tiles)
+    '-filter', 'Box',
+    '-resize', '64x32!',
+    // Print our smiling brick-head logo sharply in the center of the crimson mat
+    '(',
+    CLUB_LOGO_SRC,
+    '-trim', '+repage',
+    '-filter', 'Box',
+    '-resize', '16x16',
+    ')',
+    '-gravity', 'center',
+    '-geometry', '+0+1',
+    '-compose', 'Over',
+    '-composite',
+    '-define', 'png:color-type=6',
+    MAT_JOINED_TMP,
+  ],
+  { stdio: 'inherit' },
+)
+
+for (const [name, cropGeom] of [
+  ['welcomeMatLeft', '32x32+0+0'],
+  ['welcomeMatRight', '32x32+32+0'],
+]) {
+  execFileSync(
+    'magick',
+    [
+      MAT_JOINED_TMP,
+      '-crop', cropGeom,
+      '+repage',
+      '-define', 'png:color-type=6',
+      path.join(OUT_TILES, `${name}.png`),
+    ],
+    { stdio: 'inherit' },
+  )
+}
+fs.unlinkSync(MAT_JOINED_TMP)
+
 console.log(
-  `Prepared ${ART_ITEMS.length} ClubArt sprites and ${TILE_ITEMS.length + 4} ClubTiles environment tiles.`,
+  `Prepared ${ART_ITEMS.length} ClubArt sprites and ${TILE_ITEMS.length + 6} ClubTiles environment tiles.`,
 )
