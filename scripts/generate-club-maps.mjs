@@ -958,12 +958,13 @@ function compileAsciiRoom(asciiGrid, spec) {
     stampFurniture(furniture, w, spec.couchDownSprite, block.x, block.y)
   }
   for (const block of findGlyphBlocks(asciiGrid, 'n')) {
-    stampFurniture(furniture, w, 'CouchBlueUp', block.x, block.y)
+    const upSprite = asciiGrid.roomId === 'arcade' ? 'CouchV3RedUp' : 'CouchV3BlueUp'
+    stampFurniture(furniture, w, upSprite, block.x, block.y)
   }
 
   let leftArmchairIdx = 0
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === '[')) {
-    const sprite = leftArmchairIdx % 2 === 0 ? 'ArmchairRedRight' : 'ArmchairBlueRight'
+    const sprite = leftArmchairIdx % 2 === 0 ? 'ArmchairV3RedRight' : 'ArmchairV3BlueRight'
     stampFurniture(furniture, w, sprite, x, y)
     leftArmchairIdx++
   }
@@ -972,13 +973,13 @@ function compileAsciiRoom(asciiGrid, spec) {
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === ']')) {
     const sprite =
       asciiGrid.roomId === 'main-hall' && rightArmchairIdx === 0
-        ? 'ArmchairRedLeft'
-        : 'ArmchairBlueLeft'
+        ? 'ArmchairV3RedLeft'
+        : 'ArmchairV3BlueLeft'
     stampFurniture(furniture, w, sprite, x, y)
     rightArmchairIdx++
   }
 
-  const chairSprites = ['ChairStool', 'ChairBeanbag', 'ChairBlueDown', 'ChairRedDown']
+  const chairSprites = ['ChairStool', 'ChairBeanbag']
   let chairIdx = 0
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'c')) {
     stampFurniture(furniture, w, chairSprites[chairIdx % chairSprites.length], x, y)

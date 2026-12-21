@@ -423,6 +423,114 @@ for (let y = 0; y < 12; y++) {
 // 95: Collision marker tile (red semi-transparent in Tiled; hidden at runtime)
 fillTile(95, '#ff0000', 0)
 
+// ── Optional pixel-art tile overrides from `public/assets/collections/ClubTiles/` ──
+// Replaces flat procedural base tiles with seamless pixel-art tiles prepared from
+// `art/tiles-candidates-v2/` + `art/tiles-candidates-v3/` while keeping all tile
+// IDs, dimensions (512x192, 16x6), and WorkAdventure collision marker (tile 95)
+// 100% identical.
+const CLUB_TILES_DIR = path.join(ROOT, 'public/assets/collections/ClubTiles')
+
+function decodeRgbaPng(filePath) {
+  const buf = fs.readFileSync(filePath)
+  let offset = 8
+  let width = 0
+  let height = 0
+  const idat = []
+  while (offset < buf.length) {
+    const length = buf.readUInt32BE(offset)
+    const type = buf.toString('ascii', offset + 4, offset + 8)
+    const data = buf.subarray(offset + 8, offset + 8 + length)
+    offset += 12 + length
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0)
+      height = data.readUInt32BE(4)
+    } else if (type === 'IDAT') {
+      idat.push(data)
+    } else if (type === 'IEND') {
+      break
+    }
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat))
+  const bpp = 4
+  const stride = width * bpp
+  const out = new Uint8Array(width * height * 4)
+  const paeth = (a, b, c) => {
+    const p = a + b - c
+    const pa = Math.abs(p - a)
+    const pb = Math.abs(p - b)
+    const pc = Math.abs(p - c)
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c
+  }
+  let pos = 0
+  for (let y = 0; y < height; y++) {
+    const filter = raw[pos++]
+    for (let x = 0; x < stride; x++) {
+      const val = raw[pos++]
+      const left = x >= bpp ? out[y * stride + x - bpp] : 0
+      const up = y > 0 ? out[(y - 1) * stride + x] : 0
+      const upLeft = y > 0 && x >= bpp ? out[(y - 1) * stride + x - bpp] : 0
+      let recon = val
+      if (filter === 1) recon = (val + left) & 0xff
+      else if (filter === 2) recon = (val + up) & 0xff
+      else if (filter === 3) recon = (val + ((left + up) >> 1)) & 0xff
+      else if (filter === 4) recon = (val + paeth(left, up, upLeft)) & 0xff
+      out[y * stride + x] = recon
+    }
+  }
+  return { width, height, rgba: out }
+}
+
+function blitTilePng(tileId, filename, { compositeOver = false } = {}) {
+  const full = path.join(CLUB_TILES_DIR, filename)
+  if (!fs.existsSync(full)) return
+  const img = decodeRgbaPng(full)
+  const { ox, oy } = tileOrigin(tileId)
+  for (let y = 0; y < Math.min(TILE, img.height); y++) {
+    for (let x = 0; x < Math.min(TILE, img.width); x++) {
+      const si = (y * img.width + x) * 4
+      const rgba = [img.rgba[si], img.rgba[si + 1], img.rgba[si + 2], img.rgba[si + 3]]
+      if (compositeOver) {
+        setPx(ox + x, oy + y, rgba)
+      } else {
+        const di = ((oy + y) * W + (ox + x)) * 4
+        pixels[di] = rgba[0]
+        pixels[di + 1] = rgba[1]
+        pixels[di + 2] = rgba[2]
+        pixels[di + 3] = rgba[3]
+      }
+    }
+  }
+}
+
+const TILE_OVERRIDES = [
+  [0, 'oakParquet.png'],
+  [1, 'oakParquet.png'],
+  [2, 'honeyParquet.png'],
+  [13, 'honeyParquet.png'],
+  [5, 'slateArcade.png'],
+  [6, 'slateArcade.png'],
+  [7, 'rugRedGold.png'],
+  [21, 'studDark.png'],
+  [32, 'wallClub.png'],
+  [44, 'wallClub.png'],
+  [34, 'wallArcade.png'],
+  [40, 'wallArcade.png'],
+  [38, 'wallCap.png'],
+  [46, 'wallCap.png'],
+  [65, 'roadH.png'],
+  [66, 'roadV.png'],
+  [67, 'waterA.png'],
+  [68, 'waterB.png'],
+  [69, 'pier.png'],
+]
+
+for (const [id, file] of TILE_OVERRIDES) {
+  blitTilePng(id, file)
+}
+// Draw sunlit clubhouse window centered over the plaster/wainscot wall background
+blitTilePng(36, 'wallClub.png')
+blitTilePng(36, 'windowClub.png', { compositeOver: true })
+
 // ── PNG encoder (CRC32 + zlib deflate) ───────────────────────────────────────
 const crcTable = new Uint32Array(256)
 for (let n = 0; n < 256; n++) {

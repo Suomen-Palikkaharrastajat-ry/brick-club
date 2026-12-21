@@ -1309,7 +1309,11 @@ export function createClubEngine({
     for (const z of currentMap.zones) {
       const isNear = lastNearbyStationId === z.stationId
       const cx = z.x + z.w / 2
-      const cy = z.y - 30 + Math.sin(now / 500 + cx) * (isNear ? 2.5 : 1.0)
+      // Surround building tables (h >= 96) have their sprite inside the zone,
+      // while standard desk/cabinet zones (h == 64) sit immediately south of a
+      // 64x64 station sprite — lift their label above the sprite so art stays clear.
+      const baseOffsetY = z.h >= 96 ? 16 : 70
+      const cy = Math.max(20, z.y - baseOffsetY) + Math.sin(now / 500 + cx) * (isNear ? 2.5 : 1.0)
       const label = z.title
       const tw = ctx.measureText(label).width
       const pw = tw + 16
