@@ -78,13 +78,16 @@ suite =
 
                     NoDrawer ->
                         Expect.fail "Expected StationDrawer to open"
-        , test "activating club-directory opens the directory modal" <|
+        , test "activating either Info desk opens the directory modal" <|
             \_ ->
                 let
-                    ( next, _ ) =
+                    ( nextMembers, _ ) =
                         update (ActivateStationById "club-directory") sampleModel
+
+                    ( nextLobby, _ ) =
+                        update (ActivateStationById "club-info") sampleModel
                 in
-                Expect.equal DirectoryModal next.modal
+                Expect.equal ( DirectoryModal, DirectoryModal ) ( nextMembers.modal, nextLobby.modal )
         , test "Escape closes modal before drawer and chat" <|
             \_ ->
                 let

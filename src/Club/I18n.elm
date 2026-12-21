@@ -145,7 +145,7 @@ type alias Strings =
 strings : Strings
 strings =
     { brandName = "Kerhohuone"
-    , directoryBtn = "Hakemisto"
+    , directoryBtn = "Info"
     , togetherBtn = "Yhdessä"
     , avatarBtn = "Hahmo"
     , helpBtn = "Ohje"
@@ -178,7 +178,7 @@ strings =
     , layerAccessory = "Asuste"
     , noneOption = "Ei mitään"
     , saveBtn = "Tallenna"
-    , directoryTitle = "Palikkahakemisto"
+    , directoryTitle = "Info"
     , directorySubtitle = "Siirry suoraan asemalle tai avaa palvelu heti tässä."
     , goToStationBtn = "Mene asemalle"
     , openHereBtn = "Avaa tässä"
@@ -240,7 +240,7 @@ strings =
     , cloudSavedToast = "Hahmo tallennettu jäsentilille"
     , cloudLocalToast = "Hahmo tallennettu selaimeen"
     , membersLoginTitle = "Jäsentila vaatii kirjautumisen"
-    , membersLoginBody = "Jäsentila on Suomen Palikkaharrastajat ry:n jäsenille. Kirjaudu jäsentililläsi päästäksesi Jäsentilaan ja jäsenpalveluihin (jäsenfoorumi, kirjoituskone, jäsenkortti ja pöytäesitteet)."
+    , membersLoginBody = "Jäsentila on Suomen Palikkaharrastajat ry:n jäsenille. Kirjaudu jäsentililläsi päästäksesi Jäsentilaan ja jäsenpalveluihin (Keskustelualue, Jäsenpalvelut, Kirjoituskone, Omat jäsentiedot ja Pöytäesitteet)."
     , membersLoginHint = "Kirjautuminen avaa yhdistyksen jäsenkirjautumisen uuteen ikkunaan. Kirjautumisen jälkeen siirryt automaattisesti Jäsentilaan."
     , membersOnlyBadge = "Vaatii kirjautumisen"
     , cancelBtn = "Peruuta"
@@ -304,19 +304,19 @@ stationTitle : String -> String
 stationTitle stationId =
     case stationId of
         "kotisivut" ->
-            "Yhdistyksen kotisivut"
+            "Palikkaharrastajat ry"
 
         "palikkakalenteri" ->
-            "Palikkakalenteri"
+            "Kalenteri"
 
         "palikkakartta" ->
-            "Palikkakartta"
+            "Kartta"
 
         "palikkalinkit" ->
             "Palikkalinkit"
 
         "ohjesivusto" ->
-            "Yhdistyksen ohjesivusto"
+            "Jäsenpalvelut"
 
         "racer-bench" ->
             "Auton rakentelupöytä"
@@ -340,19 +340,22 @@ stationTitle stationId =
             "Rakentelupöytä"
 
         "jasenfoorumi" ->
-            "Yhdistyksen jäsenfoorumi"
+            "Keskustelualue"
 
         "kirjoituskone" ->
-            "Yhdistyksen kirjoituskone"
+            "Kirjoituskone"
 
         "jasenkortti" ->
-            "Yhdistyksen jäsenkortti"
+            "Omat jäsentiedot"
 
         "poytaesitteet" ->
             "Pöytäesitteet"
 
+        "club-info" ->
+            "Info"
+
         "club-directory" ->
-            "Palikkahakemisto"
+            "Info"
 
         other ->
             other
@@ -376,7 +379,7 @@ stationDescription stationId =
             "Hyödylliset linkit palikkaharrastajille ja rakentajille."
 
         "ohjesivusto" ->
-            "Yhdistyksen oppaat, rakennusohjeet ja vinkit tapahtumiin."
+            "Jäsenpalvelut, oppaat, rakennusohjeet ja vinkit tapahtumiin."
 
         "racer-bench" ->
             "Rakenna mäkiauto pelin omilla palikoilla ja vie se suoraan radalle."
@@ -411,8 +414,11 @@ stationDescription stationId =
         "poytaesitteet" ->
             "Näyttelypöytien mallikortit ja tulostettavat pöytäesitteet."
 
+        "club-info" ->
+            "Selaa kaikkia Kerhohuoneen palveluita ja pelejä samasta näkymästä."
+
         "club-directory" ->
-            "Selaa kaikkia kerhotalon palveluita ja pelejä samasta näkymästä."
+            "Selaa kaikkia Kerhohuoneen palveluita ja pelejä samasta näkymästä."
 
         _ ->
             ""

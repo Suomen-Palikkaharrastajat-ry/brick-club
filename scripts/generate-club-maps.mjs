@@ -404,7 +404,7 @@ const ROOM_SPECS = {
     filename: 'main-hall.tmj',
     name: 'Kerhohuoneen pääsali',
     description:
-      'Yhdistyksen pääsali: kotisivut, Palikkakalenteri, Palikkakartta, Palikkalinkit ja ohjesivusto.',
+      'Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta ja Palikkalinkit-lukunurkkaus.',
     floorTile: (x, y) => ((x + y) % 2 === 0 ? GID.woodA : GID.woodB),
     accentFloorTile: (x) => (x >= 24 ? GID.slateA : x <= 3 ? GID.honeyWood : GID.foyerStone),
     wallCap: GID.wallCap,
@@ -414,6 +414,24 @@ const ROOM_SPECS = {
     doorwayLintel: GID.clubLintel,
     startDir: 'up',
     carpetTile: (x, y, rugBounds) => {
+      // South-west cozy newspaper reading nook (x < 14): 9-slice crimson-and-gold woven rug
+      if (x < 14) {
+        if (!rugBounds) return GID.carpetRed
+        const isLeft = x === rugBounds.minX
+        const isRight = x === rugBounds.maxX
+        const isTop = y === rugBounds.minY
+        const isBottom = y === rugBounds.maxY
+        if (isTop && isLeft) return GID.rugRedGoldCornerTL
+        if (isTop && isRight) return GID.rugRedGoldCornerTR
+        if (isBottom && isLeft) return GID.rugRedGoldCornerBL
+        if (isBottom && isRight) return GID.rugRedGoldCornerBR
+        if (isTop) return GID.carpetGold
+        if (isBottom) return GID.rugRedGoldBottom
+        if (isLeft) return GID.rugRedGoldLeft
+        if (isRight) return GID.rugRedGoldRight
+        return GID.carpetRed
+      }
+      // South-east LEGO brick lounge rug (x >= 14): cool-grey border + blue/light-grey/yellow studs
       if (
         rugBounds &&
         (x === rugBounds.minX ||
@@ -423,13 +441,13 @@ const ROOM_SPECS = {
       ) {
         return GID.studDark
       }
-      if (x >= 13 && x <= 14 && y === 12) return GID.studYellow
+      if (x >= 21 && x <= 22 && y === 15) return GID.studYellow
       return (x + y) % 2 === 0 ? GID.studBlue : GID.studLightGrey
     },
     couchDownSprite: 'CouchV2BlueDown',
-    couchUpSprite: 'CouchV3BlueUp',
-    armchairRightSprite: 'ArmchairV3BlueRight',
-    armchairLeftSprite: 'ArmchairV3BlueLeft',
+    couchUpSprite: (x) => (x < 14 ? 'CouchV3RedUp' : 'CouchV3BlueUp'),
+    armchairRightSprite: (x) => (x < 14 ? 'ArmchairV3RedRight' : 'ArmchairV3BlueRight'),
+    armchairLeftSprite: (x) => (x < 14 ? 'ArmchairV3RedLeft' : 'ArmchairV3BlueLeft'),
     wallArt: [
       'FramedCastle',
       'BulletinBoard',
@@ -439,10 +457,10 @@ const ROOM_SPECS = {
     ],
     stationSprites: {
       1: 'ReceptionDesk',
-      2: 'InstructionTable',
-      3: 'CalendarKiosk',
-      4: 'MapTableFinland',
-      5: 'NewspaperStand',
+      2: 'CalendarKiosk',
+      3: 'MapTableFinland',
+      4: 'NewspaperStand',
+      5: 'StudioDualDesk',
     },
     shelfSprite: 'LegoBookshelf',
     showcaseSprites: ['ShowcaseCastle', 'ShowcaseTrain'],
@@ -473,37 +491,38 @@ const ROOM_SPECS = {
       1: {
         stationId: 'kotisivut',
         url: 'https://palikkaharrastajat.fi',
-        title: 'Yhdistyksen kotisivut',
+        title: 'Palikkaharrastajat ry',
         padGid: GID.padRed,
         accentColor: '#C91A09',
       },
       2: {
-        stationId: 'ohjesivusto',
-        url: 'https://oppaat.palikkaharrastajat.fi',
-        title: 'Yhdistyksen ohjesivusto',
-        padGid: GID.padPurple,
-        accentColor: '#7C3AED',
-      },
-      3: {
         stationId: 'palikkakalenteri',
         url: 'https://kalenteri.palikkaharrastajat.fi',
-        title: 'Palikkakalenteri',
+        title: 'Kalenteri',
         padGid: GID.padYellow,
         accentColor: '#FAC80A',
       },
-      4: {
+      3: {
         stationId: 'palikkakartta',
         url: 'https://kartta.palikkaharrastajat.fi',
-        title: 'Palikkakartta',
+        title: 'Kartta',
         padGid: GID.padGreen,
         accentColor: '#237841',
       },
-      5: {
+      4: {
         stationId: 'palikkalinkit',
         url: 'https://linkit.palikkaharrastajat.fi',
         title: 'Palikkalinkit',
         padGid: GID.padBlue,
         accentColor: '#0284C7',
+      },
+      5: {
+        stationId: 'club-info',
+        url: '',
+        title: 'Info',
+        padGid: GID.padPurple,
+        accentColor: '#7C3AED',
+        action: 'directory',
       },
     },
   },
@@ -621,7 +640,7 @@ const ROOM_SPECS = {
     filename: 'members.tmj',
     name: 'Jäsentila',
     description:
-      'Jäsentila: jäsenfoorumi, kirjoituskone, jäsenkortti, pöytäesitteet ja Palikkahakemisto.',
+      'Jäsentila: Keskustelualue, Omat jäsentiedot, Jäsenpalvelut, Kirjoituskone, Pöytäesitteet ja Info.',
     floorTile: (x, y) => ((x + y) % 2 === 0 ? GID.honeyWood : GID.woodDark),
     accentFloorTile: () => GID.woodA,
     wallCap: GID.wallCap,
@@ -654,9 +673,10 @@ const ROOM_SPECS = {
     stationSprites: {
       1: 'RetroComputerDesk',
       2: 'MemberBadgeKiosk',
-      3: 'TypewriterDesk',
-      4: 'NewspaperStand',
-      5: 'StudioDualDesk',
+      3: 'InstructionTable',
+      4: 'TypewriterDesk',
+      5: 'NewspaperStand',
+      6: 'StudioDualDesk',
     },
     shelfSprite: 'LegoBookshelf',
     showcaseSprites: ['ShowcaseTrain', 'ShowcaseCastle'],
@@ -677,35 +697,42 @@ const ROOM_SPECS = {
       1: {
         stationId: 'jasenfoorumi',
         url: 'https://forum.palikkaharrastajat.fi',
-        title: 'Yhdistyksen jäsenfoorumi',
+        title: 'Keskustelualue',
         padGid: GID.padBlue,
         accentColor: '#0284C7',
       },
       2: {
         stationId: 'jasenkortti',
         url: 'https://kortti.palikkaharrastajat.fi',
-        title: 'Yhdistyksen jäsenkortti',
+        title: 'Omat jäsentiedot',
         padGid: GID.padRed,
         accentColor: '#C91A09',
       },
       3: {
+        stationId: 'ohjesivusto',
+        url: 'https://oppaat.palikkaharrastajat.fi',
+        title: 'Jäsenpalvelut',
+        padGid: GID.padPurple,
+        accentColor: '#7C3AED',
+      },
+      4: {
         stationId: 'kirjoituskone',
         url: 'https://muistio.palikkaharrastajat.fi',
-        title: 'Yhdistyksen kirjoituskone',
+        title: 'Kirjoituskone',
         padGid: GID.padGreen,
         accentColor: '#237841',
       },
-      4: {
+      5: {
         stationId: 'poytaesitteet',
         url: 'https://esite.palikkaharrastajat.fi',
         title: 'Pöytäesitteet',
         padGid: GID.padYellow,
         accentColor: '#EA580C',
       },
-      5: {
+      6: {
         stationId: 'club-directory',
         url: '',
-        title: 'Palikkahakemisto',
+        title: 'Info',
         padGid: GID.padPurple,
         accentColor: '#7C3AED',
         action: 'directory',
@@ -793,17 +820,25 @@ function compileAsciiRoom(asciiGrid, spec) {
   const collisions = grid(w, h)
   const above = grid(w, h)
 
-  // Compute bounding box of `:` carpet region (for bordered rugs in main-hall / members)
+  // Compute bounding box(es) of `:` carpet region(s). Rooms with split rugs
+  // (like main-hall's west reading nook + east brick lounge) get independent
+  // 4-sided borders per region.
   const carpetCells = findGlyphCells(asciiGrid, (c) => c === ':')
-  const rugBounds =
-    carpetCells.length > 0
+  const boundsOf = (cells) =>
+    cells.length > 0
       ? {
-          minX: Math.min(...carpetCells.map(([x]) => x)),
-          maxX: Math.max(...carpetCells.map(([x]) => x)),
-          minY: Math.min(...carpetCells.map(([, y]) => y)),
-          maxY: Math.max(...carpetCells.map(([, y]) => y)),
+          minX: Math.min(...cells.map(([cx]) => cx)),
+          maxX: Math.max(...cells.map(([cx]) => cx)),
+          minY: Math.min(...cells.map(([, cy]) => cy)),
+          maxY: Math.max(...cells.map(([, cy]) => cy)),
         }
       : null
+  const rugBoundsFor = (x) => {
+    if (asciiGrid.roomId === 'main-hall') {
+      return boundsOf(carpetCells.filter(([cx]) => (x < 14 ? cx < 14 : cx >= 14)))
+    }
+    return boundsOf(carpetCells)
+  }
 
   // Pass 1: Base floor, accent floor, walls, wall shadow, and surface accents
   for (let y = 0; y < h; y++) {
@@ -830,7 +865,7 @@ function compileAsciiRoom(asciiGrid, spec) {
 
       // Surface accents (either explicit glyph or inherited underneath furniture/pads)
       if (ch === ':' || inherited === ':') {
-        set(accents, w, x, y, spec.carpetTile(x, y, rugBounds))
+        set(accents, w, x, y, spec.carpetTile(x, y, rugBoundsFor(x)))
       } else if (ch === '=' || inherited === '=') {
         const eastCh = x + 1 < w ? rows[y][x + 1] : ''
         const northCh = y > 0 ? rows[y - 1][x] : ''
@@ -1061,17 +1096,26 @@ function compileAsciiRoom(asciiGrid, spec) {
     stampFurniture(furniture, w, spec.couchDownSprite, block.x, block.y)
   }
   for (const block of findGlyphBlocks(asciiGrid, 'n')) {
-    const upSprite = spec.couchUpSprite || 'CouchV3BlueUp'
+    const upSprite =
+      typeof spec.couchUpSprite === 'function'
+        ? spec.couchUpSprite(block.x, block.y)
+        : spec.couchUpSprite || 'CouchV3BlueUp'
     stampFurniture(furniture, w, upSprite, block.x, block.y)
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === '[')) {
-    const sprite = spec.armchairRightSprite || 'ArmchairV3BlueRight'
+    const sprite =
+      typeof spec.armchairRightSprite === 'function'
+        ? spec.armchairRightSprite(x, y)
+        : spec.armchairRightSprite || 'ArmchairV3BlueRight'
     stampFurniture(furniture, w, sprite, x, y)
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === ']')) {
-    const sprite = spec.armchairLeftSprite || 'ArmchairV3BlueLeft'
+    const sprite =
+      typeof spec.armchairLeftSprite === 'function'
+        ? spec.armchairLeftSprite(x, y)
+        : spec.armchairLeftSprite || 'ArmchairV3BlueLeft'
     stampFurniture(furniture, w, sprite, x, y)
   }
 

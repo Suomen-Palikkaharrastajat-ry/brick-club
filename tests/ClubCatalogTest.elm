@@ -39,12 +39,12 @@ hiddenIds =
 suite : Test
 suite =
     describe "Club.Catalog"
-        [ test "contains all 16 external stations plus club-directory" <|
+        [ test "contains all 16 external stations plus lobby and members Info desks" <|
             \_ ->
                 let
                     missing : List String
                     missing =
-                        List.filter (\id -> Catalog.findStation id == Nothing) (expectedExternalIds ++ [ "club-directory" ])
+                        List.filter (\id -> Catalog.findStation id == Nothing) (expectedExternalIds ++ [ "club-info", "club-directory" ])
                 in
                 Expect.equal [] missing
         , test "hides brick-studio, brick-frame, and brick-catalog" <|

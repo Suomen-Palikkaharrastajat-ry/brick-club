@@ -64,11 +64,11 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 
 ## 1. Pääsali (`main-hall`, 28×20) — Ajankohtaiset
 
-- `1` **Yhdistyksen kotisivut** (`kotisivut`, `https://palikkaharrastajat.fi`)
-- `2` **Yhdistyksen ohjesivusto** (`ohjesivusto`, `https://oppaat.palikkaharrastajat.fi`)
-- `3` **Palikkakalenteri** (`palikkakalenteri`, `https://kalenteri.palikkaharrastajat.fi`)
-- `4` **Palikkakartta** (`palikkakartta`, `https://kartta.palikkaharrastajat.fi`)
-- `5` **Palikkalinkit** (`palikkalinkit`, `https://linkit.palikkaharrastajat.fi`)
+- `1` **Palikkaharrastajat ry** (`kotisivut`, `https://palikkaharrastajat.fi`)
+- `2` **Kalenteri** (`palikkakalenteri`, `https://kalenteri.palikkaharrastajat.fi`)
+- `3` **Kartta** (`palikkakartta`, `https://kartta.palikkaharrastajat.fi`)
+- `4` **Palikkalinkit** (`palikkalinkit`, `https://linkit.palikkaharrastajat.fi`) — viihtyisä lehtienlukunurkkaus
+- `5` **Info** (`club-info`, sisäinen infopaneeli aulassa)
 - Seinätaulut `P` vasemmalta oikealle: Linna (`FramedCastle`), Ilmoitustaulu (`BulletinBoard`), Kerhotalon vaakuna (`ClubCrestBanner`), Majakka (`FramedLighthouse`), Seinäkalenteri (`WallCalendar`).
 - Länsiovi (`+` vasemmalla) → **Jäsentila** (`./members.tmj#from-hall`)
 - Itäovi (`+` oikealla) → **Pelisali** (`./arcade.tmj#from-hall`)
@@ -79,20 +79,20 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 #BB....SS....EE....SS....BB#
 #BB....SS...cEEc...SS....BB#
 #..........................#
-#....DD......DD......DD....#
-#....DD......DD......DD....#
-#....11......22......33....#
+#....DD......DD....DD..DD..#
+#....DD......DD....DD..DD..#
+#....11......55....22..33..#
 #,,,....................,,,#
 +,<,....................,>,+
-+,<,...L::::::::::::L...,>,+
-#,,,....:[:o:UU:o:]:....,,,#
-#...dd..:c:::CC:::c:..dd...#
-#...dd..:[:o:nn:o:]:..dd...#
-#...44..::::::::::::..55...#
-#..........,,,,,,..........#
-#*.......*.,,@@,,.*.......*#
-#.......c..,,,,,,..c.......#
-#..........,,__,,..........#
++,<,....................,>,+
+#,,,....................,,,#
+#.:::dd:::.,,,,,,.::::::::.#
+#.:L:dd:L:.,,,,,,.:L::::L:.#
+#.:c:44:c:.,,,,,,.:[:UU:]:.#
+#.:o::::o:.,,,,,,.:o:CC:o:.#
+#.:[:CC:]:.,,@@,,.:[:nn:]:.#
+#*:c:nn:c:*,,,,,,*:c:oo:c:*#
+#.::::::::.,,__,,.::::::::.#
 ############################
 ```
 
@@ -137,11 +137,12 @@ Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltäv�
 
 ## 3. Jäsentila (`members`, 26×18) — Jäsenille
 
-- `1` **Yhdistyksen jäsenfoorumi** (`jasenfoorumi`, `https://forum.palikkaharrastajat.fi`)
-- `2` **Yhdistyksen jäsenkortti** (`jasenkortti`, `https://kortti.palikkaharrastajat.fi`)
-- `3` **Yhdistyksen kirjoituskone** (`kirjoituskone`, `https://muistio.palikkaharrastajat.fi`)
-- `4` **Pöytäesitteet** (`poytaesitteet`, `https://esite.palikkaharrastajat.fi`)
-- `5` **Palikkahakemisto** (`club-directory`, sisäinen hakemistopaneeli)
+- `1` **Keskustelualue** (`jasenfoorumi`, `https://forum.palikkaharrastajat.fi`)
+- `2` **Omat jäsentiedot** (`jasenkortti`, `https://kortti.palikkaharrastajat.fi`)
+- `3` **Jäsenpalvelut** (`ohjesivusto`, `https://oppaat.palikkaharrastajat.fi`)
+- `4` **Kirjoituskone** (`kirjoituskone`, `https://muistio.palikkaharrastajat.fi`)
+- `5` **Pöytäesitteet** (`poytaesitteet`, `https://esite.palikkaharrastajat.fi`)
+- `6` **Info** (`club-directory`, sisäinen infopaneeli jäsentilassa)
 - Seinätaulut `P` vasemmalta oikealle: Ilmoitustaulu (`BulletinBoard`), Palikkakaupunki (`PosterCity`), Vaakuna (`ClubCrestBanner`), Purjevene (`PosterSails`).
 - Itäovi (`+` oikealla) → **Pääsali** (`./main-hall.tmj#from-members`)
 
@@ -158,10 +159,10 @@ Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltäv�
 #.......::::::::::....@>,+
 #.....................@>,+
 #.....................,,,#
-#...dd......DD......dd...#
-#...dd.c..c.DD.c..c.dd...#
-#*..33......44......55..*#
-#.......c........c.......#
-#........................#
+#.DD....dd......DD....dd.#
+#.DD.c..dd.c..c.DD..c.dd.#
+#.33....44......55....66.#
+#...........cc...........#
+#*......................*#
 ##########################
 ```

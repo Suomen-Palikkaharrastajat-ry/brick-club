@@ -58,13 +58,13 @@ allStations =
       , buildGame = Nothing
       , isWorkbench = False
       }
-    , { id = "ohjesivusto"
+    , { id = "club-info"
       , room = MainHall
-      , action = OpenWebsite "https://oppaat.palikkaharrastajat.fi"
-      , url = "https://oppaat.palikkaharrastajat.fi"
+      , action = OpenDirectory
+      , url = ""
       , accentColor = "#7C3AED"
       , category = Ajankohtaiset
-      , embeddable = True
+      , embeddable = False
       , buildGame = Nothing
       , isWorkbench = False
       }
@@ -147,6 +147,16 @@ allStations =
       , action = OpenWebsite "https://forum.palikkaharrastajat.fi"
       , url = "https://forum.palikkaharrastajat.fi"
       , accentColor = "#0284C7"
+      , category = Jasenille
+      , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
+      }
+    , { id = "ohjesivusto"
+      , room = Members
+      , action = OpenWebsite "https://oppaat.palikkaharrastajat.fi"
+      , url = "https://oppaat.palikkaharrastajat.fi"
+      , accentColor = "#7C3AED"
       , category = Jasenille
       , embeddable = True
       , buildGame = Nothing
