@@ -37,6 +37,10 @@ vendor: ## Init and update all git submodules and configure symlinks
 	ln -sfn vendor/brick-studio/vendor/master-builder/packages packages
 	ln -sfn ../../vendor/brick-studio/vendor/master-builder/review/src/LlmAgent review/src/LlmAgent
 
+.PHONY: maps
+maps: ## Regenerate the WorkAdventure-compatible clubhouse maps
+	devenv shell -- node scripts/generate-club-maps.mjs
+
 -include $(GAME_MAKEFILE)
 
 .PHONY: watch all review review-fix fmt

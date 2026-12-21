@@ -1395,37 +1395,44 @@ viewStationDrawer actions state strings isCompact station expanded reloadNonce =
 
                   else
                     text ""
-                , hudIconButton actions.onReloadDrawer strings.reloadDrawer (icon FeatherIcons.refreshCw 15)
-                , a
-                    [ Attr.href launchUrl
-                    , Attr.target "_blank"
-                    , Attr.rel "noopener noreferrer"
-                    , Attr.attribute "aria-label" strings.openInNewTab
-                    , Attr.style "display" "inline-flex"
+                , div
+                    [ Attr.style "display" "flex"
                     , Attr.style "align-items" "center"
-                    , Attr.style "gap" "5px"
-                    , Attr.style "padding"
+                    , Attr.style "gap" "12px"
+                    , Attr.style "flex-shrink" "0"
+                    ]
+                    [ hudIconButton actions.onReloadDrawer strings.reloadDrawer (icon FeatherIcons.refreshCw 15)
+                    , a
+                        [ Attr.href launchUrl
+                        , Attr.target "_blank"
+                        , Attr.rel "noopener noreferrer"
+                        , Attr.attribute "aria-label" strings.openInNewTab
+                        , Attr.style "display" "inline-flex"
+                        , Attr.style "align-items" "center"
+                        , Attr.style "gap" "5px"
+                        , Attr.style "padding"
+                            (if fullScreenDrawer then
+                                "6px 8px"
+
+                             else
+                                "6px 10px"
+                            )
+                        , Attr.style "border-radius" "8px"
+                        , Attr.style "background" Brand.legoYellow
+                        , Attr.style "color" Brand.legoBlack
+                        , Attr.style "font-weight" "700"
+                        , Attr.style "font-size" "12px"
+                        , Attr.style "text-decoration" "none"
+                        , Attr.style "white-space" "nowrap"
+                        ]
                         (if fullScreenDrawer then
-                            "6px 8px"
+                            [ icon FeatherIcons.externalLink 14 ]
 
                          else
-                            "6px 10px"
+                            [ text strings.openInNewTab, icon FeatherIcons.externalLink 13 ]
                         )
-                    , Attr.style "border-radius" "8px"
-                    , Attr.style "background" Brand.legoYellow
-                    , Attr.style "color" Brand.legoBlack
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "12px"
-                    , Attr.style "text-decoration" "none"
-                    , Attr.style "white-space" "nowrap"
+                    , hudIconButton actions.onCloseDrawer strings.closeLabel (icon FeatherIcons.x 16)
                     ]
-                    (if fullScreenDrawer then
-                        [ icon FeatherIcons.externalLink 14 ]
-
-                     else
-                        [ text strings.openInNewTab, icon FeatherIcons.externalLink 13 ]
-                    )
-                , hudIconButton actions.onCloseDrawer strings.closeLabel (icon FeatherIcons.x 16)
                 ]
             ]
 
