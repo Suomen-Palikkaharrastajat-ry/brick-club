@@ -39,23 +39,22 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 
 | Merkki | Merkitys | Kerros & törmäys |
 |---|---|---|
-| `DD` (2×2) | Iso ruskea asemapöytä (`TableBrown` + näyttö/kannettava) | `furniture` + `furnitureTop` + **kiinteä** |
-| `dd` (2×2) | Iso tumma asemapöytä (`TableDarkBrown` + näyttö/kannettava) | `furniture` + `furnitureTop` + **kiinteä** |
-| `BB` (2×2) | Iso kirjahylly (`ShelfBig`) | `furniture` + **kiinteä** |
+| `DD` / `dd` (2×2) | Asemakohtainen ortogonaalinen kaluste (vastaanottopöytä, ohjepöytä, kalenterikioski, Suomi-karttapöytä, pelikabinetti, kirjoituskone, jäsenkorttikioski, lehtiteline) | `furniture` + **kiinteä** |
+| `BB` (2×2) | LEGO-kirjahylly (`LegoBookshelf`) tai osalokerikko (`PartsDrawerCabinet`) | `furniture` + **kiinteä** |
 | `bb` (2×2) | Kapeampi hylly (`Shelf`) | `furniture` + **kiinteä** |
-| `A` | Pelikabinetti (`ArcadeCabinet`) | `furniture` + **kiinteä** |
-| `N` | Lehtiteline (`NewspaperStand`) | `furniture` + **kiinteä** |
-| `K` | Kahviautomaatti (`CoffeeDispenser`) | `furniture` + **kiinteä** |
-| `m` | Mukit (`Mugs`; yksinään pöydällä myös `TableSmallWhite`) | `furnitureTop` (+ **kiinteä** jos pöydällä) |
+| `EE` (2×2) | Espressokone ja kahvitiski (`EspressoBar`) | `furniture` + **kiinteä** |
+| `HH` (2×2) | Tiilitakka minihahmoineen (`BrickHearth`) | `furniture` + **kiinteä** |
+| `SS` (2×2) | Lasivitriini (linna / juna, `ShowcaseCastle` / `ShowcaseTrain`) | `furniture` + **kiinteä** |
+| `G` | Kultainen palikkapokaali jalustalla (`TrophyPedestal`) | `furniture` + **kiinteä** |
 | `L` | Lämmin lattiavalaisin (`FloorLamp`) | `furniture` (käveltävä) |
 | `TT` (2×1) | Iso viherkasvi (`PlantLarge`) | `furniture` (käveltävä) |
-| `*` | Pieni ruukkukasvi (`PlantSmall`) | `furniture` (käveltävä) |
-| `UU` (2×1) | Sohva alaspäin (`CouchBlueDown` / `CouchRedDown` / `CouchBrownDown`) | `furniture` (**käveltävä**) |
+| `*` | Peikonlehti saviruukussa (`PlantMonstera`) | `furniture` (käveltävä) |
+| `UU` (2×1) | Sohva alaspäin (`CouchV2BlueDown` / `CouchV2RedDown` / `CouchV2GreenDown`) | `furniture` (**käveltävä**) |
 | `nn` (2×1) | Sohva ylöspäin (`CouchBlueUp`) | `furniture` (**käveltävä**) |
 | `[` | Nojatuoli oikealle (`ArmchairRedRight` / `ArmchairBlueRight`) | `furniture` (**käveltävä**) |
 | `]` | Nojatuoli vasemmalle (`ArmchairRedLeft` / `ArmchairBlueLeft`) | `furniture` (**käveltävä**) |
-| `c` | Tuoli alaspäin (`ChairBlueDown` / `ChairRedDown` / `ChairGreyDown`) | `furniture` (**käveltävä**) |
-| `o` | Rahi (`PoufOrange` / `PoufBrown`) | `furniture` (**käveltävä**) |
+| `c` | Jakkara, säkkituoli tai tuoli (`ChairStool` / `ChairBeanbag` / `Chair*`) | `furniture` (**käveltävä**) |
+| `o` | 2×2-palikkarahi (`PoufBrickRed` / `PoufBrickYellow` / `PoufBrickBlue`) | `furniture` (**käveltävä**) |
 
 ---
 
@@ -73,8 +72,8 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 ```ascii room:main-hall
 ############################
 ##Y#PW#P#W##YP#Y#OWP#P#W#R##
-#BB.....Km........TT....BB.#
-#BB.....................BB.#
+#BB.....EE.......SS.....BB.#
+#BB.....EE.......SS.....BB.#
 #...DD.......DD......DD....#
 #...DD.......DD......DD....#
 #...11.......22......33....#
@@ -84,7 +83,7 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 +,<,......::::::::......,>,+
 #,,,...c.[:::UU:::]c....,,,#
 #...dd....:o::::o:...dd....#
-#...dd...[:::nn:::]..dd.N..#
+#...dd...[:::nn:::]..dd....#
 #..........,,,,,,..........#
 #...44.....,,@@,,....55....#
 #*.......*.,,,,,,.*.......*#
@@ -113,17 +112,17 @@ Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltäv�
 ##############################
 ####P#W##P###PW##P##P#WP######
 #,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
-#.*......dd.A....L..::::::.*.#
-#..------dd%..UU...::::::::..#
-#..--11--22%.......:::33:::..#
-#.............nn...::::::::..#
-#,,.................::::::...#
+#.*......dd.G.BB.L..::::::.*.#
+#..------dd%..BB...::::::::..#
+#..--11--22%..UU...:::33:::..#
+#..................::::::::..#
+#,,...........nn....::::::...#
 +,<..........[.].............#
 +,<......DD...........DD.....#
 #,,......DD...........DD.....#
 #........55.....========.~~~.#
-#...44.......oo.=66===77.~~~.#
-#..::::|::::....========.~~~.#
+#...44......ooo.=66===77.~~~.#
+#..::::|::::.o..========.~~~.#
 #.*----X----c...===c==c=.~~~.#
 #..::::|::::.............~~~.#
 #,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
@@ -145,13 +144,13 @@ Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltäv�
 ```ascii room:members
 ##########################
 ####PW##P###W#O##PW#P#####
-#BB......K.BB........bb..#
-#BB.......mBB........bb..#
+#BB......EE.HH.......BB..#
+#BB......EE.HH.......BB..#
 #...DD...........DD....*.#
-#...DD.L:[::UU:]LDD..N...#
+#...DD.L:[::UU:]LDD......#
 #...11..::::::::.22......#
 #.......:o:nn::o:.....,,,#
-#.......::::::::......@>,+
+#.......:o:::::o:.....@>,+
 #.....................@>,+
 #.....................,,,#
 #........................#

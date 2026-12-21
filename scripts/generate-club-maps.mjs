@@ -390,21 +390,24 @@ const ROOM_SPECS = {
       if (x >= 13 && x <= 14 && y >= 10 && y <= 11) return GID.studYellow
       return (x + y) % 2 === 0 ? GID.studBlue : GID.studLightGrey
     },
-    couchDownSprite: 'CouchBlueDown',
+    couchDownSprite: 'CouchV2BlueDown',
     wallArt: [
       'FramedCastle',
       'BulletinBoard',
-      'PosterClubhouse',
+      'ClubCrestBanner',
       'FramedLighthouse',
       'WallCalendar',
     ],
-    deskProps: {
-      1: 'BigScreenWhiteDown',
-      2: 'ScreenWhiteDown',
-      3: 'LaptopBlackDown',
-      4: 'BigScreenBlackDown',
-      5: 'ScreenWhiteDown',
+    stationSprites: {
+      1: 'ReceptionDesk',
+      2: 'InstructionTable',
+      3: 'CalendarKiosk',
+      4: 'MapTableFinland',
+      5: 'NewspaperStand',
     },
+    shelfSprite: 'LegoBookshelf',
+    showcaseSprites: ['ShowcaseCastle', 'ShowcaseTrain'],
+    deskProps: {},
     exits: {
       west: {
         name: 'exit-to-members',
@@ -485,20 +488,22 @@ const ROOM_SPECS = {
         : (x + y) % 2 === 0
           ? GID.studGreen
           : GID.studLightGrey,
-    couchDownSprite: 'CouchRedDown',
+    couchDownSprite: 'CouchV2RedDown',
     wallArt: [
-      'PosterCarWorkshop',
+      'ToolPegboard',
       'PosterRacer',
       'PosterCity',
+      'ClubCrestBanner',
       'PosterSails',
-      'PosterBoatWaves',
-      'PosterSandbox',
+      'ToolPegboard',
     ],
-    deskProps: {
-      2: 'BigScreenBlackDown',
-      5: 'BigScreenWhiteDown',
-      7: 'BigScreenWhiteDown',
+    stationSprites: {
+      2: 'ArcadeRacer',
+      5: 'ArcadeCity',
+      7: 'ArcadeSails',
     },
+    shelfSprite: 'PartsDrawerCabinet',
+    deskProps: {},
     exits: {
       west: {
         name: 'exit-to-main-hall',
@@ -518,7 +523,7 @@ const ROOM_SPECS = {
         title: 'Auton rakentelupöytä',
         padGid: GID.padYellow,
         accentColor: '#EA580C',
-        surroundTable: 'BuildingTableDrawers',
+        surroundTable: 'BuildingTableRacer',
       },
       2: {
         stationId: 'brick-racer',
@@ -541,7 +546,7 @@ const ROOM_SPECS = {
         title: 'Tontin rakentelupöytä',
         padGid: GID.padYellow,
         accentColor: '#D97706',
-        surroundTable: 'BuildingTableBins',
+        surroundTable: 'BuildingTableCity',
       },
       5: {
         stationId: 'brick-city',
@@ -556,7 +561,7 @@ const ROOM_SPECS = {
         title: 'Laivan rakentelupöytä',
         padGid: GID.padBlue,
         accentColor: '#0EA5E9',
-        surroundTable: 'BuildingTableCompact',
+        surroundTable: 'BuildingTableSails',
       },
       7: {
         stationId: 'brick-sails',
@@ -583,15 +588,17 @@ const ROOM_SPECS = {
       rugBounds && (y === rugBounds.minY || y === rugBounds.maxY)
         ? GID.carpetGold
         : GID.carpetRed,
-    couchDownSprite: 'CouchBrownDown',
-    wallArt: ['BulletinBoard', 'FramedCity', 'FramedBoat', 'PosterClubhouse'],
-    deskProps: {
-      1: 'BigScreenWhiteDown',
-      2: 'ScreenWhiteDown',
-      3: 'LaptopBlackDown',
-      4: 'ScreenWhiteDown',
-      5: 'BigScreenBlackDown',
+    couchDownSprite: 'CouchV2GreenDown',
+    wallArt: ['BulletinBoard', 'PosterCity', 'ClubCrestBanner', 'PosterSails'],
+    stationSprites: {
+      1: 'RetroComputerDesk',
+      2: 'MemberBadgeKiosk',
+      3: 'TypewriterDesk',
+      4: 'NewspaperStand',
+      5: 'StudioDualDesk',
     },
+    shelfSprite: 'LegoBookshelf',
+    deskProps: {},
     exits: {
       east: {
         name: 'exit-to-main-hall',
@@ -645,7 +652,25 @@ const ROOM_SPECS = {
   },
 }
 
-const SURFACE_INHERIT_GLYPHS = new Set(['U', 'n', '[', ']', 'c', 'o', '*', 't', 'D', 'd', 'L', 'N', 'A'])
+const SURFACE_INHERIT_GLYPHS = new Set([
+  'U',
+  'n',
+  '[',
+  ']',
+  'c',
+  'o',
+  '*',
+  't',
+  'D',
+  'd',
+  'L',
+  'N',
+  'A',
+  'G',
+  'E',
+  'H',
+  'S',
+])
 const SURFACE_MARKERS = [':', '=', '-', '|', ',']
 
 function inferInheritedSurface(asciiGrid, x, y) {
@@ -831,35 +856,60 @@ function compileAsciiRoom(asciiGrid, spec) {
     })
   }
 
-  // Pass 3: Multi-tile solid blocks (`D`, `d`, `B`, `b`) and single-tile solid props (`t`, `K`, `m`)
+  // Pass 3: Multi-tile solid blocks (`D`, `d`, `B`, `b`, `E`, `H`, `S`) and single-tile props (`t`, `K`, `m`, `G`, `L`)
   for (const deskGlyph of ['D', 'd']) {
-    const tableSprite = deskGlyph === 'D' ? 'TableBrown' : 'TableDarkBrown'
+    const fallbackTable = deskGlyph === 'D' ? 'TableBrown' : 'TableDarkBrown'
     for (const block of findGlyphBlocks(asciiGrid, deskGlyph)) {
-      stampFurniture(furniture, w, tableSprite, block.x, block.y - 1)
-      fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
       const nearestDigit = findNearestStationDigit(asciiGrid, block.x, block.y + block.h)
-      const propSprite = spec.deskProps[nearestDigit] || 'ScreenWhiteDown'
-      stampFurniture(furnitureTop, w, propSprite, block.x, block.y)
+      const bespokeSprite = spec.stationSprites?.[nearestDigit]
+      if (bespokeSprite) {
+        stampFurniture(furniture, w, bespokeSprite, block.x, block.y)
+      } else {
+        stampFurniture(furniture, w, fallbackTable, block.x, block.y - 1)
+        const propSprite = spec.deskProps?.[nearestDigit] || 'ScreenWhiteDown'
+        stampFurniture(furnitureTop, w, propSprite, block.x, block.y)
+      }
+      fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
     }
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 't')) {
     const nearestDigit = findNearestStationDigit(asciiGrid, x, y + 1)
     const tableSprite = spec.workbenchTable?.[nearestDigit] || 'TableSmallWhite'
-    const propSprite = spec.deskProps[nearestDigit] || 'LaptopBlackDown'
+    const propSprite = spec.deskProps?.[nearestDigit] || 'LaptopBlackDown'
     stampFurniture(furniture, w, tableSprite, x, y - 1)
     stampFurniture(furnitureTop, w, propSprite, x, y - 1)
     set(collisions, w, x, y, COLLIDE_GID)
   }
 
-  for (const [shelfGlyph, spriteKey] of [
-    ['B', 'ShelfBig'],
-    ['b', 'Shelf'],
-  ]) {
-    for (const block of findGlyphBlocks(asciiGrid, shelfGlyph)) {
-      stampFurniture(furniture, w, spriteKey, block.x, block.y - 1)
-      fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
-    }
+  for (const block of findGlyphBlocks(asciiGrid, 'B')) {
+    const spriteKey = spec.shelfSprite || 'LegoBookshelf'
+    const spriteH = FURN_META.sprites[spriteKey]?.tilesH ?? 2
+    stampFurniture(furniture, w, spriteKey, block.x, block.y - (spriteH - block.h))
+    fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
+  }
+
+  for (const block of findGlyphBlocks(asciiGrid, 'b')) {
+    stampFurniture(furniture, w, 'Shelf', block.x, block.y - 1)
+    fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
+  }
+
+  for (const block of findGlyphBlocks(asciiGrid, 'E')) {
+    stampFurniture(furniture, w, 'EspressoBar', block.x, block.y)
+    fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
+  }
+
+  for (const block of findGlyphBlocks(asciiGrid, 'H')) {
+    stampFurniture(furniture, w, 'BrickHearth', block.x, block.y)
+    fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
+  }
+
+  const showcaseList = spec.showcaseSprites || ['ShowcaseCastle', 'ShowcaseTrain']
+  let showcaseIdx = 0
+  for (const block of findGlyphBlocks(asciiGrid, 'S')) {
+    stampFurniture(furniture, w, showcaseList[showcaseIdx % showcaseList.length], block.x, block.y)
+    fillRect(collisions, w, block.x, block.y, block.w, block.h, COLLIDE_GID)
+    showcaseIdx++
   }
 
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'K')) {
@@ -867,8 +917,13 @@ function compileAsciiRoom(asciiGrid, spec) {
     set(collisions, w, x, y, COLLIDE_GID)
   }
 
+  for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'G')) {
+    stampFurniture(furniture, w, 'TrophyPedestal', x, y - 1)
+    set(collisions, w, x, y, COLLIDE_GID)
+  }
+
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'A')) {
-    stampFurniture(furniture, w, 'ArcadeCabinet', x, y - 1)
+    stampFurniture(furniture, w, 'ArcadeRacer', x, y - 1)
     set(collisions, w, x, y, COLLIDE_GID)
   }
 
@@ -897,7 +952,7 @@ function compileAsciiRoom(asciiGrid, spec) {
     stampFurniture(furniture, w, 'PlantLarge', block.x, block.y)
   }
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === '*')) {
-    stampFurniture(furniture, w, 'PlantSmall', x, y)
+    stampFurniture(furniture, w, 'PlantMonstera', x, y - 1)
   }
   for (const block of findGlyphBlocks(asciiGrid, 'U')) {
     stampFurniture(furniture, w, spec.couchDownSprite, block.x, block.y)
@@ -923,16 +978,17 @@ function compileAsciiRoom(asciiGrid, spec) {
     rightArmchairIdx++
   }
 
-  const chairSprites = ['ChairBlueDown', 'ChairRedDown', 'ChairGreyDown']
+  const chairSprites = ['ChairStool', 'ChairBeanbag', 'ChairBlueDown', 'ChairRedDown']
   let chairIdx = 0
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'c')) {
     stampFurniture(furniture, w, chairSprites[chairIdx % chairSprites.length], x, y)
     chairIdx++
   }
 
+  const brickPoufs = ['PoufBrickRed', 'PoufBrickYellow', 'PoufBrickBlue']
   let poufIdx = 0
   for (const [x, y] of findGlyphCells(asciiGrid, (c) => c === 'o')) {
-    stampFurniture(furniture, w, poufIdx % 2 === 0 ? 'PoufOrange' : 'PoufBrown', x, y)
+    stampFurniture(furniture, w, brickPoufs[poufIdx % brickPoufs.length], x, y)
     poufIdx++
   }
 
