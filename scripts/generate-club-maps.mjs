@@ -404,7 +404,7 @@ const ROOM_SPECS = {
     filename: 'main-hall.tmj',
     name: 'Kerhohuoneen pääsali',
     description:
-      'Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta ja Palikkalinkit-lukunurkkaus.',
+      'Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Palikkalehdet, Mikrofilmi ja Palikka-TV.',
     floorTile: (x, y) => ((x + y) % 2 === 0 ? GID.woodA : GID.woodB),
     accentFloorTile: (x) => (x >= 24 ? GID.slateA : x <= 3 ? GID.honeyWood : GID.foyerStone),
     wallCap: GID.wallCap,
@@ -441,7 +441,7 @@ const ROOM_SPECS = {
       ) {
         return GID.studDark
       }
-      if (x >= 21 && x <= 22 && y === 15) return GID.studYellow
+      if (x >= 21 && x <= 22 && y === 16) return GID.studYellow
       return (x + y) % 2 === 0 ? GID.studBlue : GID.studLightGrey
     },
     couchDownSprite: 'CouchV2BlueDown',
@@ -461,6 +461,8 @@ const ROOM_SPECS = {
       3: 'MapTableFinland',
       4: 'NewspaperStand',
       5: 'StudioDualDesk',
+      6: 'MicrofilmReader',
+      7: 'RetroTvConsole',
     },
     shelfSprite: 'LegoBookshelf',
     showcaseSprites: ['ShowcaseCastle', 'ShowcaseTrain'],
@@ -511,8 +513,8 @@ const ROOM_SPECS = {
       },
       4: {
         stationId: 'palikkalinkit',
-        url: 'https://linkit.palikkaharrastajat.fi',
-        title: 'Palikkalinkit',
+        url: 'https://linkit.palikkaharrastajat.fi/?type=feed',
+        title: 'Palikkalehdet',
         padGid: GID.padBlue,
         accentColor: '#0284C7',
       },
@@ -523,6 +525,20 @@ const ROOM_SPECS = {
         padGid: GID.padPurple,
         accentColor: '#7C3AED',
         action: 'directory',
+      },
+      6: {
+        stationId: 'palikkakuvat',
+        url: 'https://linkit.palikkaharrastajat.fi/?type=image',
+        title: 'Mikrofilmi',
+        padGid: GID.padYellow,
+        accentColor: '#D97706',
+      },
+      7: {
+        stationId: 'palikkatv',
+        url: 'https://linkit.palikkaharrastajat.fi/?type=youtube',
+        title: 'Palikka-TV',
+        padGid: GID.padRed,
+        accentColor: '#C91A09',
       },
     },
   },
@@ -863,9 +879,17 @@ function compileAsciiRoom(asciiGrid, spec) {
         set(accents, w, x, y, GID.wallShadow)
       }
 
-      // Surface accents (either explicit glyph or inherited underneath furniture/pads)
-      if (ch === ':' || inherited === ':') {
-        set(accents, w, x, y, spec.carpetTile(x, y, rugBoundsFor(x)))
+      // Surface accents (either explicit glyph, inherited from neighbors, or inside a bordered rug)
+      const rb = asciiGrid.roomId === 'arcade' ? null : rugBoundsFor(x)
+      const insideRug =
+        rb &&
+        (SURFACE_INHERIT_GLYPHS.has(ch) || (ch >= '1' && ch <= '9')) &&
+        x >= rb.minX &&
+        x <= rb.maxX &&
+        y >= rb.minY &&
+        y <= rb.maxY
+      if (ch === ':' || inherited === ':' || insideRug) {
+        set(accents, w, x, y, spec.carpetTile(x, y, rb))
       } else if (ch === '=' || inherited === '=') {
         const eastCh = x + 1 < w ? rows[y][x + 1] : ''
         const northCh = y > 0 ? rows[y - 1][x] : ''

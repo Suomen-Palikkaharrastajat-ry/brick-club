@@ -79,6 +79,8 @@ const ART_ITEMS = [
   ['MemberBadgeKiosk', ART_V5, 'sheet8/09-member-badge-kiosk-textless.png', 64, 64, 2, 'south', []],
   ['MapTableFinland', ART_V2, 'sheet3/14-palikkakartta-map-table.png', 64, 64, 2, 'south', []],
   ['CalendarKiosk', ART_V5, 'sheet8/08-calendar-kiosk-textless.png', 64, 64, 2, 'south', []],
+  ['MicrofilmReader', ART_V5, 'extra/microfilm-reader-desk.png', 64, 64, 2, 'south', []],
+  ['RetroTvConsole', ART_V5, 'extra/retro-tv-console.png', 64, 64, 2, 'south', []],
   ['BrickHearth', ART_V2, 'sheet3/16-clubhouse-brick-hearth.png', 64, 64, 2, 'south', []],
   ['ClubClock', ART_V5, 'sheet8/11-clubhouse-wall-clock.png', 32, 32, 2, 'center', []],
   ['HarborBollard', ART_V5, 'sheet8/14-harbor-mooring-bollard.png', 32, 32, 2, 'south', []],

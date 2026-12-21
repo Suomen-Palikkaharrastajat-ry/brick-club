@@ -99,6 +99,8 @@ const SPRITE_KEYS = [
   ['MemberBadgeKiosk', 'ClubArt/MemberBadgeKiosk.png'],
   ['MapTableFinland', 'ClubArt/MapTableFinland.png'],
   ['CalendarKiosk', 'ClubArt/CalendarKiosk.png'],
+  ['MicrofilmReader', 'ClubArt/MicrofilmReader.png'],
+  ['RetroTvConsole', 'ClubArt/RetroTvConsole.png'],
   ['BrickHearth', 'ClubArt/BrickHearth.png'],
   ['ClubClock', 'ClubArt/ClubClock.png'],
   ['HarborBollard', 'ClubArt/HarborBollard.png'],

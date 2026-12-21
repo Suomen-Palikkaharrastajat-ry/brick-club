@@ -50,9 +50,29 @@ allStations =
       }
     , { id = "palikkalinkit"
       , room = MainHall
-      , action = OpenWebsite "https://linkit.palikkaharrastajat.fi"
-      , url = "https://linkit.palikkaharrastajat.fi"
+      , action = OpenWebsite "https://linkit.palikkaharrastajat.fi/?type=feed"
+      , url = "https://linkit.palikkaharrastajat.fi/?type=feed"
       , accentColor = "#0284C7"
+      , category = Ajankohtaiset
+      , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
+      }
+    , { id = "palikkakuvat"
+      , room = MainHall
+      , action = OpenWebsite "https://linkit.palikkaharrastajat.fi/?type=image"
+      , url = "https://linkit.palikkaharrastajat.fi/?type=image"
+      , accentColor = "#D97706"
+      , category = Ajankohtaiset
+      , embeddable = True
+      , buildGame = Nothing
+      , isWorkbench = False
+      }
+    , { id = "palikkatv"
+      , room = MainHall
+      , action = OpenWebsite "https://linkit.palikkaharrastajat.fi/?type=youtube"
+      , url = "https://linkit.palikkaharrastajat.fi/?type=youtube"
+      , accentColor = "#C91A09"
       , category = Ajankohtaiset
       , embeddable = True
       , buildGame = Nothing

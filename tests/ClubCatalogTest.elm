@@ -16,6 +16,8 @@ expectedExternalIds =
     , "palikkakalenteri"
     , "palikkakartta"
     , "palikkalinkit"
+    , "palikkakuvat"
+    , "palikkatv"
     , "ohjesivusto"
     , "racer-bench"
     , "brick-racer"
@@ -39,7 +41,7 @@ hiddenIds =
 suite : Test
 suite =
     describe "Club.Catalog"
-        [ test "contains all 16 external stations plus lobby and members Info desks" <|
+        [ test "contains all 18 external stations plus lobby and members Info desks" <|
             \_ ->
                 let
                     missing : List String

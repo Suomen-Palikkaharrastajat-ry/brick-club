@@ -261,12 +261,14 @@ test('all 3 clubhouse .tmj maps satisfy real WorkAdventure AND brick-club rules'
     assert.ok(seatTiles >= 16, `${file} should have plenty of walkable seating tiles (got ${seatTiles})`)
   }
 
-  // Exact 16 external stations (13 services/games + 3 game workbenches) + 2 Info desks (lobby + members)
+  // Exact 18 external stations (15 services/games + 3 game workbenches) + 2 Info desks (lobby + members)
   const expectedStations = [
     'kotisivut',
     'palikkakalenteri',
     'palikkakartta',
     'palikkalinkit',
+    'palikkakuvat',
+    'palikkatv',
     'ohjesivusto',
     'racer-bench',
     'brick-racer',

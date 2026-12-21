@@ -313,7 +313,13 @@ stationTitle stationId =
             "Kartta"
 
         "palikkalinkit" ->
-            "Palikkalinkit"
+            "Palikkalehdet"
+
+        "palikkakuvat" ->
+            "Mikrofilmi"
+
+        "palikkatv" ->
+            "Palikka-TV"
 
         "ohjesivusto" ->
             "Jäsenpalvelut"
@@ -376,7 +382,13 @@ stationDescription stationId =
             "Suomen palikkakaupat, tapahtumapaikat ja kerhotoiminta kartalla."
 
         "palikkalinkit" ->
-            "Hyödylliset linkit palikkaharrastajille ja rakentajille."
+            "Palikkablogit, artikkelit ja uutissyötteet lehtitelineeltä."
+
+        "palikkakuvat" ->
+            "Harrastajien kuva-arkistot ja valokuvavirrat mikrofilmiltä."
+
+        "palikkatv" ->
+            "Suomalaiset ja kansainväliset LEGO-YouTube-kanavat telkkarista."
 
         "ohjesivusto" ->
             "Jäsenpalvelut, oppaat, rakennusohjeet ja vinkit tapahtumiin."
