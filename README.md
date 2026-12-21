@@ -1,6 +1,6 @@
-# Kerhohuone
+# Kerhotila
 
-**Kerhohuone (`brick-club`)** on **Suomen Palikkaharrastajat ry:n** kevyt, suomenkielinen 2D-kerhotalo ja portaali yhdistyksen palveluihin ja peleihin.
+**Kerhotila (`brick-club`)** on **Suomen Palikkaharrastajat ry:n** kevyt, suomenkielinen 2D-kerhotalo ja portaali yhdistyksen palveluihin ja peleihin.
 
 Liiku kolmessa toisiinsa yhdistetyssä huoneessa — **Pääsali**, **Pelisali** ja **Jäsentila** — mukauta oma hahmosi (Pipoya-valmishahmo tai modulaarinen Woka) sekä lemmikkisi, rakenna ja kanna rakennelmia pelikohtaisilta rakentelupöydiltä peleihin, ja avaa palvelut suoraan kerhotalon sivupaneelissa tai uudessa välilehdessä.
 

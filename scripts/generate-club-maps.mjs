@@ -342,7 +342,7 @@ function buildMap({
       {
         name: 'mapCopyright',
         type: 'string',
-        value: 'Suomen Palikkaharrastajat ry — Kerhohuone (AGPLv3 + Commons Clause)',
+        value: 'Suomen Palikkaharrastajat ry — Kerhotila (AGPLv3 + Commons Clause)',
       },
     ],
     tilesets: [
@@ -362,7 +362,7 @@ function buildMap({
           {
             name: 'tilesetCopyright',
             type: 'string',
-            value: 'Suomen Palikkaharrastajat ry — Kerhohuoneen laattasto',
+            value: 'Suomen Palikkaharrastajat ry — Kerhotilan laattasto',
           },
         ],
         tiles: [
@@ -402,7 +402,7 @@ function buildMap({
 const ROOM_SPECS = {
   'main-hall': {
     filename: 'main-hall.tmj',
-    name: 'Kerhohuoneen pääsali',
+    name: 'Kerhotilan pääsali',
     description:
       'Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Tapahtumat, Kartta, Julkaisut, Kuvalinkit ja Videolinkit.',
     floorTile: (x, y) => ((x + y) % 2 === 0 ? GID.woodA : GID.woodB),

@@ -51,7 +51,7 @@ module Club.Types exposing
     , togetherPrefToString
     )
 
-{-| Core domain types and JSON codecs for Kerhohuone (`brick-club`).
+{-| Core domain types and JSON codecs for Kerhotila (`brick-club`).
 -}
 
 import Json.Decode as Decode exposing (Decoder)
@@ -289,7 +289,7 @@ togetherPrefToString pref =
             "solo"
 
 
-{-| Metadata for an interactive Kerhohuone portal station.
+{-| Metadata for an interactive Kerhotila portal station.
 -}
 type alias Station =
     { id : String

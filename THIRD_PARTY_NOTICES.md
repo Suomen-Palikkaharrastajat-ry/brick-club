@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Kerhohuone (`brick-club`) incorporates and adapts assets and tooling from the following projects:
+Kerhotila (`brick-club`) incorporates and adapts assets and tooling from the following projects:
 
 ## WorkAdventure Assets & License
 

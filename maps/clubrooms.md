@@ -1,6 +1,6 @@
-# Kerhohuoneen karttapohjat (ADOM-tyyliset ASCII-kartat)
+# Kerhotilan karttapohjat (ADOM-tyyliset ASCII-kartat)
 
-Tämä tiedosto on **Kerhohuoneen (`brick-club`) huonekarttojen lähdetiedosto**.
+Tämä tiedosto on **Kerhotilan (`brick-club`) huonekarttojen lähdetiedosto**.
 Skripti [`scripts/generate-club-maps.mjs`](../scripts/generate-club-maps.mjs) lukee alla olevat `ascii room:<id>` -koodilohkot ja generoi niistä suoraan WorkAdventure-yhteensopivat Tiled JSON -kartat (`public/maps/*.tmj`).
 
 ```bash

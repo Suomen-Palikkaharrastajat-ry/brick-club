@@ -1,5 +1,5 @@
 /**
- * PocketBase cloud avatar/profile sync helpers for Kerhohuone (`brick-club`).
+ * PocketBase cloud avatar/profile sync helpers for Kerhotila (`brick-club`).
  *
  * Keeps local saving working seamlessly even if the member is offline or the
  * `club_profiles` collection has not yet been migrated on the server.

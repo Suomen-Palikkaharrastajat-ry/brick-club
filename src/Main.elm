@@ -1,6 +1,6 @@
 module Main exposing (Flags, Model, Msg(..), init, main, update)
 
-{-| Entry point for Kerhohuone (`brick-club`) — the lightweight 2D Tiled
+{-| Entry point for Kerhotila (`brick-club`) — the lightweight 2D Tiled
 clubhouse portal for the Brick Family ecosystem.
 -}
 

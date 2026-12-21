@@ -7,13 +7,13 @@ module Club.I18n exposing
     , strings
     )
 
-{-| Finnish-only UI copy for Kerhohuone (`brick-club`).
+{-| Finnish-only UI copy for Kerhotila (`brick-club`).
 -}
 
 import Club.Types exposing (RoomId(..), StationCategory(..))
 
 
-{-| UI string table for Kerhohuone.
+{-| UI string table for Kerhotila.
 -}
 type alias Strings =
     { brandName : String
@@ -144,7 +144,7 @@ type alias Strings =
 -}
 strings : Strings
 strings =
-    { brandName = "Kerhohuone"
+    { brandName = "Kerhotila"
     , directoryBtn = "Info"
     , togetherBtn = "Yhdessä"
     , avatarBtn = "Hahmo"
@@ -246,14 +246,14 @@ strings =
     , cancelBtn = "Peruuta"
     , logoutFromMembersToast = "Kirjauduit ulos — siirryttiin Pääsaliin."
     , menuBtn = "Valikko"
-    , mobileMenuTitle = "Kerhohuone"
+    , mobileMenuTitle = "Kerhotila"
     , carriedLabel = "Kannossa"
     , takeToGameBtn = "Vie peliin"
     , dropCarriedBtn = "Laske pois"
     , carriedLoadedBadge = "Kannossa oleva rakennelma mukana"
     , buildCarriedToast = "Rakennelma otettu mukaan! Vie se peliasemalle."
     , buildDroppedToast = "Rakennelma laskettu pois."
-    , togetherWelcomeTitle = "Tervetuloa Kerhohuoneeseen!"
+    , togetherWelcomeTitle = "Tervetuloa Kerhotilaan!"
     , togetherWelcomeBody = "Haluatko liittyä yhteiseen kerhotilaan, jossa näet muut kävijät, voit jutella ja kutsua kavereita peliasemille?"
     , togetherWelcomeHint = "Yhdessä-tila on avoinna aina, kun vähintään yksi kirjautunut jäsen on paikalla. Valintasi tallennetaan — voit vaihtaa tilaa milloin tahansa Yhdessä-painikkeesta."
     , staySoloBtn = "Jatka yksin"
@@ -262,7 +262,7 @@ strings =
     , enableTiltBtn = "Salli kallistus"
     , enableTiltShort = "Kallistus"
     , joystickLabel = "Liikkumisohjain"
-    , noMemberOnlineNotice = "Yhdessä-tila ei ole juuri nyt auki, koska yhtään kirjautunutta jäsentä ei ole paikalla. Kirjaudu jäsenenä avataksesi kerhohuoneen muille tai yritä myöhemmin uudelleen."
+    , noMemberOnlineNotice = "Yhdessä-tila ei ole juuri nyt auki, koska yhtään kirjautunutta jäsentä ei ole paikalla. Kirjaudu jäsenenä avataksesi kerhotilan muille tai yritä myöhemmin uudelleen."
     , togetherClosedNoMemberToast = "Viimeinen jäsen poistui — Yhdessä-tila suljettiin."
     , retryTogetherBtn = "Tarkista uudelleen"
     }
@@ -427,10 +427,10 @@ stationDescription stationId =
             "Näyttelypöytien mallikortit ja tulostettavat pöytäesitteet."
 
         "club-info" ->
-            "Selaa kaikkia Kerhohuoneen palveluita ja pelejä samasta näkymästä."
+            "Selaa kaikkia Kerhotilan palveluita ja pelejä samasta näkymästä."
 
         "club-directory" ->
-            "Selaa kaikkia Kerhohuoneen palveluita ja pelejä samasta näkymästä."
+            "Selaa kaikkia Kerhotilan palveluita ja pelejä samasta näkymästä."
 
         _ ->
             ""

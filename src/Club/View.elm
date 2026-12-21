@@ -4,7 +4,7 @@ module Club.View exposing
     , view
     )
 
-{-| Top-level view for Kerhohuone (`brick-club`): full-screen clubhouse canvas,
+{-| Top-level view for Kerhotila (`brick-club`): full-screen clubhouse canvas,
 frosted top HUD, right-hand co-website iframe drawer, bottom station prompt,
 mobile virtual joystick, and Avatar / Directory / Together / Help modals.
 -}

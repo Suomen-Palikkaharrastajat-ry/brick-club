@@ -1,6 +1,6 @@
 # Brick Club (`brick-club`) Architecture
 
-Kerhohuone (`brick-club`) is a lightweight, browser-only 2D Tiled clubhouse portal for the **Brick Family** ecosystem by **Suomen Palikkaharrastajat ry**.
+Kerhotila (`brick-club`) is a lightweight, browser-only 2D Tiled clubhouse portal for the **Brick Family** ecosystem by **Suomen Palikkaharrastajat ry**.
 
 ## 1. Dual-Engine Tiled Map Compatibility (`brick-club` + real WorkAdventure)
 

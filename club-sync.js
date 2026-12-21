@@ -1,6 +1,6 @@
 /**
  * Single shared room multiplayer presence, chat, station invites, and member
- * moderation for Kerhohuone (`brick-club`).
+ * moderation for Kerhotila (`brick-club`).
  *
  * Uses the Brick Family Cloudflare signaling Worker (`notes/signaling`) via
  * `Broadcaster` / `Viewer` from `brick-frame-game/runtime/share.js`.
