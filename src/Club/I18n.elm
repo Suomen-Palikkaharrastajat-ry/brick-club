@@ -313,7 +313,7 @@ stationTitle stationId =
             "Kartta"
 
         "palikkalinkit" ->
-            "Lukusali"
+            "Julkaisut"
 
         "palikkakuvat" ->
             "Mikrofilmit"

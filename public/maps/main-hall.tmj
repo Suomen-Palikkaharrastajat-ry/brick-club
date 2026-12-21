@@ -21,7 +21,7 @@
     {
       "name": "mapDescription",
       "type": "string",
-      "value": "Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Lukusali, Mikrofilmit ja Palikka-TV."
+      "value": "Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Julkaisut, Mikrofilmit ja Palikka-TV."
     },
     {
       "name": "mapCopyright",
@@ -6674,7 +6674,7 @@
             {
               "name": "openWebsiteTitle",
               "type": "string",
-              "value": "Lukusali"
+              "value": "Julkaisut"
             },
             {
               "name": "openWebsiteTrigger",
@@ -6684,7 +6684,7 @@
             {
               "name": "openWebsiteTriggerMessage",
               "type": "string",
-              "value": "Avaa Lukusali (E / välilyönti)"
+              "value": "Avaa Julkaisut (E / välilyönti)"
             },
             {
               "name": "openWebsiteWidth",
