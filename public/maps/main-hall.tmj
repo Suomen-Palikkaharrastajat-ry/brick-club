@@ -21,7 +21,7 @@
     {
       "name": "mapDescription",
       "type": "string",
-      "value": "Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Julkaisut, Mikrofilmit ja Palikka-TV."
+      "value": "Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Julkaisut, Mikrofilmit ja Videot."
     },
     {
       "name": "mapCopyright",
@@ -6826,7 +6826,7 @@
             {
               "name": "openWebsiteTitle",
               "type": "string",
-              "value": "Palikka-TV"
+              "value": "Videot"
             },
             {
               "name": "openWebsiteTrigger",
@@ -6836,7 +6836,7 @@
             {
               "name": "openWebsiteTriggerMessage",
               "type": "string",
-              "value": "Avaa Palikka-TV (E / välilyönti)"
+              "value": "Avaa Videot (E / välilyönti)"
             },
             {
               "name": "openWebsiteWidth",

@@ -319,7 +319,7 @@ stationTitle stationId =
             "Mikrofilmit"
 
         "palikkatv" ->
-            "Palikka-TV"
+            "Videot"
 
         "ohjesivusto" ->
             "Jäsenpalvelut"

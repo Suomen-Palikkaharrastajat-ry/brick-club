@@ -404,7 +404,7 @@ const ROOM_SPECS = {
     filename: 'main-hall.tmj',
     name: 'Kerhohuoneen pääsali',
     description:
-      'Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Julkaisut, Mikrofilmit ja Palikka-TV.',
+      'Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Julkaisut, Mikrofilmit ja Videot.',
     floorTile: (x, y) => ((x + y) % 2 === 0 ? GID.woodA : GID.woodB),
     accentFloorTile: (x) => (x >= 24 ? GID.slateA : x <= 3 ? GID.honeyWood : GID.foyerStone),
     wallCap: GID.wallCap,
@@ -536,7 +536,7 @@ const ROOM_SPECS = {
       7: {
         stationId: 'palikkatv',
         url: 'https://linkit.palikkaharrastajat.fi/?type=youtube',
-        title: 'Palikka-TV',
+        title: 'Videot',
         padGid: GID.padRed,
         accentColor: '#C91A09',
       },
