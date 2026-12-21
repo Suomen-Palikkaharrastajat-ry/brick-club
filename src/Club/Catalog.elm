@@ -30,8 +30,8 @@ allStations =
       }
     , { id = "palikkakalenteri"
       , room = MainHall
-      , action = OpenWebsite "https://kalenteri.palikkaharrastajat.fi"
-      , url = "https://kalenteri.palikkaharrastajat.fi"
+      , action = OpenWebsite "https://kalenteri.palikkaharrastajat.fi/#/events"
+      , url = "https://kalenteri.palikkaharrastajat.fi/#/events"
       , accentColor = "#FAC80A"
       , category = Ajankohtaiset
       , embeddable = True

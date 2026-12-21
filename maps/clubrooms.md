@@ -65,7 +65,7 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 ## 1. Pääsali (`main-hall`, 28×20) — Ajankohtaiset
 
 - `1` **Palikkaharrastajat ry** (`kotisivut`, `https://palikkaharrastajat.fi`)
-- `2` **Kalenteri** (`palikkakalenteri`, `https://kalenteri.palikkaharrastajat.fi`)
+- `2` **Tapahtumat** (`palikkakalenteri`, `https://kalenteri.palikkaharrastajat.fi/#/events`)
 - `3` **Kartta** (`palikkakartta`, `https://kartta.palikkaharrastajat.fi`)
 - `4` **Julkaisut** (`palikkalinkit`, `https://linkit.palikkaharrastajat.fi/?type=feed`) — lehtiteline lukunurkkauksessa
 - `5` **Info** (`club-info`, sisäinen infopaneeli aulassa)

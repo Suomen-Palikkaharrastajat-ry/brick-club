@@ -21,7 +21,7 @@
     {
       "name": "mapDescription",
       "type": "string",
-      "value": "Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Kalenteri, Kartta, Julkaisut, Kuvalinkit ja Videolinkit."
+      "value": "Yhdistyksen pääsali: Palikkaharrastajat ry, Info, Tapahtumat, Kartta, Julkaisut, Kuvalinkit ja Videolinkit."
     },
     {
       "name": "mapCopyright",
@@ -6551,12 +6551,12 @@
             {
               "name": "openWebsite",
               "type": "string",
-              "value": "https://kalenteri.palikkaharrastajat.fi"
+              "value": "https://kalenteri.palikkaharrastajat.fi/#/events"
             },
             {
               "name": "openWebsiteTitle",
               "type": "string",
-              "value": "Kalenteri"
+              "value": "Tapahtumat"
             },
             {
               "name": "openWebsiteTrigger",
@@ -6566,7 +6566,7 @@
             {
               "name": "openWebsiteTriggerMessage",
               "type": "string",
-              "value": "Avaa Kalenteri (E / välilyönti)"
+              "value": "Avaa Tapahtumat (E / välilyönti)"
             },
             {
               "name": "openWebsiteWidth",

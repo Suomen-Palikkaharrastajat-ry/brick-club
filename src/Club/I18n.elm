@@ -307,7 +307,7 @@ stationTitle stationId =
             "Palikkaharrastajat ry"
 
         "palikkakalenteri" ->
-            "Kalenteri"
+            "Tapahtumat"
 
         "palikkakartta" ->
             "Kartta"
