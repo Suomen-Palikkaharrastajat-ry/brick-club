@@ -127,7 +127,6 @@ const GID = {
   padRed: 83,
   padGreen: 84,
   padPurple: 85,
-  wallShadow: 86,
 }
 
 function grid(w, h, fill = 0) {
@@ -856,7 +855,7 @@ function compileAsciiRoom(asciiGrid, spec) {
     return boundsOf(carpetCells)
   }
 
-  // Pass 1: Base floor, accent floor, walls, wall shadow, and surface accents
+  // Pass 1: Base floor, accent floor, walls, and surface accents
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const ch = rows[y][x]
@@ -872,11 +871,6 @@ function compileAsciiRoom(asciiGrid, spec) {
       }
       if (ch === '+' || ch === '<' || ch === '>') {
         set(floor, w, x, y, spec.accentFloorTile(x, y))
-      }
-
-      // Wall shadow along top interior row
-      if (y === 2 && x >= 1 && x <= w - 2) {
-        set(accents, w, x, y, GID.wallShadow)
       }
 
       // Surface accents (either explicit glyph, inherited from neighbors, or inside a bordered rug)
