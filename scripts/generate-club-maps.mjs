@@ -372,7 +372,7 @@ const ROOM_SPECS = {
     description:
       'Yhdistyksen pääsali: kotisivut, Palikkakalenteri, Palikkakartta, Palikkalinkit ja ohjesivusto.',
     floorTile: (x, y) => ((x + y) % 2 === 0 ? GID.woodA : GID.woodB),
-    accentFloorTile: (x) => (x >= 24 ? GID.slateA : GID.honeyWood),
+    accentFloorTile: (x) => (x >= 24 ? GID.slateA : x <= 3 ? GID.honeyWood : GID.foyerStone),
     wallCap: GID.wallCap,
     wallMain: GID.wallClub,
     wallWindow: GID.windowClub,

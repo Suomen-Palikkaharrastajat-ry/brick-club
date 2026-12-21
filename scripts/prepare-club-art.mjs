@@ -16,6 +16,7 @@ import path from 'node:path'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const ART_V2 = path.join(ROOT, 'art/tiles-candidates-v2')
 const ART_V3 = path.join(ROOT, 'art/tiles-candidates-v3')
+const ART_V4 = path.join(ROOT, 'art/tiles-candidates-v4')
 const OUT_ART = path.join(ROOT, 'public/assets/collections/ClubArt')
 const OUT_TILES = path.join(ROOT, 'public/assets/collections/ClubTiles')
 fs.mkdirSync(OUT_ART, { recursive: true })
@@ -149,47 +150,27 @@ execFileSync(
   { stdio: 'inherit' },
 )
 
-// Seamless 32x32 environment tiles (from v2 sheet4 + v3 sheet5) for club-tiles.png
-// Note: v2 sheet4 swatches have a green outer margin that must be flood-trimmed
-// before scaling to full-bleed 32x32; v3 sheet5 tiles are already full-bleed.
-const TRIM_GREEN_BORDER = [
-  '-alpha',
-  'set',
-  '-fuzz',
-  '18%',
-  '-fill',
-  'none',
-  '-draw',
-  'color 0,0 floodfill',
-  '-draw',
-  'color 127,0 floodfill',
-  '-draw',
-  'color 0,127 floodfill',
-  '-draw',
-  'color 127,127 floodfill',
-  '-trim',
-  '+repage',
-  '-shave',
-  '3x3',
-  '-alpha',
-  'off',
-]
-
+// Seamless 32x32 bright Nordic environment tiles (v4 sheet6 + v2 sunlit window)
+// for `club-tiles.png`. Every v4 sheet6 swatch is already full-bleed opaque.
 const TILE_ITEMS = [
-  ['oakParquet', ART_V2, 'sheet4/13-seamless-oak-parquet-tile.png', TRIM_GREEN_BORDER],
-  ['honeyParquet', ART_V3, 'sheet5/12-dark-honey-parquet-floor.png', []],
-  ['slateArcade', ART_V2, 'sheet4/14-seamless-dark-slate-arcade-tile.png', TRIM_GREEN_BORDER],
-  ['rugRedGold', ART_V2, 'sheet4/15-seamless-red-and-gold-lounge-rug-tile.png', TRIM_GREEN_BORDER],
-  ['wallClub', ART_V3, 'sheet5/09-cream-wall-with-wood-wainscot.png', []],
-  ['wallArcade', ART_V3, 'sheet5/10-navy-arcade-wall-with-accent-strip.png', []],
-  ['wallCap', ART_V3, 'sheet5/11-wooden-wall-cornice.png', []],
+  ['birchPlank', ART_V4, 'sheet6/01-birch-plank-floor.png', []],
+  ['oakParquet', ART_V4, 'sheet6/02-oak-basketweave-parquet.png', []],
+  ['limestoneFoyer', ART_V4, 'sheet6/03-limestone-terrazzo-foyer.png', []],
+  ['honeyParquet', ART_V4, 'sheet6/04-honey-amber-study-parquet.png', []],
+  ['slateArcade', ART_V4, 'sheet6/05-blue-grey-arcade-floor.png', []],
+  ['arcadeTrim', ART_V4, 'sheet6/06-steel-blue-arcade-trim.png', []],
+  ['rugRedGold', ART_V4, 'sheet6/07-crimson-gold-lounge-rug.png', []],
+  ['pier', ART_V4, 'sheet6/08-sunlit-driftwood-pier.png', []],
+  ['waterA', ART_V4, 'sheet6/09-azure-harbor-water.png', []],
+  ['waterB', ART_V4, 'sheet6/09-azure-harbor-water.png', ['-flop']],
+  ['roadH', ART_V4, 'sheet6/10-slate-asphalt-road.png', []],
+  ['roadV', ART_V4, 'sheet6/10-slate-asphalt-road.png', ['-rotate', '90']],
+  ['wallClub', ART_V4, 'sheet6/11-cream-plaster-birch-wainscot.png', []],
+  ['wallArcade', ART_V4, 'sheet6/12-slate-blue-arcade-wall.png', []],
+  ['wallCap', ART_V4, 'sheet6/13-honey-cornice-molding.png', []],
+  ['studCoolGrey', ART_V4, 'sheet6/14-cool-grey-stud-baseplate.png', []],
+  ['studGreen', ART_V4, 'sheet6/16-grass-green-stud-baseplate.png', []],
   ['windowClub', ART_V2, 'sheet4/11-sunlit-clubhouse-window.png', ['-trim', '+repage']],
-  ['roadH', ART_V3, 'sheet5/13-asphalt-road-with-dashed-yellow-line.png', []],
-  ['roadV', ART_V3, 'sheet5/13-asphalt-road-with-dashed-yellow-line.png', ['-rotate', '90']],
-  ['pier', ART_V3, 'sheet5/14-weathered-harbor-pier-planks.png', []],
-  ['waterA', ART_V3, 'sheet5/15-sparkling-blue-harbor-water.png', []],
-  ['waterB', ART_V3, 'sheet5/15-sparkling-blue-harbor-water.png', ['-flop']],
-  ['studDark', ART_V3, 'sheet5/16-dark-grey-2-2-stud-baseplate.png', []],
 ]
 
 for (const [name, rootDir, relPath, extraArgs] of TILE_ITEMS) {

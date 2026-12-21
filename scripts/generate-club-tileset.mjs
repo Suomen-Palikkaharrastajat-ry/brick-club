@@ -503,14 +503,17 @@ function blitTilePng(tileId, filename, { compositeOver = false } = {}) {
 }
 
 const TILE_OVERRIDES = [
-  [0, 'oakParquet.png'],
-  [1, 'oakParquet.png'],
+  [0, 'birchPlank.png'],
+  [1, 'birchPlank.png'],
   [2, 'honeyParquet.png'],
+  [12, 'limestoneFoyer.png'],
   [13, 'honeyParquet.png'],
   [5, 'slateArcade.png'],
   [6, 'slateArcade.png'],
+  [14, 'arcadeTrim.png'],
   [7, 'rugRedGold.png'],
-  [21, 'studDark.png'],
+  [19, 'studGreen.png'],
+  [21, 'studCoolGrey.png'],
   [32, 'wallClub.png'],
   [44, 'wallClub.png'],
   [34, 'wallArcade.png'],
