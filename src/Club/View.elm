@@ -42,7 +42,7 @@ import Club.Types
         )
 import DesignTokens.Colors as Brand
 import FeatherIcons
-import Html exposing (Html, a, button, div, form, h2, h3, iframe, input, label, li, p, span, text, ul)
+import Html exposing (Html, a, button, div, form, h2, h3, iframe, img, input, label, li, p, span, text, ul)
 import Html.Attributes as Attr
 import Html.Events as Events
 import Json.Decode as Decode
@@ -369,19 +369,15 @@ viewTopHud actions state strings isCompact =
                     , Attr.style "gap" "8px"
                     , Attr.style "padding" "2px 8px 2px 4px"
                     ]
-                    [ span
-                        [ Attr.style "display" "inline-flex"
-                        , Attr.style "align-items" "center"
-                        , Attr.style "justify-content" "center"
+                    [ img
+                        [ Attr.src "./favicon.svg"
+                        , Attr.alt ""
                         , Attr.style "width" "26px"
                         , Attr.style "height" "26px"
-                        , Attr.style "border-radius" "7px"
-                        , Attr.style "background" Brand.legoYellow
-                        , Attr.style "color" Brand.legoBlack
-                        , Attr.style "font-weight" "800"
-                        , Attr.style "font-size" "13px"
+                        , Attr.style "object-fit" "contain"
+                        , Attr.style "flex-shrink" "0"
                         ]
-                        [ text "2×2" ]
+                        []
                     , span
                         [ Attr.style "font-weight" "700"
                         , Attr.style "font-size" "14px"
