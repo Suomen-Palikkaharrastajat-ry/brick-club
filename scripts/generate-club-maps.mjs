@@ -599,7 +599,7 @@ const ROOM_SPECS = {
       1: {
         stationId: 'racer-bench',
         url: 'https://pienajot.palikkaharrastajat.fi/?embed=club#build',
-        title: 'Auton rakentelupöytä',
+        title: 'Autonrakennus',
         padGid: GID.padYellow,
         accentColor: '#EA580C',
         surroundTable: 'BuildingTableRacer',
@@ -622,7 +622,7 @@ const ROOM_SPECS = {
       4: {
         stationId: 'city-bench',
         url: 'https://kaupunki.palikkaharrastajat.fi/?embed=club#build',
-        title: 'Tontin rakentelupöytä',
+        title: 'Tontinrakennus',
         padGid: GID.padYellow,
         accentColor: '#D97706',
         surroundTable: 'BuildingTableCity',
@@ -637,7 +637,7 @@ const ROOM_SPECS = {
       6: {
         stationId: 'sails-bench',
         url: 'https://ohoi.palikkaharrastajat.fi/?embed=club#build',
-        title: 'Laivan rakentelupöytä',
+        title: 'Laivanrakennus',
         padGid: GID.padBlue,
         accentColor: '#0EA5E9',
         surroundTable: 'BuildingTableSails',

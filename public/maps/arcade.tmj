@@ -3764,9 +3764,9 @@
         0,
         0,
         0,
+        0,
         329,
         330,
-        0,
         0,
         0,
         0,
@@ -3794,9 +3794,9 @@
         0,
         0,
         0,
+        0,
         345,
         346,
-        0,
         0,
         0,
         0,
@@ -4870,29 +4870,10 @@
         0,
         0,
         0,
-        96,
-        96,
-        96,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        96,
-        96,
         0,
         96,
         96,
         96,
-        96,
-        96,
-        96,
-        96,
-        0,
-        0,
         0,
         0,
         0,
@@ -4902,8 +4883,27 @@
         0,
         96,
         96,
+        0,
+        96,
+        96,
+        96,
+        96,
+        96,
+        96,
         96,
         0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        96,
+        96,
+        96,
         0,
         0,
         0,
@@ -5137,7 +5137,7 @@
             {
               "name": "openWebsiteTitle",
               "type": "string",
-              "value": "Auton rakentelupöytä"
+              "value": "Autonrakennus"
             },
             {
               "name": "openWebsiteTrigger",
@@ -5147,7 +5147,7 @@
             {
               "name": "openWebsiteTriggerMessage",
               "type": "string",
-              "value": "Avaa Auton rakentelupöytä (E / välilyönti)"
+              "value": "Avaa Autonrakennus (E / välilyönti)"
             },
             {
               "name": "openWebsiteWidth",
@@ -5314,7 +5314,7 @@
             {
               "name": "openWebsiteTitle",
               "type": "string",
-              "value": "Tontin rakentelupöytä"
+              "value": "Tontinrakennus"
             },
             {
               "name": "openWebsiteTrigger",
@@ -5324,7 +5324,7 @@
             {
               "name": "openWebsiteTriggerMessage",
               "type": "string",
-              "value": "Avaa Tontin rakentelupöytä (E / välilyönti)"
+              "value": "Avaa Tontinrakennus (E / välilyönti)"
             },
             {
               "name": "openWebsiteWidth",
@@ -5432,7 +5432,7 @@
             {
               "name": "openWebsiteTitle",
               "type": "string",
-              "value": "Laivan rakentelupöytä"
+              "value": "Laivanrakennus"
             },
             {
               "name": "openWebsiteTrigger",
@@ -5442,7 +5442,7 @@
             {
               "name": "openWebsiteTriggerMessage",
               "type": "string",
-              "value": "Avaa Laivan rakentelupöytä (E / välilyönti)"
+              "value": "Avaa Laivanrakennus (E / välilyönti)"
             },
             {
               "name": "openWebsiteWidth",

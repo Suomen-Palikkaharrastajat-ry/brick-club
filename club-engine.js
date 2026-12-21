@@ -167,6 +167,7 @@ export function createClubEngine({
   canvas.style.height = '100%'
   canvas.style.display = 'block'
   canvas.style.cursor = 'pointer'
+  canvas.style.imageRendering = 'pixelated'
   hostElement.innerHTML = ''
   hostElement.appendChild(canvas)
 
@@ -180,7 +181,7 @@ export function createClubEngine({
   let disposed = false
   let viewW = 800
   let viewH = 600
-  let dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1))
+  let dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1))
   let zoom = 1.65
 
   let roomId = initialRoomId
@@ -589,6 +590,7 @@ export function createClubEngine({
       const map = await loadMap(targetRoomId)
       roomId = map.id
       currentMap = map
+      zoom = alignZoom(zoom)
       placeAtSpawn(map, spawnName)
       lastNearbyStationId = null
       onNearbyZoneChanged('')
@@ -908,9 +910,15 @@ export function createClubEngine({
     const rect = hostElement.getBoundingClientRect()
     viewW = Math.max(1, Math.round(rect.width))
     viewH = Math.max(1, Math.round(rect.height))
-    dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1))
+    dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1))
+    zoom = alignZoom(zoom)
     canvas.width = Math.round(viewW * dpr)
     canvas.height = Math.round(viewH * dpr)
+  }
+
+  function alignZoom(value) {
+    const tilePixelSpan = (currentMap?.tileW || TILE_SIZE) * dpr
+    return Math.round(value * tilePixelSpan) / tilePixelSpan
   }
 
   function screenToWorld(clientX, clientY) {
@@ -1002,7 +1010,7 @@ export function createClubEngine({
   function handleWheel(e) {
     if (!e.ctrlKey && !e.metaKey) return
     e.preventDefault()
-    zoom = Math.max(1.0, Math.min(3.0, zoom + (e.deltaY < 0 ? 0.15 : -0.15)))
+    zoom = alignZoom(Math.max(1.0, Math.min(3.0, zoom + (e.deltaY < 0 ? 0.15 : -0.15))))
   }
 
   function update(dt, now) {
@@ -1177,9 +1185,11 @@ export function createClubEngine({
 
     ctx.save()
     ctx.imageSmoothingEnabled = false
-    ctx.translate(Math.round(viewW / 2), Math.round(viewH / 2))
+    ctx.translate(
+      Math.round((viewW / 2 - Math.round(camera.x) * zoom) * dpr) / dpr,
+      Math.round((viewH / 2 - Math.round(camera.y) * zoom) * dpr) / dpr,
+    )
     ctx.scale(zoom, zoom)
-    ctx.translate(-Math.round(camera.x), -Math.round(camera.y))
 
     // Render every visible tilelayer below `floorLayer`
     for (const layer of currentMap.belowLayers) {
@@ -1397,7 +1407,7 @@ export function createClubEngine({
       touchVec = { x: Number(x) || 0, y: Number(y) || 0 }
     },
     adjustZoom: (delta) => {
-      zoom = Math.max(1.0, Math.min(3.0, zoom + Number(delta || 0)))
+      zoom = alignZoom(Math.max(1.0, Math.min(3.0, zoom + Number(delta || 0))))
     },
     triggerEmote: (emoji = '👋') => {
       player.emote = emoji

@@ -35,7 +35,7 @@ make preview
 | Huone (`public/maps/`) | Kategoria | Asemat |
 |---|---|---|
 | `main-hall.tmj` — **Pääsali** (28×20) | **Ajankohtaiset** | **Yhdistyksen kotisivut**, **Yhdistyksen ohjesivusto**, **Palikkakalenteri**, **Palikkakartta**, **Palikkalinkit** |
-| `arcade.tmj` — **Pelisali** (30×18) | **Pelit & rakentelupöydät** | **Auton rakentelupöytä**, **Mäkiautojen pienajot**, **Rakentelupöytä**, **Tontin rakentelupöytä**, **Palikkakaupunki**, **Laivan rakentelupöytä**, **Maata näkyvissä!** |
+| `arcade.tmj` — **Pelisali** (30×18) | **Pelit & rakentelupöydät** | **Autonrakennus**, **Mäkiautojen pienajot**, **Rakentelupöytä**, **Tontinrakennus**, **Palikkakaupunki**, **Laivanrakennus**, **Maata näkyvissä!** |
 | `members.tmj` — **Jäsentila** (26×18, vaatii jäsenkirjautumisen) | **Jäsenille** | **Yhdistyksen jäsenfoorumi**, **Yhdistyksen jäsenkortti**, **Yhdistyksen kirjoituskone**, **Pöytäesitteet**, **Palikkahakemisto** |
 
 ## Karttojen ja tiilien päivittäminen

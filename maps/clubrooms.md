@@ -104,12 +104,12 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 
 Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltävä liittymisalue pöydän **joka puolella** (`.... / .xx. / ....`):
 
-- `11` **Auton rakentelupöytä** (`racer-bench`, `BuildingTableRacer`, `https://pienajot.palikkaharrastajat.fi/?embed=club#build`)
+- `11` **Autonrakennus** (`racer-bench`, `BuildingTableRacer`, `https://pienajot.palikkaharrastajat.fi/?embed=club#build`)
 - `22` **Mäkiautojen pienajot** (`brick-racer`, `ArcadeRacer`, `https://pienajot.palikkaharrastajat.fi`)
 - `33` **Rakentelupöytä** (`brick-play`, `BuildingTableTrays`, `https://rakenna.palikkaharrastajat.fi`)
-- `44` **Tontin rakentelupöytä** (`city-bench`, `BuildingTableCity`, `https://kaupunki.palikkaharrastajat.fi/?embed=club#build`)
+- `44` **Tontinrakennus** (`city-bench`, `BuildingTableCity`, `https://kaupunki.palikkaharrastajat.fi/?embed=club#build`)
 - `55` **Palikkakaupunki** (`brick-city`, `ArcadeCity`, `https://kaupunki.palikkaharrastajat.fi`)
-- `66` **Laivan rakentelupöytä** (`sails-bench`, `BuildingTableSails`, `https://ohoi.palikkaharrastajat.fi/?embed=club#build`)
+- `66` **Laivanrakennus** (`sails-bench`, `BuildingTableSails`, `https://ohoi.palikkaharrastajat.fi/?embed=club#build`)
 - `77` **Maata näkyvissä!** (`brick-sails`, `ArcadeSails`, `https://ohoi.palikkaharrastajat.fi`)
 - Seinäjulisteet `P` vasemmalta oikealle: Työkalutaulu (`ToolPegboard`), Mäkiautot (`PosterRacer`), Palikkakaupunki (`PosterCity`), Vaakuna (`ClubCrestBanner`), Purjevene (`PosterSails`), Työkalutaulu (`ToolPegboard`).
 - Länsiovi (`+` vasemmalla) → **Pääsali** (`./main-hall.tmj#from-arcade`)
@@ -125,8 +125,8 @@ Kaikilla neljällä rakentelupöydällä (`11`, `33`, `44`, `66`) on käveltäv�
 #,,...........nn...c::::::c..#
 +,<..........................#
 +,<..........................#
-#,,.......DD....=====DD=I~~~~#
-#.:::::|:..DD...=====DD==~u~~#
+#,,........DD...=====DD=I~~~~#
+#.:::::|:...DD..=====DD==~u~~#
 #.:::::|:..55...=====77==~~~~#
 #.::44:|:....ooo=66======~~~~#
 #.:::::|:.......=========~~u~#

@@ -1236,7 +1236,6 @@ viewStationDrawer actions state strings isCompact station expanded reloadNonce =
         , Attr.style "flex-direction" "column"
         , Attr.style "background" "#0B1622"
         , Attr.style "border-left" ("2px solid " ++ station.accentColor)
-        , Attr.style "box-shadow" "-12px 0 36px rgba(0, 0, 0, 0.45)"
         , Attr.style "z-index" "35"
         , Attr.style "flex-shrink" "0"
         ]
