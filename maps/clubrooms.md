@@ -67,9 +67,9 @@ Jokainen merkki vastaa yhtä 32×32 pikselin karttaruutua. Moniruutuiset kaluste
 - `1` **Palikkaharrastajat ry** (`kotisivut`, `https://palikkaharrastajat.fi`)
 - `2` **Kalenteri** (`palikkakalenteri`, `https://kalenteri.palikkaharrastajat.fi`)
 - `3` **Kartta** (`palikkakartta`, `https://kartta.palikkaharrastajat.fi`)
-- `4` **Palikkalehdet** (`palikkalinkit`, `https://linkit.palikkaharrastajat.fi/?type=feed`) — lehtiteline lukunurkkauksessa
+- `4` **Lukusali** (`palikkalinkit`, `https://linkit.palikkaharrastajat.fi/?type=feed`) — lehtiteline lukunurkkauksessa
 - `5` **Info** (`club-info`, sisäinen infopaneeli aulassa)
-- `6` **Mikrofilmi** (`palikkakuvat`, `https://linkit.palikkaharrastajat.fi/?type=image`) — kuvavirrat ja arkistot lukunurkkauksessa
+- `6` **Mikrofilmit** (`palikkakuvat`, `https://linkit.palikkaharrastajat.fi/?type=image`) — kuvavirrat ja arkistot lukunurkkauksessa
 - `7` **Palikka-TV** (`palikkatv`, `https://linkit.palikkaharrastajat.fi/?type=youtube`) — YouTube-videot TV-sohvanurkkauksessa
 - Seinätaulut `P` vasemmalta oikealle: Linna (`FramedCastle`), Ilmoitustaulu (`BulletinBoard`), Kerhotalon vaakuna (`ClubCrestBanner`), Majakka (`FramedLighthouse`), Seinäkalenteri (`WallCalendar`).
 - Länsiovi (`+` vasemmalla) → **Jäsentila** (`./members.tmj#from-hall`)

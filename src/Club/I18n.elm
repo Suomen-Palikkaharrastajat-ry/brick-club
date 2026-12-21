@@ -313,10 +313,10 @@ stationTitle stationId =
             "Kartta"
 
         "palikkalinkit" ->
-            "Palikkalehdet"
+            "Lukusali"
 
         "palikkakuvat" ->
-            "Mikrofilmi"
+            "Mikrofilmit"
 
         "palikkatv" ->
             "Palikka-TV"
