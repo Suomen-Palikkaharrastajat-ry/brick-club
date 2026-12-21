@@ -1015,7 +1015,13 @@ viewChatBar actions state strings isCompact =
                         , Attr.style "border" "1px solid rgba(255,255,255,0.2)"
                         , Attr.style "background" "rgba(15, 23, 42, 0.85)"
                         , Attr.style "color" Brand.textOnDark
-                        , Attr.style "font-size" "13px"
+                        , Attr.style "font-size"
+                            (if isCompact then
+                                "16px"
+
+                             else
+                                "13px"
+                            )
                         ]
                         []
                     , button

@@ -325,19 +325,19 @@ stationTitle stationId =
             "Jäsenpalvelut"
 
         "racer-bench" ->
-            "Auton rakentelupöytä"
+            "Autonrakennus"
 
         "brick-racer" ->
             "Mäkiautojen pienajot"
 
         "sails-bench" ->
-            "Laivan rakentelupöytä"
+            "Laivanrakennus"
 
         "brick-sails" ->
             "Maata näkyvissä!"
 
         "city-bench" ->
-            "Tontin rakentelupöytä"
+            "Tontinrakennus"
 
         "brick-city" ->
             "Palikkakaupunki"
