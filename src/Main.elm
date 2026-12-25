@@ -16,9 +16,12 @@ import Club.Types
         , CarriedBuild
         , ChatMessage
         , CloudSyncStatus(..)
+        , CommunityFeedItem
+        , LiveSession
         , MemberSession(..)
         , PlayerProfile
         , PresenceStatus(..)
+        , PreviewTarget(..)
         , RemoteVisitor
         , RoomId(..)
         , Station
@@ -30,6 +33,8 @@ import Club.Types
         , canAccessRoom
         , decodeCarriedBuild
         , decodeChatMessage
+        , decodeCommunityFeed
+        , decodeLiveSession
         , decodePresencePayload
         , decodeProfile
         , decodeStationInvite
@@ -37,6 +42,7 @@ import Club.Types
         , defaultProfile
         , emptyCatalog
         , encodeCarriedBuild
+        , encodePreviewRequest
         , encodeProfile
         , encodeProfileWithMember
         , gameStationIdFor
@@ -128,6 +134,8 @@ type alias Model =
     , chatInput : String
     , chatMessages : List ChatMessage
     , activeInvite : Maybe StationInvite
+    , activeSession : Maybe LiveSession
+    , communityFeed : List CommunityFeedItem
     , toast : Maybe String
     }
 
@@ -141,10 +149,14 @@ type Msg
     | NearbyZoneChanged String
     | ActivateStationById String
     | OpenStation Station
+    | OpenStationWithSession Station (Maybe String)
+    | JoinVisitorSession LiveSession
     | CloseDrawer
     | ToggleDrawerExpand
     | ReloadDrawer
     | OpenModal ActiveModal
+    | Open3dPreview PreviewTarget
+    | BorrowCarriedBuild CarriedBuild
     | CloseModal
     | ZoomIn
     | ZoomOut
@@ -186,6 +198,8 @@ type Msg
     | ToastReceived String
     | ClearToast
     | TiltRelayStateChanged String
+    | LiveSessionChanged Decode.Value
+    | CommunityFeedLoaded Decode.Value
     | KeyDown String Bool
     | NoOp
 
@@ -373,6 +387,8 @@ init flags =
       , chatInput = ""
       , chatMessages = []
       , activeInvite = Nothing
+      , activeSession = Nothing
+      , communityFeed = []
       , toast = Nothing
       }
     , Cmd.batch startupCmds
@@ -436,20 +452,25 @@ update msg model =
                     ( model, Cmd.none )
 
         OpenStation station ->
+            update (OpenStationWithSession station Nothing) model
+
+        OpenStationWithSession station maybeSessionHash ->
             case station.action of
                 OpenWebsite _ ->
                     if canAccessRoom model.session station.room then
                         ( { model
                             | modal = NoModal
                             , pendingMemberTarget = Nothing
+                            , activeSession = Nothing
                             , drawer =
                                 StationDrawer
                                     { station = station
                                     , expanded = False
                                     , reloadNonce = 0
+                                    , sessionHash = maybeSessionHash
                                     }
                           }
-                        , Cmd.none
+                        , Ports.clearActiveSession ()
                         )
 
                     else
@@ -458,8 +479,31 @@ update msg model =
                 OpenDirectory ->
                     ( { model | modal = DirectoryModal, pendingMemberTarget = Nothing }, Cmd.none )
 
+        JoinVisitorSession liveSession ->
+            case Catalog.findStation liveSession.stationId of
+                Just station ->
+                    if canAccessRoom model.session station.room then
+                        let
+                            ( afterOpen, openCmd ) =
+                                update (OpenStationWithSession station (Just liveSession.hash)) model
+                        in
+                        ( { afterOpen | currentRoom = station.room }
+                        , Cmd.batch
+                            [ Ports.switchRoom (roomToString station.room)
+                            , openCmd
+                            ]
+                        )
+
+                    else
+                        promptMembersLogin { room = station.room, openStation = Just station } model
+
+                Nothing ->
+                    ( model, Cmd.none )
+
         CloseDrawer ->
-            ( { model | drawer = NoDrawer }, Cmd.none )
+            ( { model | drawer = NoDrawer, activeSession = Nothing }
+            , Ports.clearActiveSession ()
+            )
 
         ToggleDrawerExpand ->
             case model.drawer of
@@ -496,6 +540,24 @@ update msg model =
                         model.togetherTipVisible
             in
             ( { model | modal = nextModal, draftProfile = nextDraft, togetherTipVisible = nextTip }, Cmd.none )
+
+        Open3dPreview target ->
+            ( { model | modal = Preview3dModal target, pendingMemberTarget = Nothing }
+            , Ports.mount3dPreview (encodePreviewRequest target)
+            )
+
+        BorrowCarriedBuild carried ->
+            ( { model
+                | carriedBuild = Just carried
+                , modal = NoModal
+                , toast = Just "build-borrowed"
+              }
+            , Cmd.batch
+                [ Ports.saveCarriedBuild (encodeCarriedBuild carried)
+                , Ports.setCarriedBuild (encodeCarriedBuild carried)
+                , clearToastAfterDelay
+                ]
+            )
 
         CloseModal ->
             if model.modal == TogetherWelcomeModal then
@@ -686,6 +748,7 @@ update msg model =
                                                                 { station = st
                                                                 , expanded = False
                                                                 , reloadNonce = 0
+                                                                , sessionHash = Nothing
                                                                 }
 
                                                         OpenDirectory ->
@@ -1134,9 +1197,26 @@ update msg model =
                     ( model, Cmd.none )
 
         InviteStation stationId ->
+            let
+                matchingSession : Maybe LiveSession
+                matchingSession =
+                    model.activeSession
+                        |> Maybe.andThen
+                            (\sess ->
+                                if sess.stationId == stationId then
+                                    Just sess
+
+                                else
+                                    Nothing
+                            )
+            in
             ( { model | toast = Just "invite-sent" }
             , Cmd.batch
-                [ Ports.sendStationInvite stationId
+                [ Ports.sendStationInvite
+                    { stationId = stationId
+                    , sessionCode = matchingSession |> Maybe.map .code |> Maybe.withDefault ""
+                    , sessionHash = matchingSession |> Maybe.map .hash |> Maybe.withDefault ""
+                    }
                 , clearToastAfterDelay
                 ]
             )
@@ -1154,8 +1234,16 @@ update msg model =
                 Just station ->
                     if canAccessRoom model.session station.room then
                         let
+                            maybeSessionHash : Maybe String
+                            maybeSessionHash =
+                                if String.isEmpty (String.trim invite.sessionHash) then
+                                    Nothing
+
+                                else
+                                    Just invite.sessionHash
+
                             ( afterOpen, openCmd ) =
-                                update (OpenStation station) { model | activeInvite = Nothing }
+                                update (OpenStationWithSession station maybeSessionHash) { model | activeInvite = Nothing }
                         in
                         ( { afterOpen | currentRoom = station.room }
                         , Cmd.batch
@@ -1314,6 +1402,23 @@ update msg model =
         TiltRelayStateChanged nextState ->
             ( { model | tiltRelayNeedsPrompt = nextState == "prompt" }, Cmd.none )
 
+        LiveSessionChanged rawValue ->
+            let
+                decoded : Maybe LiveSession
+                decoded =
+                    Decode.decodeValue (Decode.nullable decodeLiveSession) rawValue
+                        |> Result.withDefault Nothing
+            in
+            ( { model | activeSession = decoded }, Cmd.none )
+
+        CommunityFeedLoaded rawValue ->
+            case Decode.decodeValue decodeCommunityFeed rawValue of
+                Ok items ->
+                    ( { model | communityFeed = items }, Cmd.none )
+
+                Err _ ->
+                    ( model, Cmd.none )
+
         KeyDown key inInput ->
             if key == "Escape" then
                 if model.modal == TogetherWelcomeModal then
@@ -1427,6 +1532,9 @@ view model =
         , onDismissTogetherTip = DismissTogetherTip
         , onDropCarriedBuild = DropCarriedBuild
         , onTakeCarriedToGame = TakeCarriedToGame
+        , onOpen3dPreview = Open3dPreview
+        , onBorrowCarriedBuild = BorrowCarriedBuild
+        , onJoinVisitorSession = JoinVisitorSession
         , onNoOp = NoOp
         }
         { coarsePointer = model.coarsePointer
@@ -1441,6 +1549,8 @@ view model =
         , profile = model.profile
         , draftProfile = model.draftProfile
         , carriedBuild = model.carriedBuild
+        , activeSession = model.activeSession
+        , communityFeed = model.communityFeed
         , togetherTipVisible = model.togetherTipVisible
         , isMember = isMemberSession model.session
         , memberName =
@@ -1516,6 +1626,8 @@ subscriptions model =
         , Ports.onCloudSaveStatus CloudSaveStatusReceived
         , Ports.onBuildCarried BuildCarriedFromIframe
         , Ports.onTiltRelayState TiltRelayStateChanged
+        , Ports.onLiveSessionChanged LiveSessionChanged
+        , Ports.onCommunityFeedLoaded CommunityFeedLoaded
         , Browser.Events.onKeyDown keyDownDecoder
         , Browser.Events.onResize (\w _ -> ViewportResized w)
         , if model.kickedUntil > 0 then

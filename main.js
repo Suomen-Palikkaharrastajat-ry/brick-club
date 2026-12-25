@@ -1,4 +1,5 @@
 import './main.css'
+import { loadCommunityFeed } from './club-community-feed.js'
 import { createClubEngine } from './club-engine.js'
 import {
   DEFAULT_POCKETBASE_URL,
@@ -7,6 +8,7 @@ import {
 } from './club-pocketbase.js'
 import { createClubSyncManager } from './club-sync.js'
 import { createClubTiltRelay } from './club-tilt-relay.js'
+import { mountClub3dPreview } from './club-viewer-3d.js'
 import { setupClubVirtualJoystick } from './club-virtual-joystick.js'
 import {
   getInitAuth,
@@ -166,6 +168,7 @@ const virtualJoystick = setupClubVirtualJoystick({
 const sync = createClubSyncManager({
   signalingUrl,
   initialIsMember: Boolean(activeAuth.token),
+  initialAuthToken: activeAuth.token,
   onPresence: (payload) => {
     app?.ports.onPresenceChanged?.send(payload)
   },
@@ -247,19 +250,60 @@ wirePocketBaseAuthPorts(app, {
   provider: 'oidc',
 })
 
+function pushVisitorContextToActiveIframe() {
+  const iframe = document.querySelector('iframe[data-station-iframe="true"]')
+  if (!iframe || !iframe.contentWindow) return
+  const rawSrc = iframe.getAttribute('src') || iframe.src
+  if (!rawSrc) return
+  try {
+    const origin = new URL(rawSrc, window.location.href).origin
+    if (!isAllowedCarryOrigin(origin)) return
+    iframe.contentWindow.postMessage(
+      {
+        type: 'brick-club:visitor-context',
+        name: String(latestProfile?.name || '').trim(),
+        lang,
+        isMember: Boolean(activeAuth.token || latestProfile?.isMember),
+      },
+      origin,
+    )
+  } catch {
+    // ignore cross-window postMessage errors during iframe teardown
+  }
+}
+
+document.addEventListener(
+  'load',
+  (event) => {
+    const target = event?.target
+    if (
+      target &&
+      typeof target.matches === 'function' &&
+      target.matches('iframe[data-station-iframe="true"]')
+    ) {
+      pushVisitorContextToActiveIframe()
+    }
+  },
+  true,
+)
+
 app.ports.saveAuthToken?.subscribe(({ token, model }) => {
   activeAuth = {
     token: token || '',
     model: model || '',
     userId: parseAuthUserId(model),
   }
+  sync.setAuthToken(activeAuth.token)
   sync.setMemberStatus(Boolean(activeAuth.token))
+  pushVisitorContextToActiveIframe()
   void syncCloudProfileOnSignIn(activeAuth.token, activeAuth.model)
 })
 
 app.ports.clearAuthToken?.subscribe(() => {
   activeAuth = { token: '', model: '', userId: '' }
+  sync.setAuthToken('')
   sync.setMemberStatus(false)
+  pushVisitorContextToActiveIframe()
 })
 
 app.ports.saveProfileToCloud?.subscribe(async (profile) => {
@@ -359,6 +403,7 @@ app.ports.updateProfile?.subscribe((profile) => {
   }
   engine?.setProfile(profile)
   saveProfile(profile)
+  pushVisitorContextToActiveIframe()
 })
 
 app.ports.setTouchVector?.subscribe(({ x, y }) => {
@@ -385,8 +430,36 @@ app.ports.sendChatMessage?.subscribe((text) => {
   sync.sendChat(text)
 })
 
-app.ports.sendStationInvite?.subscribe((stationId) => {
-  sync.sendInvite(stationId)
+app.ports.sendStationInvite?.subscribe((payload) => {
+  if (typeof payload === 'string') {
+    sync.sendInvite(payload)
+  } else if (payload && typeof payload === 'object') {
+    const hasSession = Boolean(payload.sessionCode && payload.sessionHash)
+    sync.sendInvite(
+      payload.stationId,
+      hasSession
+        ? {
+            stationId: payload.stationId,
+            kind: 'room',
+            code: payload.sessionCode,
+            hash: payload.sessionHash,
+          }
+        : null,
+    )
+  }
+})
+
+app.ports.clearActiveSession?.subscribe(() => {
+  sync.setActiveSession(null)
+})
+
+app.ports.mount3dPreview?.subscribe((request) => {
+  requestAnimationFrame(() => {
+    const host = document.getElementById('club-3d-preview-host')
+    if (host) {
+      void mountClub3dPreview(host, request)
+    }
+  })
 })
 
 app.ports.moderateVisitor?.subscribe(({ targetId, action }) => {
@@ -438,15 +511,52 @@ app.ports.saveTogetherHintDate?.subscribe((dateStr) => {
   writeStringStorage(TOGETHER_HINT_DATE_KEY, dateStr)
 })
 
+const GAME_TO_STATION_ID = {
+  racer: 'brick-racer',
+  sails: 'brick-sails',
+  city: 'brick-city',
+  play: 'brick-play',
+}
+
 window.addEventListener('message', (event) => {
   if (!isAllowedCarryOrigin(event.origin)) return
   const data = event.data
-  if (!data || typeof data !== 'object' || data.type !== 'brick-club:carry-build') return
-  app?.ports.onBuildCarried?.send({
-    game: String(data.game || ''),
-    hash: String(data.hash || ''),
-    title: String(data.title || '').slice(0, 60),
-  })
+  if (!data || typeof data !== 'object') return
+
+  if (data.type === 'brick-club:carry-build') {
+    app?.ports.onBuildCarried?.send({
+      game: String(data.game || ''),
+      hash: String(data.hash || ''),
+      title: String(data.title || '').slice(0, 60),
+    })
+    return
+  }
+
+  if (data.type === 'brick-club:session-state') {
+    if (!data.active) {
+      sync.setActiveSession(null)
+      app?.ports.onLiveSessionChanged?.send(null)
+      return
+    }
+    const game = String(data.game || '').toLowerCase().trim()
+    const stationId = GAME_TO_STATION_ID[game] || ''
+    if (!stationId) return
+    const nextSession = {
+      stationId,
+      game,
+      kind: String(data.kind || '').toLowerCase().trim(),
+      code: String(data.code || '').trim().toUpperCase(),
+      hash: String(data.hash || '').trim(),
+    }
+    sync.setActiveSession(nextSession)
+    app?.ports.onLiveSessionChanged?.send(nextSession)
+  }
+})
+
+void loadCommunityFeed().then((items) => {
+  if (items.length > 0) {
+    app?.ports.onCommunityFeedLoaded?.send(items)
+  }
 })
 
 // Mount canvas automatically right after Elm renders `#club-canvas-host`.

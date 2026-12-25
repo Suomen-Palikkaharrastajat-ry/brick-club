@@ -8,11 +8,14 @@ module Club.Types exposing
     , CatalogEntry
     , ChatMessage
     , CloudSyncStatus(..)
+    , CommunityFeedItem
     , CompanionEntry
+    , LiveSession
     , MemberSession(..)
     , PlayerProfile
     , PresenceStatus(..)
     , PresenceUpdate
+    , PreviewTarget(..)
     , RemoteVisitor
     , RoomId(..)
     , Station
@@ -31,6 +34,8 @@ module Club.Types exposing
     , canAccessRoom
     , decodeCarriedBuild
     , decodeChatMessage
+    , decodeCommunityFeed
+    , decodeLiveSession
     , decodePresencePayload
     , decodeProfile
     , decodeStationInvite
@@ -38,6 +43,7 @@ module Club.Types exposing
     , defaultProfile
     , emptyCatalog
     , encodeCarriedBuild
+    , encodePreviewRequest
     , encodeProfile
     , encodeProfileWithMember
     , gameStationIdFor
@@ -304,6 +310,35 @@ type alias Station =
     }
 
 
+{-| A live multiplayer room, shared city, competition, or broadcast session
+currently hosted/joined inside an embedded station iframe.
+-}
+type alias LiveSession =
+    { stationId : String
+    , game : String
+    , kind : String
+    , code : String
+    , hash : String
+    }
+
+
+{-| Headline item fetched from `planet` (`linkit.palikkaharrastajat.fi/search-index.json`).
+-}
+type alias CommunityFeedItem =
+    { id : String
+    , title : String
+    , source : String
+    , url : String
+    }
+
+
+{-| Target rendered inside the interactive 3D preview modal (`<bricks-viewer>` / `brick-frame`).
+-}
+type PreviewTarget
+    = PreviewCarriedBuild CarriedBuild
+    | PreviewShowcase String
+
+
 {-| Right-hand split co-website drawer state.
 -}
 type ActiveDrawer
@@ -312,6 +347,7 @@ type ActiveDrawer
         { station : Station
         , expanded : Bool
         , reloadNonce : Int
+        , sessionHash : Maybe String
         }
 
 
@@ -326,6 +362,7 @@ type ActiveModal
     | MembersLoginModal
     | MobileMenuModal
     | TogetherWelcomeModal
+    | Preview3dModal PreviewTarget
 
 
 {-| Active tab inside the Avatar customizer modal.
@@ -487,6 +524,8 @@ type alias RemoteVisitor =
     , room : String
     , isMember : Bool
     , isMuted : Bool
+    , carriedBuild : Maybe CarriedBuild
+    , activeSession : Maybe LiveSession
     }
 
 
@@ -522,6 +561,8 @@ type alias StationInvite =
     , stationId : String
     , room : String
     , ts : Float
+    , sessionCode : String
+    , sessionHash : String
     }
 
 
@@ -743,12 +784,66 @@ decodePresencePayload =
 
 decodeRemoteVisitor : Decoder RemoteVisitor
 decodeRemoteVisitor =
-    Decode.map5 RemoteVisitor
+    Decode.map7 RemoteVisitor
         (Decode.field "id" Decode.string)
         (optionalStringField "name")
         (optionalStringField "room")
         (optionalBoolField "isMember")
         (optionalBoolField "isMuted")
+        (Decode.oneOf
+            [ Decode.field "carriedBuild" (Decode.map Just decodeCarriedBuild)
+            , Decode.succeed Nothing
+            ]
+        )
+        (Decode.oneOf
+            [ Decode.field "activeSession" (Decode.map Just decodeLiveSession)
+            , Decode.succeed Nothing
+            ]
+        )
+
+
+{-| Decode a live multiplayer/city/competition session payload.
+-}
+decodeLiveSession : Decoder LiveSession
+decodeLiveSession =
+    Decode.map5 LiveSession
+        (Decode.field "stationId" Decode.string)
+        (optionalStringField "game")
+        (Decode.field "kind" Decode.string)
+        (Decode.field "code" Decode.string)
+        (Decode.field "hash" Decode.string)
+
+
+{-| Decode community feed items fetched from `planet`.
+-}
+decodeCommunityFeed : Decoder (List CommunityFeedItem)
+decodeCommunityFeed =
+    Decode.list
+        (Decode.map4 CommunityFeedItem
+            (Decode.field "id" Decode.string)
+            (Decode.field "title" Decode.string)
+            (optionalStringField "source")
+            (Decode.field "url" Decode.string)
+        )
+
+
+{-| Encode a 3D preview request for `club-viewer-3d.js`.
+-}
+encodePreviewRequest : PreviewTarget -> Encode.Value
+encodePreviewRequest target =
+    case target of
+        PreviewCarriedBuild carried ->
+            Encode.object
+                [ ( "kind", Encode.string "build" )
+                , ( "hash", Encode.string carried.hash )
+                , ( "title", Encode.string carried.title )
+                ]
+
+        PreviewShowcase showcaseId ->
+            Encode.object
+                [ ( "kind", Encode.string "showcase" )
+                , ( "showcaseId", Encode.string showcaseId )
+                ]
 
 
 {-| Decode a room chat message emitted by `club-sync.js`.
@@ -769,12 +864,14 @@ decodeChatMessage =
 -}
 decodeStationInvite : Decoder StationInvite
 decodeStationInvite =
-    Decode.map5 StationInvite
+    Decode.map7 StationInvite
         (optionalStringField "fromId")
         (optionalStringField "fromName")
         (Decode.field "stationId" Decode.string)
         (optionalStringField "room")
         (optionalFloatField "ts")
+        (optionalStringField "sessionCode")
+        (optionalStringField "sessionHash")
 
 
 {-| Encode a `CarriedBuild` to JSON for persistence and the canvas engine.

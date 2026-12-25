@@ -279,6 +279,8 @@ suite =
                                         , stationId = "jasenfoorumi"
                                         , room = "members"
                                         , ts = 12345
+                                        , sessionCode = ""
+                                        , sessionHash = ""
                                         }
                                     )
                                     sampleModel
@@ -299,6 +301,33 @@ suite =
                             , ( afterInvite.currentRoom, afterInvite.drawer, afterInvite.modal )
                             , ( afterDenied.currentRoom, afterDenied.drawer, afterDenied.modal )
                             ]
+        , test "AcceptInvite with live sessionHash opens the station drawer directly into that room" <|
+            \_ ->
+                let
+                    ( afterInvite, _ ) =
+                        update
+                            (AcceptInvite
+                                { fromId = "p2"
+                                , fromName = "Sari"
+                                , stationId = "brick-racer"
+                                , room = "arcade"
+                                , ts = 12345
+                                , sessionCode = "RACE42"
+                                , sessionHash = "#room=RACE42"
+                                }
+                            )
+                            sampleModel
+
+                    drawerSession : Maybe String
+                    drawerSession =
+                        case afterInvite.drawer of
+                            StationDrawer d ->
+                                d.sessionHash
+
+                            NoDrawer ->
+                                Nothing
+                in
+                Expect.equal ( Arcade, Just "#room=RACE42" ) ( afterInvite.currentRoom, drawerSession )
         , test "OAuthPopupResult redirects guest to pending Members room and station" <|
             \_ ->
                 case Catalog.findStation "jasenfoorumi" of

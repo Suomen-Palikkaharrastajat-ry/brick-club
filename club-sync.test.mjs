@@ -480,3 +480,90 @@ test('createClubSyncManager falls back to Viewer when Broadcaster rejects and pe
   assert.equal(rejoined, 'viewer')
   manager.leaveRoom()
 })
+
+
+test('host enforces server-verified member status from onParticipantJoin and carries live session invites', async () => {
+  let activeBroadcaster = null
+  const broadcasted = []
+  let lastPresence = null
+
+  class FakeBroadcaster {
+    constructor(opts) {
+      this.opts = opts
+      activeBroadcaster = this
+    }
+    async start() {
+      this.opts.onStatus('live')
+    }
+    broadcast(msg) {
+      broadcasted.push(msg)
+    }
+    sendTo() {
+      return true
+    }
+    dropViewer() {}
+    stop() {}
+  }
+
+  const manager = createClubSyncManager({
+    storage: createMemoryStorage(),
+    initialIsMember: true,
+    initialAuthToken: 'pb-member-jwt',
+    BroadcasterClass: FakeBroadcaster,
+    onPresence: (p) => {
+      lastPresence = p
+    },
+  })
+
+  manager.pushLocalState({ name: 'Jäsen', room: 'arcade', isMember: true })
+  assert.equal(await manager.joinSharedClub(), 'host')
+  assert.equal(activeBroadcaster.opts.authToken, 'pb-member-jwt')
+
+  // Signaling worker reports peer-1 is NOT a verified member; peer tries to spoof isMember: true.
+  activeBroadcaster.opts.onParticipantJoin('peer-1', { verifiedMember: false })
+  activeBroadcaster.opts.onParticipantMessage('peer-1', {
+    type: 'club_state',
+    state: {
+      id: 'v-spoof',
+      name: 'Huijari',
+      room: 'arcade',
+      isMember: true,
+      carriedBuild: { game: 'racer', title: 'Auto', hash: '#b/CAR77' },
+      activeSession: {
+        stationId: 'brick-racer',
+        game: 'racer',
+        kind: 'room',
+        code: 'RACE99',
+        hash: '#room=RACE99',
+      },
+    },
+  })
+
+  // Host attaches its own live session and invites everyone to it.
+  manager.setActiveSession({
+    stationId: 'brick-sails',
+    game: 'sails',
+    kind: 'room',
+    code: 'SAIL42',
+    hash: '#room=SAIL42',
+  })
+  assert.equal(manager.sendInvite('brick-sails'), true)
+
+  const spoofVisitor = lastPresence.visitors.find((v) => v.id === 'v-spoof')
+  assert.ok(spoofVisitor)
+  assert.equal(spoofVisitor.isMember, false)
+  assert.deepEqual(spoofVisitor.carriedBuild, { game: 'racer', title: 'Auto', hash: '#b/CAR77' })
+  assert.deepEqual(spoofVisitor.activeSession, {
+    stationId: 'brick-racer',
+    game: 'racer',
+    kind: 'room',
+    code: 'RACE99',
+    hash: '#room=RACE99',
+  })
+
+  const sentInvite = broadcasted.find((m) => m.type === 'club_invite')
+  assert.equal(sentInvite.stationId, 'brick-sails')
+  assert.equal(sentInvite.sessionCode, 'SAIL42')
+  assert.equal(sentInvite.sessionHash, '#room=SAIL42')
+  manager.leaveRoom()
+})

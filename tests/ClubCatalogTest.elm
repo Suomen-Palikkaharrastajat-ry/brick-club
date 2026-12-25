@@ -123,4 +123,24 @@ suite =
                     , urlFor (Just carried) "brick-sails"
                     , urlFor (Just playCarried) "brick-sails"
                     ]
+        , test "stationLaunchUrlWithContext adds visitor name, Finnish locale, and combines room + carried build" <|
+            \_ ->
+                let
+                    carried =
+                        { game = RacerGame, hash = "#b/MYCAR123", title = "Auto" }
+
+                    launch id ctx =
+                        Catalog.findStation id |> Maybe.map (Catalog.stationLaunchUrlWithContext ctx)
+                in
+                Expect.equal
+                    [ Just "https://pienajot.palikkaharrastajat.fi/?embed=club&lang=fi&name=Matti#room=RACE42&b/MYCAR123"
+                    , Just "https://rakenna.palikkaharrastajat.fi/?embed=club&lang=fi&name=Matti#/game/KISA99"
+                    , Just "https://pienajot.palikkaharrastajat.fi/?embed=club&lang=fi&name=Matti#build&b/MYCAR123"
+                    , Just "https://palikkaharrastajat.fi"
+                    ]
+                    [ launch "brick-racer" { carriedBuild = Just carried, visitorName = "Matti", sessionHash = Just "#room=RACE42" }
+                    , launch "brick-play" { carriedBuild = Nothing, visitorName = "Matti", sessionHash = Just "#/game/KISA99" }
+                    , launch "racer-bench" { carriedBuild = Just carried, visitorName = "Matti", sessionHash = Nothing }
+                    , launch "kotisivut" { carriedBuild = Nothing, visitorName = "Matti", sessionHash = Nothing }
+                    ]
         ]
