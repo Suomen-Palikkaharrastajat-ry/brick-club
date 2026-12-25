@@ -137,6 +137,19 @@ type alias Strings =
     , noMemberOnlineNotice : String
     , togetherClosedNoMemberToast : String
     , retryTogetherBtn : String
+    , preview3dTitle : String
+    , preview3dBtn : String
+    , borrowBuildBtn : String
+    , buildBorrowedToast : String
+    , showcasesSectionTitle : String
+    , showcaseCastleTitle : String
+    , showcaseTrainTitle : String
+    , open3dBtn : String
+    , openInFrameBtn : String
+    , communityFeedTitle : String
+    , communityFeedOpenAllBtn : String
+    , liveSessionPrefix : String
+    , joinLiveSessionBtn : String
     }
 
 
@@ -265,6 +278,19 @@ strings =
     , noMemberOnlineNotice = "Yhdessä-tila ei ole juuri nyt auki, koska yhtään kirjautunutta jäsentä ei ole paikalla. Kirjaudu jäsenenä avataksesi kerhotilan muille tai yritä myöhemmin uudelleen."
     , togetherClosedNoMemberToast = "Viimeinen jäsen poistui — Yhdessä-tila suljettiin."
     , retryTogetherBtn = "Tarkista uudelleen"
+    , preview3dTitle = "3D-esikatselu"
+    , preview3dBtn = "3D"
+    , borrowBuildBtn = "Ota mukaan"
+    , buildBorrowedToast = "Rakennelma otettu mukaan! Vie se Pelisalin asemalle."
+    , showcasesSectionTitle = "Kerhotilan 3D-vitriinit"
+    , showcaseCastleTitle = "Minilinna"
+    , showcaseTrainTitle = "Höyryveturi"
+    , open3dBtn = "Katso 3D"
+    , openInFrameBtn = "Avaa Palikkakehyksessä"
+    , communityFeedTitle = "Tuoreimmat Palikkalinkit"
+    , communityFeedOpenAllBtn = "Avaa kaikki"
+    , liveSessionPrefix = "Huone "
+    , joinLiveSessionBtn = "Liity"
     }
 
 

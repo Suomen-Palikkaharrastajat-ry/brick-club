@@ -2,6 +2,7 @@ module Club.Catalog exposing
     ( allStations
     , findStation
     , stationLaunchUrl
+    , stationLaunchUrlWithContext
     , stationsInCategory
     , stationsInRoom
     )
@@ -11,6 +12,7 @@ games, and game-specific building workbenches inside Kerhotila.
 -}
 
 import Club.Types exposing (BuildGame(..), CarriedBuild, RoomId(..), Station, StationAction(..), StationCategory(..))
+import Url
 
 
 {-| Every clubhouse station across the 3 wings (`Pääsali`, `Pelisali`, `Jäsentila`).
@@ -252,6 +254,163 @@ stationLaunchUrl maybeCarried station =
 
         _ ->
             station.url
+
+
+{-| Compute the launch URL for a station with full Kerhotila context:
+embeds `?embed=club&lang=fi&name=...` for Brick games/workbenches, injects a
+live session fragment (`#room=CODE`, `#/game/CODE`, `#/watch/CODE`), and
+combines it with a carried `#b/...` build when compatible.
+-}
+stationLaunchUrlWithContext :
+    { carriedBuild : Maybe CarriedBuild
+    , visitorName : String
+    , sessionHash : Maybe String
+    }
+    -> Station
+    -> String
+stationLaunchUrlWithContext ctx station =
+    case station.buildGame of
+        Nothing ->
+            station.url
+
+        Just stationGame ->
+            let
+                ( baseWithoutHash, existingHash ) =
+                    splitHash station.url
+
+                cleanName : String
+                cleanName =
+                    String.trim ctx.visitorName |> String.left 24
+
+                queryParams : List String
+                queryParams =
+                    (if String.contains "embed=club" baseWithoutHash then
+                        []
+
+                     else
+                        [ "embed=club" ]
+                    )
+                        ++ [ "lang=fi" ]
+                        ++ (if String.isEmpty cleanName then
+                                []
+
+                            else
+                                [ "name=" ++ Url.percentEncode cleanName ]
+                           )
+
+                withQuery : String
+                withQuery =
+                    appendQueryParams baseWithoutHash queryParams
+
+                maybeCarriedFragment : Maybe String
+                maybeCarriedFragment =
+                    case ctx.carriedBuild of
+                        Just carried ->
+                            let
+                                body : String
+                                body =
+                                    stripLeadingHash carried.hash
+                            in
+                            if station.isWorkbench && carried.game == stationGame then
+                                Just body
+
+                            else if not station.isWorkbench && (carried.game == stationGame || carried.game == PlayGame) then
+                                Just body
+
+                            else
+                                Nothing
+
+                        Nothing ->
+                            Nothing
+
+                finalFragment : String
+                finalFragment =
+                    case ctx.sessionHash |> Maybe.map stripLeadingHash |> Maybe.andThen nonEmptyString of
+                        Just sessFrag ->
+                            if String.startsWith "room=" sessFrag then
+                                case maybeCarriedFragment of
+                                    Just buildFrag ->
+                                        sessFrag ++ "&" ++ buildFrag
+
+                                    Nothing ->
+                                        sessFrag
+
+                            else
+                                sessFrag
+
+                        Nothing ->
+                            case ( existingHash, maybeCarriedFragment ) of
+                                ( Just ex, Just buildFrag ) ->
+                                    ex ++ "&" ++ buildFrag
+
+                                ( Just ex, Nothing ) ->
+                                    ex
+
+                                ( Nothing, Just buildFrag ) ->
+                                    buildFrag
+
+                                ( Nothing, Nothing ) ->
+                                    ""
+            in
+            if String.isEmpty finalFragment then
+                withQuery
+
+            else
+                withQuery ++ "#" ++ finalFragment
+
+
+splitHash : String -> ( String, Maybe String )
+splitHash url =
+    case String.split "#" url of
+        base :: rest :: _ ->
+            ( base, nonEmptyString rest )
+
+        _ ->
+            ( url, Nothing )
+
+
+stripLeadingHash : String -> String
+stripLeadingHash raw =
+    let
+        trimmed : String
+        trimmed =
+            String.trim raw
+    in
+    if String.startsWith "#" trimmed then
+        String.dropLeft 1 trimmed
+
+    else
+        trimmed
+
+
+nonEmptyString : String -> Maybe String
+nonEmptyString s =
+    if String.isEmpty s then
+        Nothing
+
+    else
+        Just s
+
+
+appendQueryParams : String -> List String -> String
+appendQueryParams base params =
+    if List.isEmpty params then
+        base
+
+    else
+        let
+            joined : String
+            joined =
+                String.join "&" params
+        in
+        if String.contains "?" base then
+            base ++ "&" ++ joined
+
+        else if String.endsWith "/" base then
+            base ++ "?" ++ joined
+
+        else
+            base ++ "/?" ++ joined
 
 
 {-| Look up a station by its Tiled `stationId`.

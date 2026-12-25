@@ -44,7 +44,7 @@ To edit maps visually, open any `public/maps/*.tmj` in [Tiled](https://www.maped
    - Restart PocketBase or run `./pocketbase migrate up` to create the `club_profiles` base collection (`user` unique relation to `_pb_users_auth_`, `display_name`, `avatar_config`, `companion_id`, `custom_sprite` PNG max 64 KB, `created`/`updated` autodate fields, public read rules, owner-only write/delete rules).
    - To roll back, run `./pocketbase migrate down` (deletes `club_profiles`).
 4. **Moderation trust boundary:**
-   - **Important:** `isMember` badges and mute/kick actions over the peer-to-peer WebRTC room are currently **UX-level client-side moderation**. They are not cryptographically verified by the signaling worker. Server-enforced member roles require adding PocketBase/OIDC token verification to the signaling worker (`notes/signaling`).
+   - `club-sync.js` forwards the member's PocketBase auth token (`authToken`) to `notes/signaling` when connecting to `KERHOTILA`. When `POCKETBASE_URL` is configured on the signaling worker (`notes/signaling/src/member-auth.ts`), the Worker verifies the token against PocketBase `users/auth-refresh` before allowing `role=broadcaster` and tags `viewer_join` with server-verified `verifiedMember` flags, which `club-sync.js` enforces on incoming peer states and moderation commands. When `POCKETBASE_URL` is unset (e.g. local offline dev), `club-sync.js` falls back gracefully to client-side checks.
 5. **Self-hosted WorkAdventure events:**
    - For self-hosted WorkAdventure instances, configure `OPENID_CLIENT_ISSUER` against the **same Keycloak / OIDC issuer** behind `data.palikkaharrastajat.fi` so members share one identity across `brick-club`, `master-builder` apps, and live WorkAdventure events.
 
@@ -54,4 +54,11 @@ To edit maps visually, open any `public/maps/*.tmj` in [Tiled](https://www.maped
 - **Signaling service:** Reuses `Broadcaster` / `Viewer` from `vendor/packages/brick-frame-game/runtime/share.js` pointing at `VITE_SIGNALING_URL` (default `https://broadcast-signaling.palikkaharrastajat.workers.dev`).
 - **Custom domain (`CNAME`):**
   1. `public/CNAME` is set to `kerhotila.palikkaharrastajat.fi`.
-  2. Add `https://kerhotila.palikkaharrastajat.fi` to `DEFAULT_ALLOWED_ORIGINS` in `notes/signaling/src/cors.ts` and redeploy the signaling worker so WebSocket / CORS handshakes succeed in production.
+  2. `https://kerhotila.palikkaharrastajat.fi` is listed in `DEFAULT_ALLOWED_ORIGINS` in `notes/signaling/src/cors.ts` and in `master-builder/packages/site-config/family.toml`.
+
+## 4. Deep Service Integrations (`club-bridge.js`, `<bricks-viewer>`, `planet`)
+
+- **Cross-iframe visitor identity & locale:** `Catalog.stationLaunchUrlWithContext` passes `?embed=club&lang=fi&name=...` into Brick games/workbenches (`brick-racer`, `brick-sails`, `brick-city`, `brick-play`), and `main.js` pushes `brick-club:visitor-context` updates on iframe load and profile/auth changes.
+- **Live multiplayer, city & competition session bridging:** Embedded games report active rooms (`#room=CODE`, `#/game/CODE`, `#/watch/CODE`, `#/grid/CODE`) via `brick-club:session-state` (`club-bridge.js` / `brick-play/club-integration.js`). Active sessions appear in the drawer header, on remote visitor cards in the Together panel, and on station invites (`club_invite`) so visitors join the same live session in one click (combining `#room=CODE&b/...` with carried builds where supported).
+- **Carried builds (`brick-club:carry-build`) & 3D previews:** `brick-racer`, `brick-sails`, `brick-city`, and `brick-play` all post finished `#b/...` builds to Kerhotila. Visitors can inspect their own or remote visitors' carried builds in 3D (via `kehys.palikkaharrastajat.fi` / `<bricks-viewer>` in `club-viewer-3d.js`), borrow another visitor's build, or inspect the clubhouse showcase vitrines (`Minilinna`, `Höyryveturi`) with `<bricks-viewer>` backed by `catalog.palikkaharrastajat.fi/raw`.
+- **Live community feed:** `club-community-feed.js` loads the latest headlines from `https://linkit.palikkaharrastajat.fi/search-index.json` (`planet`) into the Info panel with graceful offline fallback.

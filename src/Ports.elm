@@ -1,5 +1,6 @@
 port module Ports exposing
     ( adjustZoom
+    , clearActiveSession
     , clearAuthToken
     , copyToClipboard
     , focusChatInput
@@ -8,13 +9,16 @@ port module Ports exposing
     , joinSharedClub
     , leaveTogetherRoom
     , moderateVisitor
+    , mount3dPreview
     , oauthPopupResult
     , onActivateZone
     , onBuildCarried
     , onChatMessage
     , onCloudProfileLoaded
     , onCloudSaveStatus
+    , onCommunityFeedLoaded
     , onKicked
+    , onLiveSessionChanged
     , onModNotice
     , onNearbyZoneChanged
     , onPresenceChanged
@@ -110,9 +114,19 @@ port leaveTogetherRoom : () -> Cmd msg
 port sendChatMessage : String -> Cmd msg
 
 
-{-| Send a station portal invite to everyone in the shared clubhouse room.
+{-| Send a station portal invite (with optional live session code/hash) to everyone in the shared clubhouse room.
 -}
-port sendStationInvite : String -> Cmd msg
+port sendStationInvite : { stationId : String, sessionCode : String, sessionHash : String } -> Cmd msg
+
+
+{-| Clear the local player's active live game/competition session when closing a station drawer.
+-}
+port clearActiveSession : () -> Cmd msg
+
+
+{-| Ask JS to mount a 3D preview (`<bricks-viewer>` or `brick-frame`) inside `#club-3d-preview-host`.
+-}
+port mount3dPreview : Encode.Value -> Cmd msg
 
 
 {-| Send a member moderation action (`mute`, `unmute`, or `kick`).
@@ -228,3 +242,13 @@ port saveTogetherHintDate : String -> Cmd msg
 {-| Fired when the top-level iOS motion-sensor relay state changes (`"prompt"`, `"granted"`, `"denied"`, `"not-needed"`).
 -}
 port onTiltRelayState : (String -> msg) -> Sub msg
+
+
+{-| Fired when an embedded game/competition iframe reports an active or ended live session.
+-}
+port onLiveSessionChanged : (Decode.Value -> msg) -> Sub msg
+
+
+{-| Fired when the live `planet` community feed finishes loading.
+-}
+port onCommunityFeedLoaded : (Decode.Value -> msg) -> Sub msg

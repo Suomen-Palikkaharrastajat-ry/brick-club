@@ -21,9 +21,12 @@ import Club.Types
         , CatalogEntry
         , ChatMessage
         , CloudSyncStatus(..)
+        , CommunityFeedItem
         , CompanionEntry
+        , LiveSession
         , PlayerProfile
         , PresenceStatus(..)
+        , PreviewTarget(..)
         , RemoteVisitor
         , RoomId(..)
         , Station
@@ -63,6 +66,8 @@ type alias ViewState =
     , profile : PlayerProfile
     , draftProfile : PlayerProfile
     , carriedBuild : Maybe CarriedBuild
+    , activeSession : Maybe LiveSession
+    , communityFeed : List CommunityFeedItem
     , togetherTipVisible : Bool
     , isMember : Bool
     , memberName : Maybe String
@@ -117,6 +122,9 @@ type alias ViewActions msg =
     , onDismissTogetherTip : msg
     , onDropCarriedBuild : msg
     , onTakeCarriedToGame : msg
+    , onOpen3dPreview : PreviewTarget -> msg
+    , onBorrowCarriedBuild : CarriedBuild -> msg
+    , onJoinVisitorSession : LiveSession -> msg
     , onNoOp : msg
     }
 
@@ -195,7 +203,7 @@ view actions state =
                 text ""
 
             StationDrawer drawerData ->
-                viewStationDrawer actions state strings isCompact drawerData.station drawerData.expanded drawerData.reloadNonce
+                viewStationDrawer actions state strings isCompact drawerData.station drawerData.expanded drawerData.reloadNonce drawerData.sessionHash
 
         -- Modal overlays
         , case state.modal of
@@ -222,6 +230,9 @@ view actions state =
 
             TogetherWelcomeModal ->
                 viewModalShell actions strings strings.togetherWelcomeTitle (viewTogetherWelcomeModal actions strings)
+
+            Preview3dModal target ->
+                viewModalShell actions strings strings.preview3dTitle (viewPreview3dModal actions state strings target)
         ]
 
 
@@ -650,6 +661,20 @@ viewCarriedPill actions maybeCarried strings isCompact =
                     ]
                     [ text labelText ]
                 , button
+                    [ Events.onClick (actions.onOpen3dPreview (PreviewCarriedBuild carried))
+                    , Attr.attribute "data-carried-3d-btn" "true"
+                    , Attr.style "padding" "4px 9px"
+                    , Attr.style "border-radius" "9999px"
+                    , Attr.style "border" "1px solid rgba(255,255,255,0.28)"
+                    , Attr.style "background" "rgba(255,255,255,0.10)"
+                    , Attr.style "color" Brand.textOnDark
+                    , Attr.style "font-weight" "700"
+                    , Attr.style "font-size" "11px"
+                    , Attr.style "cursor" "pointer"
+                    , Attr.style "white-space" "nowrap"
+                    ]
+                    [ text strings.preview3dBtn ]
+                , button
                     ([ Events.onClick actions.onTakeCarriedToGame
                      , Attr.attribute "data-carried-go-btn" "true"
                      , Attr.style "padding" "4px 10px"
@@ -780,7 +805,11 @@ viewInviteBanner actions maybeInvite strings =
             let
                 stationLabel : String
                 stationLabel =
-                    I18n.stationTitle invite.stationId
+                    if String.isEmpty invite.sessionCode then
+                        I18n.stationTitle invite.stationId
+
+                    else
+                        I18n.stationTitle invite.stationId ++ " (" ++ invite.sessionCode ++ ")"
             in
             div
                 [ Attr.attribute "role" "status"
@@ -1175,8 +1204,8 @@ viewCornerControls actions _ strings _ =
         ]
 
 
-viewStationDrawer : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Station -> Bool -> Int -> Html msg
-viewStationDrawer actions state strings isCompact station expanded reloadNonce =
+viewStationDrawer : ViewActions msg -> ViewState -> I18n.Strings -> Bool -> Station -> Bool -> Int -> Maybe String -> Html msg
+viewStationDrawer actions state strings isCompact station expanded reloadNonce sessionHash =
     let
         fullScreenDrawer : Bool
         fullScreenDrawer =
@@ -1195,20 +1224,46 @@ viewStationDrawer actions state strings isCompact station expanded reloadNonce =
 
         launchUrl : String
         launchUrl =
-            Catalog.stationLaunchUrl state.carriedBuild station
+            Catalog.stationLaunchUrlWithContext
+                { carriedBuild = state.carriedBuild
+                , visitorName = state.profile.name
+                , sessionHash = sessionHash
+                }
+                station
 
         hasCarriedInjected : Bool
         hasCarriedInjected =
-            launchUrl /= station.url
+            String.contains "b/" launchUrl
+
+        matchingLiveSession : Maybe LiveSession
+        matchingLiveSession =
+            state.activeSession
+                |> Maybe.andThen
+                    (\sess ->
+                        if sess.stationId == station.id then
+                            Just sess
+
+                        else
+                            Nothing
+                    )
 
         iframeSrc : String
         iframeSrc =
             if reloadNonce > 0 then
+                let
+                    sep : String
+                    sep =
+                        if String.contains "?" launchUrl then
+                            "&"
+
+                        else
+                            "?"
+                in
                 if String.contains "#" launchUrl then
-                    String.replace "#" ("?_r=" ++ String.fromInt reloadNonce ++ "#") launchUrl
+                    String.replace "#" (sep ++ "_r=" ++ String.fromInt reloadNonce ++ "#") launchUrl
 
                 else
-                    launchUrl ++ "?_r=" ++ String.fromInt reloadNonce
+                    launchUrl ++ sep ++ "_r=" ++ String.fromInt reloadNonce
 
             else
                 launchUrl
@@ -1284,6 +1339,23 @@ viewStationDrawer actions state strings isCompact station expanded reloadNonce =
                             , Attr.style "text-overflow" "ellipsis"
                             ]
                             [ text (I18n.stationTitle station.id) ]
+                        , case matchingLiveSession of
+                            Just live ->
+                                span
+                                    [ Attr.attribute "data-live-session-badge" "true"
+                                    , Attr.style "padding" "2px 7px"
+                                    , Attr.style "border-radius" "9999px"
+                                    , Attr.style "background" "rgba(34, 197, 94, 0.18)"
+                                    , Attr.style "border" "1px solid rgba(74, 222, 128, 0.65)"
+                                    , Attr.style "color" "#86EFAC"
+                                    , Attr.style "font-size" "10px"
+                                    , Attr.style "font-weight" "700"
+                                    , Attr.style "white-space" "nowrap"
+                                    ]
+                                    [ text ("● " ++ strings.liveSessionPrefix ++ live.code) ]
+
+                            Nothing ->
+                                text ""
                         , if hasCarriedInjected && not fullScreenDrawer then
                             span
                                 [ Attr.style "padding" "2px 7px"
@@ -1949,6 +2021,93 @@ viewCompanionChoice actions selected comp =
 viewDirectoryModal : ViewActions msg -> ViewState -> I18n.Strings -> Html msg
 viewDirectoryModal actions state strings =
     let
+        viewCommunitySection : Html msg
+        viewCommunitySection =
+            if List.isEmpty state.communityFeed then
+                text ""
+
+            else
+                div
+                    [ Attr.attribute "data-community-feed" "true"
+                    , Attr.style "display" "flex"
+                    , Attr.style "flex-direction" "column"
+                    , Attr.style "gap" "8px"
+                    , Attr.style "padding" "12px"
+                    , Attr.style "border-radius" "12px"
+                    , Attr.style "background" Brand.backgroundDark
+                    , Attr.style "border" "1px solid rgba(2, 132, 199, 0.45)"
+                    ]
+                    [ div
+                        [ Attr.style "display" "flex"
+                        , Attr.style "align-items" "center"
+                        , Attr.style "justify-content" "space-between"
+                        , Attr.style "gap" "8px"
+                        ]
+                        [ h3
+                            [ Attr.style "margin" "0"
+                            , Attr.style "font-size" "13px"
+                            , Attr.style "font-weight" "700"
+                            , Attr.style "text-transform" "uppercase"
+                            , Attr.style "letter-spacing" "0.08em"
+                            , Attr.style "color" "#38BDF8"
+                            ]
+                            [ text strings.communityFeedTitle ]
+                        , case Catalog.findStation "palikkalinkit" of
+                            Just st ->
+                                hudButton (actions.onOpenStation st) False [ text strings.communityFeedOpenAllBtn ]
+
+                            Nothing ->
+                                text ""
+                        ]
+                    , div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "6px" ]
+                        (List.map
+                            (\item ->
+                                a
+                                    [ Attr.href item.url
+                                    , Attr.target "_blank"
+                                    , Attr.rel "noopener noreferrer"
+                                    , Attr.style "display" "flex"
+                                    , Attr.style "align-items" "center"
+                                    , Attr.style "justify-content" "space-between"
+                                    , Attr.style "gap" "8px"
+                                    , Attr.style "padding" "6px 8px"
+                                    , Attr.style "border-radius" "8px"
+                                    , Attr.style "background" "rgba(255,255,255,0.04)"
+                                    , Attr.style "color" Brand.textOnDark
+                                    , Attr.style "text-decoration" "none"
+                                    , Attr.style "font-size" "12px"
+                                    ]
+                                    [ span [ Attr.style "font-weight" "600" ] [ text item.title ]
+                                    , span [ Attr.style "color" "#94A3B8", Attr.style "font-size" "11px", Attr.style "white-space" "nowrap" ] [ text item.source ]
+                                    ]
+                            )
+                            state.communityFeed
+                        )
+                    ]
+
+        viewShowcasesSection : Html msg
+        viewShowcasesSection =
+            div
+                [ Attr.attribute "data-club-showcases" "true"
+                , Attr.style "display" "flex"
+                , Attr.style "flex-direction" "column"
+                , Attr.style "gap" "8px"
+                ]
+                [ h3
+                    [ Attr.style "margin" "0"
+                    , Attr.style "font-size" "13px"
+                    , Attr.style "font-weight" "700"
+                    , Attr.style "text-transform" "uppercase"
+                    , Attr.style "letter-spacing" "0.08em"
+                    , Attr.style "color" Brand.legoYellow
+                    ]
+                    [ text strings.showcasesSectionTitle ]
+                , div [ Attr.style "display" "flex", Attr.style "gap" "8px", Attr.style "flex-wrap" "wrap" ]
+                    [ hudButton (actions.onOpen3dPreview (PreviewShowcase "castle")) False [ icon FeatherIcons.box 13, text (strings.showcaseCastleTitle ++ " (" ++ strings.open3dBtn ++ ")") ]
+                    , hudButton (actions.onOpen3dPreview (PreviewShowcase "train")) False [ icon FeatherIcons.box 13, text (strings.showcaseTrainTitle ++ " (" ++ strings.open3dBtn ++ ")") ]
+                    ]
+                ]
+
         viewCategorySection : StationCategory -> Html msg
         viewCategorySection category =
             let
@@ -1999,9 +2158,12 @@ viewDirectoryModal actions state strings =
                 ]
     in
     div [ Attr.style "display" "flex", Attr.style "flex-direction" "column", Attr.style "gap" "18px" ]
-        (p [ Attr.style "margin" "0", Attr.style "font-size" "14px", Attr.style "color" "#CBD5E1" ]
+        ([ p [ Attr.style "margin" "0", Attr.style "font-size" "14px", Attr.style "color" "#CBD5E1" ]
             [ text strings.directorySubtitle ]
-            :: List.map viewCategorySection allCategories
+         , viewCommunitySection
+         , viewShowcasesSection
+         ]
+            ++ List.map viewCategorySection allCategories
         )
 
 
@@ -2198,6 +2360,56 @@ viewTogetherModal actions state strings =
 
                       else
                         text ""
+                    , case v.activeSession of
+                        Just live ->
+                            button
+                                [ Events.onClick (actions.onJoinVisitorSession live)
+                                , Attr.attribute "data-join-visitor-session" "true"
+                                , Attr.style "padding" "3px 9px"
+                                , Attr.style "border-radius" "9999px"
+                                , Attr.style "border" "1px solid rgba(74, 222, 128, 0.65)"
+                                , Attr.style "background" "rgba(34, 197, 94, 0.18)"
+                                , Attr.style "color" "#86EFAC"
+                                , Attr.style "font-size" "11px"
+                                , Attr.style "font-weight" "700"
+                                , Attr.style "cursor" "pointer"
+                                , Attr.style "white-space" "nowrap"
+                                ]
+                                [ text ("● " ++ strings.joinLiveSessionBtn ++ " (" ++ live.code ++ ")") ]
+
+                        Nothing ->
+                            text ""
+                    , case v.carriedBuild of
+                        Just cb ->
+                            div [ Attr.style "display" "inline-flex", Attr.style "align-items" "center", Attr.style "gap" "4px" ]
+                                [ button
+                                    [ Events.onClick (actions.onOpen3dPreview (PreviewCarriedBuild cb))
+                                    , Attr.style "padding" "3px 8px"
+                                    , Attr.style "border-radius" "7px"
+                                    , Attr.style "border" ("1px solid " ++ buildGameColor cb.game)
+                                    , Attr.style "background" "rgba(255,255,255,0.06)"
+                                    , Attr.style "color" Brand.textOnDark
+                                    , Attr.style "font-size" "11px"
+                                    , Attr.style "font-weight" "600"
+                                    , Attr.style "cursor" "pointer"
+                                    ]
+                                    [ text (strings.open3dBtn ++ ": " ++ cb.title) ]
+                                , button
+                                    [ Events.onClick (actions.onBorrowCarriedBuild cb)
+                                    , Attr.style "padding" "3px 8px"
+                                    , Attr.style "border-radius" "7px"
+                                    , Attr.style "border" "0"
+                                    , Attr.style "background" Brand.legoYellow
+                                    , Attr.style "color" Brand.legoBlack
+                                    , Attr.style "font-size" "11px"
+                                    , Attr.style "font-weight" "700"
+                                    , Attr.style "cursor" "pointer"
+                                    ]
+                                    [ text strings.borrowBuildBtn ]
+                                ]
+
+                        Nothing ->
+                            text ""
                     ]
                 , if canModTarget then
                     div [ Attr.style "display" "flex", Attr.style "gap" "6px" ]
@@ -2388,6 +2600,100 @@ viewTogetherModal actions state strings =
                         (List.map viewVisitorRow state.visitors)
                     ]
                 ]
+        ]
+
+
+viewPreview3dModal : ViewActions msg -> ViewState -> I18n.Strings -> PreviewTarget -> Html msg
+viewPreview3dModal actions _ strings target =
+    let
+        ( heading, maybeCarried, frameUrl ) =
+            case target of
+                PreviewCarriedBuild cb ->
+                    ( if String.isEmpty cb.title then
+                        strings.carriedLabel
+
+                      else
+                        cb.title
+                    , Just cb
+                    , Just ("https://kehys.palikkaharrastajat.fi/" ++ cb.hash)
+                    )
+
+                PreviewShowcase showcaseId ->
+                    ( if showcaseId == "train" then
+                        strings.showcaseTrainTitle
+
+                      else
+                        strings.showcaseCastleTitle
+                    , Nothing
+                    , Nothing
+                    )
+    in
+    div
+        [ Attr.attribute "data-preview-3d-modal" "true"
+        , Attr.style "display" "flex"
+        , Attr.style "flex-direction" "column"
+        , Attr.style "gap" "12px"
+        ]
+        [ div
+            [ Attr.style "display" "flex"
+            , Attr.style "align-items" "center"
+            , Attr.style "justify-content" "space-between"
+            , Attr.style "gap" "8px"
+            , Attr.style "flex-wrap" "wrap"
+            ]
+            [ span [ Attr.style "font-size" "15px", Attr.style "font-weight" "700" ] [ text heading ]
+            , div [ Attr.style "display" "flex", Attr.style "gap" "8px", Attr.style "flex-wrap" "wrap" ]
+                [ case maybeCarried of
+                    Just cb ->
+                        button
+                            [ Events.onClick (actions.onBorrowCarriedBuild cb)
+                            , Attr.style "padding" "6px 12px"
+                            , Attr.style "border-radius" "8px"
+                            , Attr.style "border" "0"
+                            , Attr.style "background" Brand.legoYellow
+                            , Attr.style "color" Brand.legoBlack
+                            , Attr.style "font-weight" "700"
+                            , Attr.style "font-size" "12px"
+                            , Attr.style "cursor" "pointer"
+                            ]
+                            [ text strings.borrowBuildBtn ]
+
+                    Nothing ->
+                        text ""
+                , case frameUrl of
+                    Just url ->
+                        a
+                            [ Attr.href url
+                            , Attr.target "_blank"
+                            , Attr.rel "noopener noreferrer"
+                            , Attr.style "display" "inline-flex"
+                            , Attr.style "align-items" "center"
+                            , Attr.style "gap" "5px"
+                            , Attr.style "padding" "6px 12px"
+                            , Attr.style "border-radius" "8px"
+                            , Attr.style "border" "1px solid rgba(255,255,255,0.2)"
+                            , Attr.style "background" "rgba(255,255,255,0.08)"
+                            , Attr.style "color" Brand.textOnDark
+                            , Attr.style "font-weight" "700"
+                            , Attr.style "font-size" "12px"
+                            , Attr.style "text-decoration" "none"
+                            ]
+                            [ text strings.openInFrameBtn, icon FeatherIcons.externalLink 13 ]
+
+                    Nothing ->
+                        text ""
+                ]
+            ]
+        , div
+            [ Attr.id "club-3d-preview-host"
+            , Attr.style "width" "100%"
+            , Attr.style "min-height" "360px"
+            , Attr.style "border-radius" "12px"
+            , Attr.style "overflow" "hidden"
+            , Attr.style "background" Brand.backgroundDark
+            , Attr.style "border" "1px solid rgba(255,255,255,0.14)"
+            ]
+            []
         ]
 
 
@@ -2688,6 +2994,9 @@ viewToast maybeToast strings =
 
                         "build-carried" ->
                             strings.buildCarriedToast
+
+                        "build-borrowed" ->
+                            strings.buildBorrowedToast
 
                         "together-last-member-left" ->
                             strings.togetherClosedNoMemberToast

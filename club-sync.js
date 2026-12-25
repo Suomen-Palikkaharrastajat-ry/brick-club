@@ -30,6 +30,39 @@ export const MEMBER_HANDOFF_GRACE_MS = 3500
 
 const STATION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/i
 const ROOM_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i
+const SESSION_CODE_RE = /^[A-Za-z0-9]{4,16}$/
+const ALLOWED_SESSION_KINDS = new Set(['room', 'city', 'competition', 'watch', 'grid'])
+const ALLOWED_CARRY_GAMES = new Set(['racer', 'sails', 'city', 'play'])
+
+export function sanitizeActiveSession(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const stationId = String(raw.stationId ?? '').trim()
+  if (!STATION_ID_RE.test(stationId)) return null
+  const kind = String(raw.kind ?? '').trim().toLowerCase()
+  if (!ALLOWED_SESSION_KINDS.has(kind)) return null
+  const code = String(raw.code ?? '').trim().toUpperCase()
+  if (!SESSION_CODE_RE.test(code)) return null
+  const rawHash = String(raw.hash ?? '').trim()
+  if (!rawHash.startsWith('#') || rawHash.length > 96) return null
+  const game = String(raw.game ?? '').trim().toLowerCase()
+  return {
+    stationId,
+    game: ALLOWED_CARRY_GAMES.has(game) ? game : '',
+    kind,
+    code,
+    hash: rawHash,
+  }
+}
+
+function sanitizeCarriedBuild(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const game = String(raw.game ?? '').trim().toLowerCase()
+  if (!ALLOWED_CARRY_GAMES.has(game)) return null
+  const title = sanitizeChatText(raw.title).slice(0, 60)
+  const rawHash = String(raw.hash ?? '').trim()
+  const hash = rawHash.startsWith('#b/') && rawHash.length <= 24_000 ? rawHash : ''
+  return { game, title, hash }
+}
 
 export function parseClubRoomFromHash(rawInput) {
   const str = String(rawInput ?? '').trim()
@@ -89,12 +122,20 @@ export function validateInvitePayload(msg) {
   const ts =
     typeof msg.ts === 'number' && Number.isFinite(msg.ts) && msg.ts > 0 ? msg.ts : Date.now()
 
+  const rawCode = String(msg.sessionCode ?? '').trim().toUpperCase()
+  const sessionCode = SESSION_CODE_RE.test(rawCode) ? rawCode : ''
+  const rawHash = String(msg.sessionHash ?? '').trim()
+  const sessionHash =
+    rawHash.startsWith('#') && rawHash.length <= 96 ? rawHash : ''
+
   return {
     fromId,
     fromName,
     stationId,
     room: rawRoom,
     ts,
+    ...(sessionCode ? { sessionCode } : {}),
+    ...(sessionHash ? { sessionHash } : {}),
   }
 }
 
@@ -174,6 +215,7 @@ function makeMessageId(nowMs) {
 export function createClubSyncManager({
   signalingUrl = DEFAULT_SIGNALING_URL,
   initialIsMember = false,
+  initialAuthToken = '',
   memberConnectTimeoutMs = MEMBER_CONNECT_TIMEOUT_MS,
   memberHandoffGraceMs = MEMBER_HANDOFF_GRACE_MS,
   onPresence = () => {},
@@ -190,6 +232,8 @@ export function createClubSyncManager({
 } = {}) {
   const selfId = makeSelfId()
   let isLocalMember = Boolean(initialIsMember)
+  let authToken = typeof initialAuthToken === 'string' ? initialAuthToken.trim() : ''
+  let activeSession = null
   let role = 'solo'
   let roomCode = ''
   let broadcaster = null
@@ -203,6 +247,7 @@ export function createClubSyncManager({
   let visitors = new Map()
   let viewerIdsByPeer = new Map()
   let peerByVisitorId = new Map()
+  let verifiedMemberByPeer = new Map()
   let mutedIds = new Set()
   let chatHistory = []
   let seenChatIds = new Set()
@@ -225,13 +270,8 @@ export function createClubSyncManager({
       room: entry.room || 'main-hall',
       isMember: Boolean(entry.isMember),
       isMuted: mutedIds.has(entry.id),
-      carriedBuild:
-        entry.carriedBuild && typeof entry.carriedBuild === 'object'
-          ? {
-              game: String(entry.carriedBuild.game || ''),
-              title: String(entry.carriedBuild.title || '').slice(0, 60),
-            }
-          : null,
+      carriedBuild: sanitizeCarriedBuild(entry.carriedBuild),
+      activeSession: sanitizeActiveSession(entry.activeSession),
     }
   }
 
@@ -342,6 +382,7 @@ export function createClubSyncManager({
     visitors = new Map()
     viewerIdsByPeer = new Map()
     peerByVisitorId = new Map()
+    verifiedMemberByPeer = new Map()
     onVisitors([])
   }
 
@@ -387,6 +428,7 @@ export function createClubSyncManager({
         ...lastLocalState,
         isMember: true,
         isMuted: mutedIds.has(selfId),
+        activeSession,
       })
     } else {
       list.push({
@@ -395,6 +437,7 @@ export function createClubSyncManager({
         room: 'main-hall',
         isMember: true,
         isMuted: false,
+        activeSession,
       })
     }
     broadcaster.broadcast({
@@ -479,6 +522,13 @@ export function createClubSyncManager({
     return true
   }
 
+  function resolvedPeerMemberFlag(peerId, claimed) {
+    if (verifiedMemberByPeer.has(peerId)) {
+      return Boolean(verifiedMemberByPeer.get(peerId))
+    }
+    return Boolean(claimed)
+  }
+
   function handleHostParticipantMessage(peerId, msg) {
     if (!msg || typeof msg !== 'object') return
 
@@ -489,7 +539,9 @@ export function createClubSyncManager({
       peerByVisitorId.set(safe.id, peerId)
       visitors.set(safe.id, {
         ...safe,
-        isMember: Boolean(safe.isMember),
+        isMember: resolvedPeerMemberFlag(peerId, safe.isMember),
+        carriedBuild: sanitizeCarriedBuild(safe.carriedBuild),
+        activeSession: sanitizeActiveSession(safe.activeSession),
         updatedAt: nowFn(),
       })
       return
@@ -524,6 +576,8 @@ export function createClubSyncManager({
         fromName: sender.name || 'Kävijä',
         stationId: msg.stationId,
         room: sender.room || msg.room || 'main-hall',
+        sessionCode: msg.sessionCode || sender.activeSession?.code || '',
+        sessionHash: msg.sessionHash || sender.activeSession?.hash || '',
         ts: nowFn(),
       })
       if (!invite) return
@@ -572,6 +626,7 @@ export function createClubSyncManager({
     const candidateViewer = new ViewerClass({
       signalingUrl,
       roomId: SHARED_CLUB_ROOM,
+      authToken,
       reconnectOnClosed: true,
       onStatus: (state) => {
         if (sessionToken !== token) return
@@ -749,9 +804,16 @@ export function createClubSyncManager({
     const candidateBroadcaster = new BroadcasterClass({
       signalingUrl,
       roomId: SHARED_CLUB_ROOM,
+      authToken,
       reconnect: true,
       takeover: true,
       closeOnUnload: true,
+      onParticipantJoin: (peerId, meta) => {
+        if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
+        if (typeof meta?.verifiedMember === 'boolean') {
+          verifiedMemberByPeer.set(peerId, meta.verifiedMember)
+        }
+      },
       onStatus: (state) => {
         if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
         if (state === 'live' || state === 'open' || state === 'connected' || state === 'waiting') {
@@ -768,6 +830,7 @@ export function createClubSyncManager({
       },
       onParticipantLeave: (peerId) => {
         if (sessionToken !== token || broadcaster !== candidateBroadcaster) return
+        verifiedMemberByPeer.delete(peerId)
         const vid = viewerIdsByPeer.get(peerId)
         if (vid) {
           visitors.delete(vid)
@@ -865,6 +928,22 @@ export function createClubSyncManager({
     }
   }
 
+  function setAuthToken(nextToken) {
+    authToken = typeof nextToken === 'string' ? nextToken.trim() : ''
+  }
+
+  function setActiveSession(nextSession) {
+    activeSession = sanitizeActiveSession(nextSession)
+    if (lastLocalState) {
+      lastLocalState = { ...lastLocalState, activeSession }
+    }
+    if (role === 'host' && broadcaster) {
+      broadcastHostSnapshot()
+    } else if (role === 'viewer' && viewer && lastLocalState) {
+      viewer.sendMessage({ type: 'club_state', state: lastLocalState })
+    }
+  }
+
   function pushLocalState(state) {
     const memberFlag =
       typeof state?.isMember === 'boolean' ? state.isMember : isLocalMember
@@ -872,6 +951,7 @@ export function createClubSyncManager({
       ...state,
       id: selfId,
       isMember: memberFlag,
+      activeSession,
     }
     if (memberFlag !== isLocalMember) {
       setMemberStatus(memberFlag)
@@ -906,13 +986,18 @@ export function createClubSyncManager({
     return entry
   }
 
-  function sendInvite(stationId) {
+  function sendInvite(stationId, sessionOverride = null) {
     if (mutedIds.has(selfId) || (role !== 'host' && role !== 'viewer')) return false
+    const liveSession =
+      sanitizeActiveSession(sessionOverride) ||
+      (activeSession && activeSession.stationId === stationId ? activeSession : null)
     const invite = validateInvitePayload({
       fromId: selfId,
       fromName: lastLocalState?.name || 'Rakentaja',
       stationId,
       room: lastLocalState?.room || 'main-hall',
+      sessionCode: liveSession?.code || '',
+      sessionHash: liveSession?.hash || '',
       ts: nowFn(),
     })
     if (!invite) return false
@@ -926,6 +1011,8 @@ export function createClubSyncManager({
         type: 'club_invite',
         stationId: invite.stationId,
         room: invite.room,
+        ...(invite.sessionCode ? { sessionCode: invite.sessionCode } : {}),
+        ...(invite.sessionHash ? { sessionHash: invite.sessionHash } : {}),
       })
     }
     return false
@@ -959,6 +1046,8 @@ export function createClubSyncManager({
     joinSharedClub,
     leaveRoom,
     setMemberStatus,
+    setAuthToken,
+    setActiveSession,
     pushLocalState,
     sendChat,
     sendInvite,
