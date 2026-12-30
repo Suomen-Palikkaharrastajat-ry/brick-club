@@ -51,6 +51,13 @@ import Html.Events as Events
 import Json.Decode as Decode
 
 
+{-| Temporary feature flag to disable `brick-frame` (`kehys.palikkaharrastajat.fi`) 3D previews.
+-}
+brickFrameEnabled : Bool
+brickFrameEnabled =
+    False
+
+
 {-| Read-only view snapshot passed from `Main.Model`.
 -}
 type alias ViewState =
@@ -660,20 +667,24 @@ viewCarriedPill actions maybeCarried strings isCompact =
                     , Attr.style "max-width" "180px"
                     ]
                     [ text labelText ]
-                , button
-                    [ Events.onClick (actions.onOpen3dPreview (PreviewCarriedBuild carried))
-                    , Attr.attribute "data-carried-3d-btn" "true"
-                    , Attr.style "padding" "4px 9px"
-                    , Attr.style "border-radius" "9999px"
-                    , Attr.style "border" "1px solid rgba(255,255,255,0.28)"
-                    , Attr.style "background" "rgba(255,255,255,0.10)"
-                    , Attr.style "color" Brand.textOnDark
-                    , Attr.style "font-weight" "700"
-                    , Attr.style "font-size" "11px"
-                    , Attr.style "cursor" "pointer"
-                    , Attr.style "white-space" "nowrap"
-                    ]
-                    [ text strings.preview3dBtn ]
+                , if brickFrameEnabled then
+                    button
+                        [ Events.onClick (actions.onOpen3dPreview (PreviewCarriedBuild carried))
+                        , Attr.attribute "data-carried-3d-btn" "true"
+                        , Attr.style "padding" "4px 9px"
+                        , Attr.style "border-radius" "9999px"
+                        , Attr.style "border" "1px solid rgba(255,255,255,0.28)"
+                        , Attr.style "background" "rgba(255,255,255,0.10)"
+                        , Attr.style "color" Brand.textOnDark
+                        , Attr.style "font-weight" "700"
+                        , Attr.style "font-size" "11px"
+                        , Attr.style "cursor" "pointer"
+                        , Attr.style "white-space" "nowrap"
+                        ]
+                        [ text strings.preview3dBtn ]
+
+                  else
+                    text ""
                 , button
                     ([ Events.onClick actions.onTakeCarriedToGame
                      , Attr.attribute "data-carried-go-btn" "true"
@@ -2161,7 +2172,11 @@ viewDirectoryModal actions state strings =
         ([ p [ Attr.style "margin" "0", Attr.style "font-size" "14px", Attr.style "color" "#CBD5E1" ]
             [ text strings.directorySubtitle ]
          , viewCommunitySection
-         , viewShowcasesSection
+         , if brickFrameEnabled then
+            viewShowcasesSection
+
+           else
+            text ""
          ]
             ++ List.map viewCategorySection allCategories
         )
@@ -2382,18 +2397,31 @@ viewTogetherModal actions state strings =
                     , case v.carriedBuild of
                         Just cb ->
                             div [ Attr.style "display" "inline-flex", Attr.style "align-items" "center", Attr.style "gap" "4px" ]
-                                [ button
-                                    [ Events.onClick (actions.onOpen3dPreview (PreviewCarriedBuild cb))
-                                    , Attr.style "padding" "3px 8px"
-                                    , Attr.style "border-radius" "7px"
-                                    , Attr.style "border" ("1px solid " ++ buildGameColor cb.game)
-                                    , Attr.style "background" "rgba(255,255,255,0.06)"
-                                    , Attr.style "color" Brand.textOnDark
-                                    , Attr.style "font-size" "11px"
-                                    , Attr.style "font-weight" "600"
-                                    , Attr.style "cursor" "pointer"
-                                    ]
-                                    [ text (strings.open3dBtn ++ ": " ++ cb.title) ]
+                                [ if brickFrameEnabled then
+                                    button
+                                        [ Events.onClick (actions.onOpen3dPreview (PreviewCarriedBuild cb))
+                                        , Attr.style "padding" "3px 8px"
+                                        , Attr.style "border-radius" "7px"
+                                        , Attr.style "border" ("1px solid " ++ buildGameColor cb.game)
+                                        , Attr.style "background" "rgba(255,255,255,0.06)"
+                                        , Attr.style "color" Brand.textOnDark
+                                        , Attr.style "font-size" "11px"
+                                        , Attr.style "font-weight" "600"
+                                        , Attr.style "cursor" "pointer"
+                                        ]
+                                        [ text (strings.open3dBtn ++ ": " ++ cb.title) ]
+
+                                  else
+                                    span
+                                        [ Attr.style "padding" "3px 8px"
+                                        , Attr.style "border-radius" "7px"
+                                        , Attr.style "border" ("1px solid " ++ buildGameColor cb.game)
+                                        , Attr.style "background" "rgba(255,255,255,0.06)"
+                                        , Attr.style "color" Brand.textOnDark
+                                        , Attr.style "font-size" "11px"
+                                        , Attr.style "font-weight" "600"
+                                        ]
+                                        [ text cb.title ]
                                 , button
                                     [ Events.onClick (actions.onBorrowCarriedBuild cb)
                                     , Attr.style "padding" "3px 8px"
